@@ -2,6 +2,8 @@
 
 ![Book 37 page 10](book37-page10.jpg)
 
+An annotated copy with each feature numbered and boxed is in [book37-page10-annotated.jpg](book37-page10-annotated.jpg). The floor-fill types marked with "?" there are still guesses to confirm.
+
 Source: PEP survey book 37, page 10 of the scanned PDF (300 dpi greyscale scan of a two-page spread). This is the reference sample for the extraction stages described in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
 
 ## Left page: survey notes
