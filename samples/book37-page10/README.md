@@ -32,7 +32,7 @@ Other things on this page that extraction will need to handle:
 
 Features in this sketch:
 - **Walls:** every plan view and cross section has its exterior walls drawn as a solid line.
-- **Stations:** marked with simple dots and a nearby number (e.g. 125, or "CV58"). The dot can be hard to find: it may sit just beside the number (right of "123, 124", up and to the right of "125"), and stray pencil dots outside the passage can look like stations.
+- **Stations:** marked with simple dots and a nearby number (e.g. 125, or "CV58"). The dot can be hard to find: it may sit some way from the number (for "123, 124" it is on top of the pit mark in mid-passage; for "125" it is up and to the right), and stray pencil dots outside the passage can look like stations.
 - **Ledges:** lines with tick marks pointing down the drop.
 - **Water:** filled with diagonal lines (the sump at the top).
 - **Floor fill:** the passage interior shows the floor type using standard symbols: dashes for mud, dots for sand and + marks for bedrock.
