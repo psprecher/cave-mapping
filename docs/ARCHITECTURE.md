@@ -92,13 +92,17 @@ Each stage reads and writes plain files in the project folder, so any stage can 
 | Station anchor | Where a station sits on a sketch page |
 
 Guiding choices:
-- Open, human-readable files (e.g. JSON or SVG for vectors, CSV/JSON for survey data) so the data outlives the tool.
+- Open, human-readable files, following a Therion or TopoDroid format (or something close) for annotations and survey data where practical, so the data outlives the tool.
 - Survey data is the source of truth for geometry, and sketches supply the shape between stations.
 - Keep the raw scan, the automatic result and the user's edits as three separate layers.
 
 ## 6. Feature list (starter, to be refined)
 
-Lines: passage walls, underlying/overlying passage walls, ledges and drops/pits, ceiling steps, water edges (streams, pools, sumps), cross-section cut lines, survey shots.
+A worked example of the features on a real page is in [samples/book37-page10](../samples/book37-page10/README.md). The standard symbols are in the [SACS cave symbols list](https://sacs.caves.org/resources/symbols-full.pdf).
+
+Survey notes page: header (cave/passage name, date, team by role), shot list (from/to station, inclination, distance, azimuth in varying column order; station names are letters plus a number, with the letters sometimes left out), free-text notes.
+
+Sketch lines: passage walls, underlying/overlying passage walls, ledges and drops/pits, ceiling steps, water edges (streams, pools, sumps), cross-section cut lines, survey shots.
 
 Areas and symbols: breakdown/boulders, sand, mud, gravel, flowstone, stalactites/stalagmites/columns, water flow direction, slope arrows, ceiling height and passage height numbers, entrances, station markers and labels, text notes.
 
@@ -110,6 +114,8 @@ Both are worth a deeper look later. First impressions:
 
 - **Therion**: a cave mapping tool driven by text files. It keeps survey data and sketch drawings ("scraps") separate, ties scraps to stations and morphs them to fit the survey, then produces PDF/SVG maps and 3D models. Its model is very close to stages 4.4 to 4.6. One option is to produce Therion input files and let Therion do reduction and rendering, at least at first.
 - **TopoDroid**: an Android app for surveying in the cave with laser distance meters (e.g. DistoX), with station-linked sketching on the device. It is a good reference for the survey data model and a likely source of digital survey data, and it already exports to Therion and other formats.
+
+Annotations (extracted and edited sketch data) will be stored in a Therion or TopoDroid format, or one close to them, so maps can move between tools. Source code: [Therion](https://github.com/therion/therion), [TopoDroid](https://github.com/marcocorvi/topodroid).
 
 Open question for later: build on these tools (import/export, or Therion as a back end) or only borrow their ideas.
 
@@ -124,7 +130,7 @@ Open question for later: build on these tools (import/export, or Therion as a ba
 
 ```
 docs/          architecture, glossary, decisions, sample notes
-samples/       a few representative scanned sketches and survey notes
+samples/       representative scanned pages with feature descriptions
 pipeline/      ingest, extract, survey, compose, render
 editor/        review/edit web app
 ```
@@ -144,6 +150,6 @@ This order delivers a working map early and makes automatic extraction an accele
 - Which sample sketches represent the typical range (pencil vs. ink, grid paper, scan quality, symbols used)?
 - Which survey data formats need importing first?
 - Are profiles extended or projected, and are both needed?
-- Which map symbol standard to follow (e.g. UISv1)?
+- Map symbols: start from the SACS list; do we also need UIS or other standards?
 - Single user on a laptop, or shared across a team?
 - Use Therion as a back end, or keep the toolchain self-contained?

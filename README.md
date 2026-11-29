@@ -5,3 +5,9 @@ Tools to semi-automatically build digital cave maps from scanned, hand-drawn sur
 Planned pipeline: ingest scans, extract lines and features, review and edit, pair with survey data, compose and render joined PDF maps, and later 3D models for web and mobile.
 
 Status: early design. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the high-level architecture and background.
+
+## References
+
+- [SACS cave map symbols](https://sacs.caves.org/resources/symbols-full.pdf): the full list of cave symbols used in sketches.
+- [Therion](https://github.com/therion/therion) and [TopoDroid](https://github.com/marcocorvi/topodroid): open-source cave surveying tools we draw ideas from. Annotations will be stored in one of their formats, or one close to them.
+- [samples/](samples/): sample scanned pages with descriptions of their contents, starting with [Book 37, page 10](samples/book37-page10/README.md).

@@ -1,0 +1,39 @@
+# Sample: Book 37, page 10
+
+![Book 37 page 10](book37-page10.jpg)
+
+Source: PEP survey book 37, page 10 of the scanned PDF (300 dpi greyscale scan of a two-page spread). This is the reference sample for the extraction stages described in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
+
+## Left page: survey notes
+
+**Header (top):** cave and passage name, date and survey team.
+- Here: "Calenturas: Knee Print Passage", 5/29/95.
+- The team is listed by role: SK (sketcher), Inst (instruments) and Ch (chain/tape).
+
+**Shot list (rest of the page):** one line per shot, giving the from station, to station, inclination, distance and azimuth.
+- Here the columns are STA (from and to station), INC, DIST and AZ. Column order is not consistent across pages, so read it from the column headings.
+- Station names are always one or more letters followed by a number (e.g. CI124, CV58).
+- The letters are sometimes left out and have to be inferred from context. In this example, from CI127 onwards only the numbers are written.
+
+Other things on this page that extraction will need to handle:
+- A vertical shot (inclination -90) has no azimuth, shown as a dash.
+- A shot to a non-station target ("Dive line"), with an approximate distance ("≈3m").
+- Free-text notes, e.g. that station markers in the cave are mislabelled "BI-xx", and "Dive line at sump".
+
+## Right page: sketch
+
+**Top:** scale bar (5 m here; its format and position vary between pages). There is also a north arrow.
+
+**Rest of the page:** plan views and cross sections.
+- Plan views are the main passage outlines.
+- Cross sections are the small passage profiles that lines through the passage centre point to.
+
+Features in this sketch:
+- **Walls:** every plan view and cross section has its exterior walls drawn as a solid line.
+- **Stations:** marked with simple dots and a nearby number (e.g. 125, or "CV58").
+- **Ledges:** lines with tick marks pointing down the drop.
+- **Water:** filled with diagonal lines (the sump at the top).
+- **Floor fill:** the passage interior shows the floor type (bedrock, mud, sand) using standard symbols.
+- **Notes:** labels such as "GOES UP" and question marks for unexplored leads.
+
+Symbol meanings follow the conventions in the [SACS cave symbols list](https://sacs.caves.org/resources/symbols-full.pdf).
