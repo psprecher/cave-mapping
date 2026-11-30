@@ -2,7 +2,7 @@
 
 ![Book 47 page 30](book47-page30.jpg)
 
-An annotated copy with each feature numbered and boxed is in [book47-page30-annotated.jpg](book47-page30-annotated.jpg). Items marked "?" there are guesses still to confirm.
+An annotated copy with each feature numbered and boxed is in [book47-page30-annotated.jpg](book47-page30-annotated.jpg).
 
 Source: PEP survey book 47, page 30 of the scanned PDF (rendered at 200 dpi; the book's own page label is 47-57). Compare with [Book 37, page 10](../book37-page10/README.md): this page has the same overall layout, notes on the left and sketch on the right, but differs in many details. That is why extraction can't assume a single fixed layout.
 
@@ -22,14 +22,15 @@ Source: PEP survey book 47, page 30 of the scanned PDF (rendered at 200 dpi; the
 
 **Page furniture:** a "PLAN" view label, a compass rose with bearings (not just a north arrow), a 10 m scale bar, a title box with the cave name "CUEVA DEL BRINCO", and a footer with the date, team surnames and book page number.
 
-**Plan view:** drawn in two pieces on the page. Station LA54 is drawn as a square in both pieces, which looks like a tie point (to confirm).
+**Plan view:** drawn in two pieces on the page. Station LA54 appears in both.
 
 Features in this sketch:
-- **Walls:** solid exterior outline.
-- **Stations:** dots with nearby labels. Labels sit a little to the side, and several have short drawn leader lines. UG28 belongs to a different survey (UG prefix). LA54 and LA20 are existing stations from earlier surveys.
+- **Walls:** solid exterior outline, plus outlines of interior columns.
+- **Stations:** dots with nearby labels. Labels sit a little to the side, and several have short drawn leader lines. UG28 belongs to a different survey (UG prefix). LA54 and LA20 are existing stations from earlier surveys. LA54 is marked on a piece of breakdown, which is why it is drawn inside a square outline.
 - **Breakdown:** angular block outlines.
 - **Floor fill:** dots = sand, + marks = bedrock.
-- **Water:** diagonal hatching. There are also solid-filled pencil shapes, possibly deep water (to confirm).
+- **Water:** diagonal hatching.
+- **Interior columns:** small closed outlines inside the passage are walls too (e.g. the column near UG28). Pencil smudge can make them look filled, so a dark fill is not always a symbol.
 - **Ledges:** tick lines.
 - **Flowstone:** wavy lines, e.g. filling the LA76 room and between two ledges near LA80. Some of it is drawn faintly, so the lines are easy to miss or mistake for other symbols.
 - **Cross sections:** several, each at the end of a section line from the passage. Some carry floor notes ("SAND FLOOR", "MUD", "BED ROCK").
