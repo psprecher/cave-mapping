@@ -30,7 +30,8 @@ Features in this sketch:
 - **Breakdown:** angular block outlines.
 - **Floor fill:** dots = sand, + marks = bedrock.
 - **Water:** diagonal hatching. There are also solid-filled pencil shapes, possibly deep water (to confirm).
-- **Ledges:** tick lines, with long curved lines between two ledges (pit or slope, to confirm). There are also wavy lines filling the LA76 room (flowstone or slope, to confirm).
+- **Ledges:** tick lines.
+- **Flowstone:** wavy lines, e.g. filling the LA76 room and between two ledges near LA80. Some of it is drawn faintly, so the lines are easy to miss or mistake for other symbols.
 - **Cross sections:** several, each at the end of a section line from the passage. Some carry floor notes ("SAND FLOOR", "MUD", "BED ROCK").
 - **Notes and leads:** "TO TEQUILA RIVER" with an arrow, "HAMMER CRAWL", "SAND FLOOR (NOT VIRGIN)", "MAIN LA FW CONNECTION", and a passage name "L.A. SHREDWAY" bracketing the lower passage.
 
