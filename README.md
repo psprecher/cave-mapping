@@ -10,4 +10,4 @@ Status: early design. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the h
 
 - [SACS cave map symbols](https://sacs.caves.org/resources/symbols-full.pdf): the full list of cave symbols used in sketches.
 - [Therion](https://github.com/therion/therion) and [TopoDroid](https://github.com/marcocorvi/topodroid): open-source cave surveying tools we draw ideas from. Annotations will be stored in one of their formats, or one close to them.
-- [samples/](samples/): sample scanned pages with descriptions of their contents, starting with [Book 37, page 10](samples/book37-page10/README.md).
+- [samples/](samples/): sample scanned pages with descriptions of their contents, starting with [Book 37, page 10](samples/book37-page10/README.md) and [Book 47, page 30](samples/book47-page30/README.md).
