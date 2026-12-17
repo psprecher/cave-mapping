@@ -1,11 +1,11 @@
 ---
 name: annotate-plan-sections
-description: Box every separate plan view passage section on a scanned cave sketch page (walls and interior features only), as an image and JSON. Use for a new scan or to redo one.
+description: Box every separate plan view passage section on a scanned cave sketch page (walls and interior features only) and fill its open passage, leaving columns unshaded, as an image and JSON. Use for a new scan or to redo one.
 ---
 
 # Annotate plan view sections on a scanned sketch
 
-The result is an annotated image and a JSON file for one scanned page. Each separate plan view drawing of passage gets a number and a **purple box** fitted tightly to the drawn passage: its walls and everything drawn inside them (floor fill, ledges, water, columns, station dots). The box leaves out:
+The result is an annotated image and a JSON file for one scanned page. Each separate plan view drawing of passage gets a number, **green fill** over its open passage, and a **purple box** fitted tightly to the drawn passage: its walls and everything drawn inside them (floor fill, ledges, water, columns, station dots). Columns (small closed outlines inside the passage, without ledge ticks) are left unshaded, as in the cross sections. Hand-placed closure lines are drawn in orange. The box leaves out:
 - cross-section profiles, their cut ticks and leaders,
 - station numbers, text labels and question marks,
 - the legend, scale bar, north arrow and notebook grid.
@@ -38,7 +38,17 @@ A plan section is one continuous drawing of passage. A page often has several, d
    - Labels and loose marks that don't touch a wall drop out on their own, so they need no exclusion.
    - Then drop each exclusion in turn: if the box doesn't change, the exclusion isn't needed, so remove it.
    - Widen every search box by 20 px and rerun. The boxes should not change.
-6. **Record the doubts.** Set `confidence` to `medium` or `low` for a section with a side that rests on a judgement call (a wall end that meets a leader, a lone line that may be a lead), and say which side in the `note`. Show the person the image and ask about those sides.
+6. **Fill the passage.** Add a `fill` block to each section and rerun:
+   ```json
+   "fill": {"closures": [[[x, y], [x, y]]], "columns": [[x, y]], "exclude": [], "close_px": 5,
+            "note": "What was closed by hand, which outlines are columns, what is unsure"}
+   ```
+   - Passage ends and leads are drawn open, so the fill leaks out of them. Draw a **closure** line across each open end, from wall end to wall end. Dashed walls (low passage) need closures across their gaps too, or across the mouth of the dashed passage to leave it out.
+   - To find a leak, look for the part of the passage that stays unfilled, then zoom along its walls for the gap. A wall drawn along a grid line, or a faint wall end, is the usual cause.
+   - Put a **columns** point inside each small closed outline without ledge ticks. Outlines with ticks are ledges (a drop or raised floor) and stay shaded, and so do avens ("goes up" circles).
+   - Loops of letters (8, O, P) that touch a wall can be filled: small ones drop out (`MIN_AREA`), and a larger label needs a `fill.exclude` box.
+   - `close_px` (default 5) closes small wall gaps. Raising it rarely helps: real leaks are open ends.
+7. **Record the doubts.** Set `confidence` to `medium` or `low` for a section with a side that rests on a judgement call (a wall end that meets a leader, a lone line that may be a lead), and say which side in the `note`. Show the person the image and ask about those sides, the closures and the columns.
 
 ## How the box is fitted (for when it misbehaves)
 
@@ -46,3 +56,11 @@ A plan section is one continuous drawing of passage. A page often has several, d
 - **Grid removal.** Darker stretches of notebook grid pass the threshold and would join labels to walls. Grid lines are found as columns (rows) where at least half the pixels are a little darker than paper, in 300 px tiles checked with 900 px strips, so the facing page and the gutter don't count. On a grid band, pencil is kept only where it runs at least `CROSS_RUN` px across the band.
 - **Grouping.** Strokes within `GROUP_PX` are grouped, with gaps across a grid band bridged. The passage is the largest group plus any group at least `MAIN_FRAC` of its size. Labels and specks are small groups and drop out.
 - A faint pencil end can fall below `INK_TH` and shorten the box by a few px. Check the wall ends at zoom.
+- Pencil darker than `GRID_DARK` is kept even along a grid line, so a wall drawn along one survives.
+
+## How the fill works
+
+- Walls are the pencil inside the box (faint pencil counts where it touches firm pencil), plus the closures, minus the cross-section boxes and excludes. Stroke groups shorter than `WALL_MIN` px are floor symbols, not walls.
+- After closing gaps of `close_px`, every area that doesn't reach the box edge is passage, except the areas holding a `columns` point.
+- Each wall pixel then goes to whichever is nearer, passage or outside, so the fill runs to the middle of the pencil line and ledges and symbols inside are filled. Columns count as outside, so their outline is split too.
+- Each section's `passage` in the JSON is a list of polygons: `outer` plus `holes` (columns).

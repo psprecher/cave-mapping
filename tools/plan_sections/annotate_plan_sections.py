@@ -12,6 +12,12 @@ The spec may also name a cross-sections JSON ("cross_sections"); every
 "section_box" in it (padded) is excluded from every plan section, so the
 profiles never count.
 
+Optional "fill" per section: {"closures": [[[x, y], [x, y]], ...] lines across
+open passage ends and leads, "columns": [[x, y], ...] a point inside each
+column (left unshaded), "exclude": more boxes to leave out of the walls
+(leaders that pen off a pocket outside the passage), "note"}. The open
+passage inside the box is filled (see fill_interior).
+
 The box is fitted, not drawn by hand: inside the search box the pencil is
 thresholded, the grid is removed, the excluded boxes are blanked, and the box
 is the extent of the passage drawing that is left (see fit_box). For each side
@@ -28,19 +34,28 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 PURPLE = (128, 40, 170)
+ORANGE = (235, 120, 0)
 INK_TH = 185      # flattened grey level below which a pixel is pencil
 GRID_TH = 235     # a little darker than paper: faint grid lines pass this
 GRID_TILE = 300   # px; grid lines are sought in strips 300 x 900
 GRID_FRAC = 0.5   # a strip column/row this much darker than paper is a grid line
 CROSS_RUN = 5     # on a grid line, keep ink that runs this far across it
+GRID_DARK = 160   # ... or ink darker than this (grid lines are 185-210 here)
 GROUP_PX = 9      # strokes closer than this belong to the same group
 BAND_GAP = 15     # gaps this wide straight across a grid band are bridged for grouping
 MAIN_FRAC = 0.1   # groups this fraction of the largest one's size are passage too
 XS_PAD = 6        # px added around cross-section boxes when excluding them
 BOX_MARGIN = 2    # px around the fitted ink
+WEAK_TH = 205     # faint pencil, kept where it touches firm pencil (walls only)
+WALL_MIN = 30     # px; stroke groups shorter than this are floor symbols, not walls
+CLOSE_PX = 5      # px; wall gaps this small are closed before finding the passage
+FILL_PAD = 6      # px around the section box
+MIN_AREA = 400    # px; smaller passage pieces are dropped (loops of letters)
+HOLE_MIN = 60     # px; smaller holes (pencil grain) are ignored
+GREEN = (20, 150, 70)
 
 
-def pencil_mask(gray):
+def pencil_mask(gray, th=INK_TH):
     """Pencil pixels, with the paper's uneven shading divided out and the
     notebook grid removed.
 
@@ -48,12 +63,13 @@ def pencil_mask(gray):
     enough to pass INK_TH and would join labels to walls. They are found as the
     columns of tall strips (and rows of wide strips) where at least GRID_FRAC
     of the pixels are a little darker than paper. On those bands, ink is kept
-    only where it runs at least CROSS_RUN px across the band: pencil crosses
-    the grid, grid runs along it.
+    only where it runs at least CROSS_RUN px across the band (pencil crosses
+    the grid, grid runs along it), or where it is darker than GRID_DARK, which
+    no grid line is (a wall drawn along a grid line).
     """
     bg = cv2.medianBlur(gray, 41)
     flat = cv2.divide(gray, bg, scale=255)
-    ink = (flat < INK_TH).astype(np.uint8)
+    ink = (flat < th).astype(np.uint8)
     # Look for grid lines tile by tile, so that ruled lines on the facing page
     # or a gutter without grid don't count. A 300 px tile is on a column (row)
     # line if any 900 px tall (wide) strip through it is.
@@ -72,10 +88,19 @@ def pencil_mask(gray):
                     bands[max(r - 1, 0):r + 2, b:b + short] |= 1
     across_v = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((1, CROSS_RUN), np.uint8))
     across_h = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((CROSS_RUN, 1), np.uint8))
+    dark = (flat < GRID_DARK).astype(np.uint8)  # darker than any grid line
     on_col, on_row = (bands & 2) > 0, (bands & 1) > 0
-    ink[on_col] &= across_v[on_col]
-    ink[on_row] &= across_h[on_row]
-    return ink, (bands > 0).astype(np.uint8)
+    ink[on_col] &= (across_v | dark)[on_col]
+    ink[on_row] &= (across_h | dark)[on_row]
+    return ink, bands  # bands: 1 = on a grid row, 2 = on a grid column
+
+
+def bridge_bands(m, bands):
+    """Pixels that close gaps in `m` straight across grid bands, where removing
+    a grid line cut a pencil stroke."""
+    b = (bands > 0).astype(np.uint8)
+    return b & (cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((1, BAND_GAP), np.uint8)) |
+                cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((BAND_GAP, 1), np.uint8)))
 
 
 def fit_box(ink, bands, search, excludes, debug=None):
@@ -93,9 +118,7 @@ def fit_box(ink, bands, search, excludes, debug=None):
     m = ink[y0:y1, x0:x1].copy()
     for ex0, ey0, ex1, ey1 in excludes:
         m[max(ey0 - y0, 0):max(ey1 - y0, 0), max(ex0 - x0, 0):max(ex1 - x0, 0)] = 0
-    b = bands[y0:y1, x0:x1]
-    bridged = m | (b & (cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((1, BAND_GAP), np.uint8)) |
-                        cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((BAND_GAP, 1), np.uint8))))
+    bridged = m | bridge_bands(m, bands[y0:y1, x0:x1])
     k = np.ones((GROUP_PX, GROUP_PX), np.uint8)
     n, lab = cv2.connectedComponents(cv2.dilate(bridged, k))
     lab = lab * m  # labels on the pencil pixels only
@@ -115,6 +138,72 @@ def fit_box(ink, bands, search, excludes, debug=None):
     return box, set_by, int(keep[1:].sum())
 
 
+def fill_interior(ink, weak, bands, box, excludes, closures, columns, close_px=CLOSE_PX):
+    """The open passage inside one plan section, as polygons with holes.
+
+    Walls are the long pencil strokes in the box: faint pencil (`weak`) counts
+    where it touches firm pencil (`ink`), and strokes are kept when their group
+    spans at least WALL_MIN px, so floor symbols (dashes, dots, + marks) are
+    not walls. `closures` are hand-placed lines across open passage ends and
+    leads. After closing small gaps, every non-wall area that doesn't reach
+    the box edge is passage, except the areas holding a `columns` point.
+    Then each wall pixel goes to whichever is nearer, passage or outside
+    (columns count as outside), as for the cross sections: walls split down
+    the middle and ledges and symbols inside the passage are filled.
+    """
+    x0, y0, x1, y1 = box[0] - FILL_PAD, box[1] - FILL_PAD, box[2] + FILL_PAD, box[3] + FILL_PAD
+    strong = ink[y0:y1, x0:x1]
+    w = weak[y0:y1, x0:x1]
+    n, lab = cv2.connectedComponents(w)
+    touch = np.zeros(n, bool)
+    touch[np.unique(lab[(strong > 0) & (w > 0)])] = True
+    touch[0] = False
+    m = (touch[lab] | (strong > 0)).astype(np.uint8)
+    m |= bridge_bands(m, bands[y0:y1, x0:x1])
+    for ex0, ey0, ex1, ey1 in excludes:
+        m[max(ey0 - y0, 0):max(ey1 - y0, 0), max(ex0 - x0, 0):max(ex1 - x0, 0)] = 0
+    for a, b in closures:
+        cv2.line(m, (a[0] - x0, a[1] - y0), (b[0] - x0, b[1] - y0), 1, 3)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(m, np.ones((GROUP_PX - 2,) * 2, np.uint8)))
+    long_ = np.hypot(st[:, 2], st[:, 3]) >= WALL_MIN
+    long_[0] = False
+    wall = (long_[lab] & (m > 0)).astype(np.uint8)
+    wall = cv2.morphologyEx(wall, cv2.MORPH_CLOSE,
+                            cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (close_px, close_px)))
+    n, lab, st, _ = cv2.connectedComponentsWithStats(1 - wall, connectivity=4)
+    edge = set(np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    col = set()
+    for cx, cy in columns:  # the main free area around the point (it may sit on a line)
+        win = lab[cy - y0 - 4:cy - y0 + 5, cx - x0 - 4:cx - x0 + 5].ravel()
+        win = win[win > 0]
+        if len(win):
+            col.add(int(np.bincount(win).argmax()))
+    inside = [i for i in range(1, n) if i not in edge and i not in col]
+    passage = np.isin(lab, inside)
+    outside = (lab > 0) & ~passage
+    # Hand out the wall pixels: each goes to whichever is nearer, passage or
+    # outside, so a wall is split down its middle. Columns count as outside.
+    d_in = cv2.distanceTransform((~passage).astype(np.uint8), cv2.DIST_L2, 5)
+    d_out = cv2.distanceTransform((~outside).astype(np.uint8), cv2.DIST_L2, 5)
+    fill = (passage | ((lab == 0) & (d_in < d_out))).astype(np.uint8)
+    fill = cv2.morphologyEx(fill, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))  # pencil grain
+    fill &= ~np.isin(lab, list(col))
+    cs, hier = cv2.findContours(fill.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    polys = []
+    for i, c in enumerate(cs):
+        if hier[0][i][3] >= 0 or cv2.contourArea(c) < MIN_AREA:
+            continue
+        pts = lambda c: [[int(x) + x0, int(y) + y0] for x, y in cv2.approxPolyDP(c, 1.0, True)[:, 0]]
+        holes, j = [], hier[0][i][2]
+        while j >= 0:
+            if cv2.contourArea(cs[j]) >= HOLE_MIN:
+                holes.append(pts(cs[j]))
+            j = hier[0][j][0]
+        polys.append({"outer": pts(c), "holes": holes})
+    area = int(fill.sum())
+    return polys, area
+
+
 def font(size):
     for f in ("DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
         try:
@@ -128,6 +217,7 @@ def main(scan, spec_path, out_img, out_json=None):
     spec = json.load(open(spec_path))
     gray = cv2.imread(scan, cv2.IMREAD_GRAYSCALE)
     ink, bands = pencil_mask(gray)
+    weak, _ = pencil_mask(gray, WEAK_TH)
 
     common = []
     if spec.get("cross_sections"):
@@ -139,14 +229,33 @@ def main(scan, spec_path, out_img, out_json=None):
     results = []
     for s in spec["sections"]:
         box, set_by, groups = fit_box(ink, bands, s["search_box"], common + s.get("exclude", []))
+        fill = s.get("fill", {})
+        polys, area = fill_interior(ink, weak, bands, box, common + s.get("exclude", []) + fill.get("exclude", []),
+                                    fill.get("closures", []), fill.get("columns", []),
+                                    fill.get("close_px", CLOSE_PX))
         results.append({"id": s["id"], "name": s.get("name", ""), "box": box,
-                        "edge_set_by": set_by, "pencil_groups": groups, "confidence": s.get("confidence", "high"),
-                        "note": s.get("note", "")})
-        print(s["id"], box, set_by)
+                        "edge_set_by": set_by, "pencil_groups": groups,
+                        "confidence": s.get("confidence", "high"), "note": s.get("note", ""),
+                        "passage": polys, "passage_area_px": area,
+                        "closures": fill.get("closures", []), "columns": fill.get("columns", []),
+                        "fill_note": fill.get("note", "")})
+        print(s["id"], box, set_by, "passage px:", area, "pieces:", len(polys),
+              "holes:", sum(len(p["holes"]) for p in polys))
 
     # Image: the scan with a numbered box per section, and a legend panel.
     im = Image.open(scan).convert("RGB")
+    shade = Image.new("L", im.size, 0)
+    ds = ImageDraw.Draw(shade)
+    for r in results:
+        for p in r["passage"]:
+            ds.polygon([tuple(q) for q in p["outer"]], fill=255)
+            for h in p["holes"]:
+                ds.polygon([tuple(q) for q in h], fill=0)
+    im = Image.composite(Image.blend(im, Image.new("RGB", im.size, GREEN), 0.45), im, shade)
     d = ImageDraw.Draw(im)
+    for r in results:
+        for a, b in r["closures"]:
+            d.line([tuple(a), tuple(b)], fill=ORANGE, width=3)
     f_num, f_leg = font(34), font(26)
     for r in results:
         if not r["box"]:
@@ -167,6 +276,12 @@ def main(scan, spec_path, out_img, out_json=None):
     y += 70
     d.rectangle([x, y + 4, x + 40, y + 34], outline=PURPLE, width=4)
     d.text((x + 55, y), "Plan view passage section (walls and interior only)", fill="black", font=f_leg)
+    y += 50
+    d.rectangle([x, y + 4, x + 40, y + 34], fill=(140, 190, 150))
+    d.text((x + 55, y), "Open passage (columns left unshaded)", fill="black", font=f_leg)
+    y += 50
+    d.line([x, y + 18, x + 40, y + 18], fill=ORANGE, width=4)
+    d.text((x + 55, y), "Closure line placed by hand (open end or lead)", fill="black", font=f_leg)
     y += 60
     for r in results:
         b = r["box"]
@@ -174,7 +289,7 @@ def main(scan, spec_path, out_img, out_json=None):
         flag = "" if r["confidence"] == "high" else f"  [{r['confidence']} confidence]"
         d.text((x, y), f"{r['id']}. {r['name']}  ({size}){flag}", fill=PURPLE, font=f_leg)
         y += 36
-        for line in wrap(r["note"], 70):
+        for line in wrap(r["note"] + (" Fill: " + r["fill_note"] if r["fill_note"] else ""), 70):
             d.text((x + 30, y), line, fill="black", font=font(22))
             y += 30
         y += 18

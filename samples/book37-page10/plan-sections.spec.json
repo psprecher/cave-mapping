@@ -14,7 +14,48 @@
       ],
       "exclude": [],
       "note": "Top of the page: the sump (hatched water) by 123/124, the 125 alcove and the CV58 'goes up' lead, then south-east past 128 and 129 to the wall ends by 130. No hand exclusions needed: labels and the cross-section 5 and 6 leaders are separate from the walls or inside the box.",
-      "confidence": "high"
+      "confidence": "high",
+      "fill": {
+        "closures": [
+          [
+            [
+              2050,
+              248
+            ],
+            [
+              2112,
+              252
+            ]
+          ],
+          [
+            [
+              2378,
+              383
+            ],
+            [
+              2421,
+              398
+            ]
+          ],
+          [
+            [
+              2771,
+              952
+            ],
+            [
+              2710,
+              1018
+            ]
+          ]
+        ],
+        "columns": [
+          [
+            2310,
+            590
+          ]
+        ],
+        "note": "Closed by hand: the sump's open top, the '?' lead at CV58 and the open end by 130. Column: the small outline by 125."
+      }
     },
     {
       "id": 2,
@@ -46,7 +87,58 @@
         ]
       ],
       "note": "Middle band: 130/131 west end, past 132-136 to the splayed open end at 137. Excluded by hand: the cut 1 zigzag leader (would raise the top 11 px), the cut 4 leader (would widen the right 11 px) and the '137' label. Unsure: the top is the 130 wall end, which meets the cut 1 leader; the bottom is a small hook drawn below 132.",
-      "confidence": "medium"
+      "confidence": "medium",
+      "fill": {
+        "closures": [
+          [
+            [
+              1621,
+              996
+            ],
+            [
+              1703,
+              945
+            ]
+          ],
+          [
+            [
+              1703,
+              945
+            ],
+            [
+              1738,
+              970
+            ]
+          ],
+          [
+            [
+              1937,
+              1263
+            ],
+            [
+              1963,
+              1262
+            ]
+          ],
+          [
+            [
+              2492,
+              1087
+            ],
+            [
+              2521,
+              1127
+            ]
+          ]
+        ],
+        "columns": [
+          [
+            1940,
+            1125
+          ]
+        ],
+        "note": "Closed by hand: the open 130 end (plus the wall top the cut 1 leader exclusion removes), the pinch above the hook at 132, and the splayed open end at 137. Column (unsure): the small double loop by 133. The squiggle by the 134 station dot is shaded; it may be a column."
+      }
     },
     {
       "id": 3,
@@ -59,7 +151,97 @@
       ],
       "exclude": [],
       "note": "Bottom band: 137/138 at the west end (with the tight infeeder going north) to the open end past 143. No hand exclusions; the cross-section 7 profile and dash drop out via the cross-section boxes. Unsure: the right edge is a lone line past 143 that may be a lead, not wall.",
-      "confidence": "medium"
+      "confidence": "medium",
+      "fill": {
+        "closures": [
+          [
+            [
+              1590,
+              1952
+            ],
+            [
+              1622,
+              1985
+            ]
+          ],
+          [
+            [
+              1975,
+              1898
+            ],
+            [
+              1962,
+              1875
+            ]
+          ],
+          [
+            [
+              2549,
+              1836
+            ],
+            [
+              2563,
+              1822
+            ]
+          ],
+          [
+            [
+              2612,
+              1877
+            ],
+            [
+              2601,
+              1890
+            ]
+          ],
+          [
+            [
+              1708,
+              1707
+            ],
+            [
+              1699,
+              1737
+            ]
+          ],
+          [
+            [
+              1704,
+              1757
+            ],
+            [
+              1690,
+              1770
+            ]
+          ],
+          [
+            [
+              1680,
+              1776
+            ],
+            [
+              1665,
+              1792
+            ]
+          ]
+        ],
+        "columns": [
+          [
+            1695,
+            1870
+          ]
+        ],
+        "close_px": 13,
+        "note": "Closed by hand: the 137 end, three gaps in the dashed west wall at 138, the mouth of the dashed 'Too low' passage, and the open east end past 143. Column: the oval by 138. The dashed 'Too low' and 'Pinches' low passages are left unshaded.",
+        "exclude": [
+          [
+            1880,
+            1895,
+            1965,
+            1965
+          ]
+        ]
+      }
     }
   ]
 }

@@ -6,7 +6,7 @@ An annotated copy with each feature numbered and boxed is in [book37-page10-anno
 
 All 8 cross sections, with their cut lines, viewing directions and open-passage regions, are annotated in [book37-page10-cross-sections.jpg](book37-page10-cross-sections.jpg). The data is in [cross-sections.json](cross-sections.json), made from the hand-read [cross-sections.spec.json](cross-sections.spec.json) by [tools/cross_sections](../../tools/cross_sections/).
 
-The 3 plan view passage sections are boxed in [book37-page10-plan-sections.jpg](book37-page10-plan-sections.jpg). Each box fits the drawn passage only (walls and interior features), without cross sections, labels or leaders. The data is in [plan-sections.json](plan-sections.json), made from [plan-sections.spec.json](plan-sections.spec.json) by [tools/plan_sections](../../tools/plan_sections/).
+The 3 plan view passage sections are boxed and their open passage is filled in [book37-page10-plan-sections.jpg](book37-page10-plan-sections.jpg). Each box fits the drawn passage only (walls and interior features), without cross sections, labels or leaders. Columns are left unshaded, and the orange lines are hand-placed closures across open passage ends. The data is in [plan-sections.json](plan-sections.json), made from [plan-sections.spec.json](plan-sections.spec.json) by [tools/plan_sections](../../tools/plan_sections/).
 
 Source: PEP survey book 37, page 10 of the scanned PDF (300 dpi greyscale scan of a two-page spread). This is the reference sample for the extraction stages described in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
 
