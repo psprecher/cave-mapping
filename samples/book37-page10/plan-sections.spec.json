@@ -219,6 +219,16 @@
               1862,
               1952
             ]
+          ],
+          [
+            [
+              1841,
+              1635
+            ],
+            [
+              1851,
+              1640
+            ]
           ]
         ],
         "columns": [
@@ -232,7 +242,7 @@
           ]
         ],
         "close_px": 13,
-        "note": "Closed by hand: the 137 end, the open bottom of 'Pinches' and the open east end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall).",
+        "note": "Closed by hand: the 137 end, the open top of the narrow canyon going north from the junction (its faint walls traced), the open bottom of 'Pinches' and the open east end past 143. Narrow passages kept open by hand-drawn centre lines: the canyon north of the junction and the end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall).",
         "exclude": [
           [
             1885,
@@ -336,6 +346,68 @@
             [
               1832,
               1962
+            ]
+          ],
+          [
+            [
+              1826,
+              1666
+            ],
+            [
+              1834,
+              1650
+            ],
+            [
+              1841,
+              1635
+            ]
+          ],
+          [
+            [
+              1838,
+              1672
+            ],
+            [
+              1845,
+              1655
+            ],
+            [
+              1851,
+              1640
+            ]
+          ]
+        ],
+        "open_lines": [
+          [
+            [
+              1828,
+              1682
+            ],
+            [
+              1834,
+              1664
+            ],
+            [
+              1840,
+              1650
+            ],
+            [
+              1845,
+              1640
+            ]
+          ],
+          [
+            [
+              2578,
+              1858
+            ],
+            [
+              2594,
+              1870
+            ],
+            [
+              2606,
+              1882
             ]
           ]
         ]

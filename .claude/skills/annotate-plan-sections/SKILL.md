@@ -40,13 +40,14 @@ A plan section is one continuous drawing of passage. A page often has several, d
    - Widen every search box by 20 px and rerun. The boxes should not change.
 6. **Fill the passage.** Add a `fill` block to each section and rerun:
    ```json
-   "fill": {"closures": [[[x, y], [x, y]]], "dashed_walls": [[[x, y], [x, y], [x, y]]],
+   "fill": {"closures": [[[x, y], [x, y]]], "dashed_walls": [[[x, y], [x, y], [x, y]]], "open_lines": [[[x, y], [x, y]]],
             "columns": [[x, y]], "exclude": [], "close_px": 5,
             "note": "What was closed by hand, which outlines are columns, what is unsure"}
    ```
    - Passage ends and leads are drawn open, so the fill leaks out of them. Draw a **closure** line across each open end, from wall end to wall end.
    - **Dashed walls are passage walls** (the surveyor confirmed): low or assumed passage, such as "Too low" or "Pinches". Their dashes are too short to count as wall, so trace each one as a `dashed_walls` polyline through the dashes. The passage inside them is filled.
    - To find a leak, look for the part of the passage that stays unfilled, then zoom along its walls for the gap. A wall drawn along a grid line, or a faint wall end, is the usual cause.
+   - A passage only a few px wide (a narrow canyon, a pinched end) closes up into wall. Draw an `open_lines` centre line along it, from inside the passage it joins to its far end. Faint canyon walls may also need tracing as `dashed_walls`.
    - Put a **columns** point inside each small closed outline without ledge ticks or floor symbols inside it, and inside any larger rock area that solid walls close off between passages. A cut's tick sitting inside an area means that area is outside the passage it cuts, which helps tell rock from passage. Outlines with ticks are ledges or pits (a drop or raised floor), even small ones with only a few ticks, and stay shaded, and so do avens ("goes up" circles). A small outline with a floor symbol inside (a mud dash, for example) is a breakdown block lying on the floor, not a column, so it stays shaded too.
    - Loops of letters (8, O, P) that touch a wall can be filled: small ones drop out (`MIN_AREA`), and a larger label needs a `fill.exclude` box.
    - `close_px` (default 5) closes small wall gaps. Raising it rarely helps: real leaks are open ends.

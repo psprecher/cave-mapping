@@ -14,7 +14,8 @@ profiles never count.
 
 Optional "fill" per section: {"closures": [[[x, y], [x, y], ...], ...]
 polylines across open passage ends and leads, "dashed_walls": polylines
-traced along dashed walls (drawn in blue), "columns": [[x, y], ...] a point inside each
+traced along dashed walls (drawn in blue), "open_lines": centre lines of
+passages too narrow to survive gap closing (a canyon), "columns": [[x, y], ...] a point inside each
 column (left unshaded), "exclude": more boxes to leave out of the walls
 (leaders that pen off a pocket outside the passage), "note"}. The open
 passage inside the box is filled (see fill_interior).
@@ -142,7 +143,8 @@ def fit_box(ink, bands, search, excludes, debug=None):
     return box, set_by, int(keep[1:].sum())
 
 
-def fill_interior(ink, weak, bands, box, excludes, closures, columns, ticks=(), close_px=CLOSE_PX):
+def fill_interior(ink, weak, bands, box, excludes, closures, columns, ticks=(), close_px=CLOSE_PX,
+                  open_lines=(), debug=None):
     """The open passage inside one plan section, as polygons with holes.
 
     Walls are the long pencil strokes in the box: faint pencil (`weak`) counts
@@ -175,14 +177,20 @@ def fill_interior(ink, weak, bands, box, excludes, closures, columns, ticks=(), 
         a, b = (frm[0] - x0, frm[1] - y0), (tip[0] - x0, tip[1] - y0)
         cv2.line(m, a, b, 0, TICK_BLANK)
         cv2.circle(m, a, TICK_BLANK, 0, -1)
-    for line in closures:
-        cv2.polylines(m, [np.array(line, np.int32) - (x0, y0)], False, 1, 3)
     n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(m, np.ones((GROUP_PX - 2,) * 2, np.uint8)))
     long_ = np.hypot(st[:, 2], st[:, 3]) >= WALL_MIN
     long_[0] = False
     wall = (long_[lab] & (m > 0)).astype(np.uint8)
     wall = cv2.morphologyEx(wall, cv2.MORPH_CLOSE,
                             cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (close_px, close_px)))
+    # Hand lines go in after the closing, so a narrow canyon between two of
+    # them is not closed up.
+    # A passage only a few px wide (a canyon) closes up into wall; `open_lines`
+    # are hand-drawn centre lines along such passages, cleared of wall.
+    for line in open_lines:
+        cv2.polylines(wall, [np.array(line, np.int32) - (x0, y0)], False, 0, 3)
+    for line in closures:
+        cv2.polylines(wall, [np.array(line, np.int32) - (x0, y0)], False, 1, 2)
     n, lab, st, _ = cv2.connectedComponentsWithStats(1 - wall, connectivity=4)
     edge = set(np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
     col = set()
@@ -191,6 +199,8 @@ def fill_interior(ink, weak, bands, box, excludes, closures, columns, ticks=(), 
         col |= {int(v) for v in win if v > 0}
     inside = [i for i in range(1, n) if i not in edge and i not in col]
     passage = np.isin(lab, inside)
+    if debug is not None:  # for checking: labels, walls and the crop origin
+        debug.update(lab=lab, wall=wall, edge=edge, origin=(x0, y0))
     outside = (lab > 0) & ~passage
     # Hand out the wall pixels: each goes to whichever is nearer, passage or
     # outside, so a wall is split down its middle. Columns count as outside.
@@ -243,13 +253,14 @@ def main(scan, spec_path, out_img, out_json=None):
         fill = s.get("fill", {})
         polys, area = fill_interior(ink, weak, bands, box, common + s.get("exclude", []) + fill.get("exclude", []),
                                     fill.get("closures", []) + fill.get("dashed_walls", []),
-                                    fill.get("columns", []), ticks, fill.get("close_px", CLOSE_PX))
+                                    fill.get("columns", []), ticks, fill.get("close_px", CLOSE_PX),
+                                    fill.get("open_lines", []))
         results.append({"id": s["id"], "name": s.get("name", ""), "box": box,
                         "edge_set_by": set_by, "pencil_groups": groups,
                         "confidence": s.get("confidence", "high"), "note": s.get("note", ""),
                         "passage": polys, "passage_area_px": area,
                         "closures": fill.get("closures", []), "dashed_walls": fill.get("dashed_walls", []),
-                        "columns": fill.get("columns", []),
+                        "columns": fill.get("columns", []), "open_lines": fill.get("open_lines", []),
                         "fill_note": fill.get("note", "")})
         print(s["id"], box, set_by, "passage px:", area, "pieces:", len(polys),
               "holes:", sum(len(p["holes"]) for p in polys))
