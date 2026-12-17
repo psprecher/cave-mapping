@@ -1,0 +1,100 @@
+{
+  "image": "book37-page10.jpg",
+  "units": "scan px, x right, y down",
+  "box_format": "[x0, y0, x1, y1]",
+  "sections": [
+    {
+      "id": 1,
+      "name": "Sump to 130 (stations 123-130)",
+      "box": [
+        2048,
+        243,
+        2774,
+        1021
+      ],
+      "edge_set_by": {
+        "left": [
+          2050,
+          246
+        ],
+        "top": [
+          2051,
+          245
+        ],
+        "right": [
+          2771,
+          952
+        ],
+        "bottom": [
+          2710,
+          1018
+        ]
+      },
+      "pencil_groups": 2,
+      "confidence": "high",
+      "note": "Top of the page: the sump (hatched water) by 123/124, the 125 alcove and the CV58 'goes up' lead, then south-east past 128 and 129 to the wall ends by 130. No hand exclusions needed: labels and the cross-section 5 and 6 leaders are separate from the walls or inside the box."
+    },
+    {
+      "id": 2,
+      "name": "130 to 137",
+      "box": [
+        1618,
+        940,
+        2528,
+        1301
+      ],
+      "edge_set_by": {
+        "left": [
+          1620,
+          998
+        ],
+        "top": [
+          1704,
+          942
+        ],
+        "right": [
+          2525,
+          1125
+        ],
+        "bottom": [
+          1939,
+          1298
+        ]
+      },
+      "pencil_groups": 1,
+      "confidence": "medium",
+      "note": "Middle band: 130/131 west end, past 132-136 to the splayed open end at 137. Excluded by hand: the cut 1 zigzag leader (would raise the top 11 px), the cut 4 leader (would widen the right 11 px) and the '137' label. Unsure: the top is the 130 wall end, which meets the cut 1 leader; the bottom is a small hook drawn below 132."
+    },
+    {
+      "id": 3,
+      "name": "137 to 143",
+      "box": [
+        1589,
+        1634,
+        2617,
+        1987
+      ],
+      "edge_set_by": {
+        "left": [
+          1591,
+          1947
+        ],
+        "top": [
+          1837,
+          1636
+        ],
+        "right": [
+          2614,
+          1877
+        ],
+        "bottom": [
+          1624,
+          1984
+        ]
+      },
+      "pencil_groups": 2,
+      "confidence": "medium",
+      "note": "Bottom band: 137/138 at the west end (with the tight infeeder going north) to the open end past 143. No hand exclusions; the cross-section 7 profile and dash drop out via the cross-section boxes. Unsure: the right edge is a lone line past 143 that may be a lead, not wall."
+    }
+  ]
+}

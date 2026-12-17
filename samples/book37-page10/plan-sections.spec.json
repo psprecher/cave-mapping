@@ -1,0 +1,65 @@
+{
+  "image": "book37-page10.jpg",
+  "title": "Book 37, page 10: plan view sections",
+  "cross_sections": "cross-sections.json",
+  "sections": [
+    {
+      "id": 1,
+      "name": "Sump to 130 (stations 123-130)",
+      "search_box": [
+        2020,
+        225,
+        2776,
+        1030
+      ],
+      "exclude": [],
+      "note": "Top of the page: the sump (hatched water) by 123/124, the 125 alcove and the CV58 'goes up' lead, then south-east past 128 and 129 to the wall ends by 130. No hand exclusions needed: labels and the cross-section 5 and 6 leaders are separate from the walls or inside the box.",
+      "confidence": "high"
+    },
+    {
+      "id": 2,
+      "name": "130 to 137",
+      "search_box": [
+        1540,
+        900,
+        2560,
+        1320
+      ],
+      "exclude": [
+        [
+          1724,
+          900,
+          1800,
+          962
+        ],
+        [
+          2447,
+          1208,
+          2560,
+          1290
+        ],
+        [
+          2526,
+          1100,
+          2600,
+          1180
+        ]
+      ],
+      "note": "Middle band: 130/131 west end, past 132-136 to the splayed open end at 137. Excluded by hand: the cut 1 zigzag leader (would raise the top 11 px), the cut 4 leader (would widen the right 11 px) and the '137' label. Unsure: the top is the 130 wall end, which meets the cut 1 leader; the bottom is a small hook drawn below 132.",
+      "confidence": "medium"
+    },
+    {
+      "id": 3,
+      "name": "137 to 143",
+      "search_box": [
+        1560,
+        1600,
+        2660,
+        2010
+      ],
+      "exclude": [],
+      "note": "Bottom band: 137/138 at the west end (with the tight infeeder going north) to the open end past 143. No hand exclusions; the cross-section 7 profile and dash drop out via the cross-section boxes. Unsure: the right edge is a lone line past 143 that may be a lead, not wall.",
+      "confidence": "medium"
+    }
+  ]
+}
