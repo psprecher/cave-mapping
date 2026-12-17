@@ -1233,69 +1233,10 @@
               250
             ]
           ],
-          "holes": [
-            [
-              [
-                2326,
-                570
-              ],
-              [
-                2328,
-                572
-              ],
-              [
-                2330,
-                577
-              ],
-              [
-                2330,
-                587
-              ],
-              [
-                2318,
-                598
-              ],
-              [
-                2311,
-                601
-              ],
-              [
-                2307,
-                601
-              ],
-              [
-                2304,
-                598
-              ],
-              [
-                2300,
-                587
-              ],
-              [
-                2300,
-                575
-              ],
-              [
-                2302,
-                571
-              ],
-              [
-                2304,
-                569
-              ],
-              [
-                2311,
-                567
-              ],
-              [
-                2316,
-                567
-              ]
-            ]
-          ]
+          "holes": []
         }
       ],
-      "passage_area_px": 109173,
+      "passage_area_px": 109927,
       "closures": [
         [
           [
@@ -1329,13 +1270,8 @@
         ]
       ],
       "dashed_walls": [],
-      "columns": [
-        [
-          2310,
-          590
-        ]
-      ],
-      "fill_note": "Closed by hand: the sump's open top, the '?' lead at CV58 and the open end by 130. Column: the small outline by 125."
+      "columns": [],
+      "fill_note": "Closed by hand: the sump's open top, the '?' lead at CV58 and the open end by 130. The small outline by 125 is a breakdown block (a mud mark inside it), so it is shaded as passage."
     },
     {
       "id": 2,
