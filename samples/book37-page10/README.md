@@ -4,6 +4,8 @@
 
 An annotated copy with each feature numbered and boxed is in [book37-page10-annotated.jpg](book37-page10-annotated.jpg).
 
+All 8 cross sections, with their cut lines, viewing directions and open-passage regions, are annotated in [book37-page10-cross-sections.jpg](book37-page10-cross-sections.jpg). The data is in [cross-sections.json](cross-sections.json), made from the hand-read [cross-sections.spec.json](cross-sections.spec.json) by [tools/cross_sections](../../tools/cross_sections/).
+
 Source: PEP survey book 37, page 10 of the scanned PDF (300 dpi greyscale scan of a two-page spread). This is the reference sample for the extraction stages described in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
 
 ## Left page: survey notes
@@ -28,7 +30,7 @@ Other things on this page that extraction will need to handle:
 
 **Rest of the page:** plan views and cross sections.
 - Plan views are the main passage outlines.
-- Cross sections are the small passage profiles that lines through the passage centre point to.
+- Cross sections are the small passage profiles that lines through the passage centre point to. A cut is not drawn across the passage: there is a mark outside both walls. On one side a leader runs to the profile, and on the other a right-angle tick shows the viewing direction. A cut through a column gives a profile with several separate regions.
 
 Features in this sketch:
 - **Walls:** every plan view and cross section has its exterior walls drawn as a solid line.

@@ -1,0 +1,199 @@
+{
+  "image": "book37-page10.jpg",
+  "title": "Book 37, page 10: cross sections",
+  "north_deg": 0,
+  "sections": [
+    {
+      "id": 1,
+      "search_box": [
+        1797,
+        885,
+        1931,
+        971
+      ],
+      "cut": {
+        "from": [
+          1592,
+          1037
+        ],
+        "to": [
+          1727,
+          950
+        ],
+        "tick": [
+          1575,
+          1015
+        ]
+      },
+      "note": "Top of the 130-131 passage, by 130. Zigzag leader up to an oval profile"
+    },
+    {
+      "id": 2,
+      "search_box": [
+        1797,
+        1005,
+        1896,
+        1048
+      ],
+      "cut": {
+        "from": [
+          2047,
+          1215
+        ],
+        "to": [
+          1910,
+          1087
+        ],
+        "tick": [
+          2067,
+          1203
+        ]
+      },
+      "note": "At 133, through the column. Two outlines because the column splits the passage"
+    },
+    {
+      "id": 3,
+      "search_box": [
+        2219,
+        942,
+        2355,
+        991
+      ],
+      "cut": {
+        "from": [
+          2167,
+          1233
+        ],
+        "to": [
+          2280,
+          1087
+        ],
+        "tick": [
+          2185,
+          1250
+        ]
+      },
+      "note": "Between 134 and 135 (wide part). Long leader up to a flat oval"
+    },
+    {
+      "id": 4,
+      "search_box": [
+        2546,
+        1240,
+        2628,
+        1344
+      ],
+      "cut": {
+        "from": [
+          2372,
+          1100
+        ],
+        "to": [
+          2447,
+          1212
+        ],
+        "tick": [
+          2393,
+          1078
+        ]
+      },
+      "note": "Between 135 and 137. Leader down to a tall profile (18 in the earlier image)"
+    },
+    {
+      "id": 5,
+      "search_box": [
+        2607,
+        620,
+        2689,
+        674
+      ],
+      "cut": {
+        "from": [
+          2403,
+          641
+        ],
+        "to": [
+          2520,
+          637
+        ],
+        "tick": [
+          2405,
+          657
+        ]
+      },
+      "note": "Passage below CV58 / GOES UP. Straight leader across to the profile"
+    },
+    {
+      "id": 6,
+      "search_box": [
+        2255,
+        698,
+        2397,
+        806
+      ],
+      "cut": {
+        "from": [
+          2617,
+          678
+        ],
+        "to": [
+          2517,
+          812
+        ],
+        "tick": [
+          2627,
+          688
+        ]
+      },
+      "note": "Near 128, across the sloping part. V-shaped leader to a large profile (19 in the earlier image)"
+    },
+    {
+      "id": 7,
+      "search_box": [
+        1969,
+        1618,
+        2034,
+        1651
+      ],
+      "cut": {
+        "from": [
+          1842,
+          1778
+        ],
+        "to": [
+          1905,
+          1720
+        ],
+        "tick": [
+          1850,
+          1797
+        ]
+      },
+      "note": "Passage between 141 and 142. Zigzag leader up to a dome profile"
+    },
+    {
+      "id": 8,
+      "search_box": [
+        2274,
+        1629,
+        2359,
+        1655
+      ],
+      "cut": {
+        "from": [
+          2199,
+          1862
+        ],
+        "to": [
+          2255,
+          1738
+        ],
+        "tick": [
+          2232,
+          1868
+        ]
+      },
+      "note": "Between 142 and 143. Leader up to a low, flat profile"
+    }
+  ]
+}
