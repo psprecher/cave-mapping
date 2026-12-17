@@ -741,24 +741,16 @@
               764
             ],
             [
-              2670,
-              759
-            ],
-            [
-              2670,
-              755
-            ],
-            [
-              2671,
-              754
-            ],
-            [
-              2670,
-              748
+              2673,
+              752
             ],
             [
               2673,
-              740
+              738
+            ],
+            [
+              2672,
+              737
             ],
             [
               2671,
@@ -1236,7 +1228,7 @@
           "holes": []
         }
       ],
-      "passage_area_px": 109927,
+      "passage_area_px": 109957,
       "closures": [
         [
           [
@@ -1267,11 +1259,21 @@
             2710,
             1018
           ]
+        ],
+        [
+          [
+            2682,
+            744
+          ],
+          [
+            2677,
+            758
+          ]
         ]
       ],
       "dashed_walls": [],
       "columns": [],
-      "fill_note": "Closed by hand: the sump's open top, the '?' lead at CV58 and the open end by 130. The small outline by 125 is a breakdown block (a mud mark inside it), so it is shaded as passage."
+      "fill_note": "Closed by hand: the sump's open top, the '?' lead at CV58 and the open end by 130, and a small gap in the wall by 128. The small outline by 125 is a breakdown block (a mud mark inside it), so it is shaded as passage."
     },
     {
       "id": 2,
@@ -2367,49 +2369,10 @@
               993
             ]
           ],
-          "holes": [
-            [
-              [
-                1949,
-                1116
-              ],
-              [
-                1952,
-                1120
-              ],
-              [
-                1951,
-                1124
-              ],
-              [
-                1945,
-                1130
-              ],
-              [
-                1943,
-                1131
-              ],
-              [
-                1937,
-                1131
-              ],
-              [
-                1934,
-                1128
-              ],
-              [
-                1935,
-                1122
-              ],
-              [
-                1945,
-                1116
-              ]
-            ]
-          ]
+          "holes": []
         }
       ],
-      "passage_area_px": 105835,
+      "passage_area_px": 106003,
       "closures": [
         [
           [
@@ -2478,13 +2441,8 @@
           ]
         ]
       ],
-      "columns": [
-        [
-          1940,
-          1125
-        ]
-      ],
-      "fill_note": "Closed by hand: the open 130 end (plus the wall top the cut 1 leader exclusion removes) and the splayed open end at 137. Dashed wall traced: the small hook below 132. Column (unsure): the small double loop by 133. The squiggle by the 134 station dot is shaded; it may be a column."
+      "columns": [],
+      "fill_note": "Closed by hand: the open 130 end (plus the wall top the cut 1 leader exclusion removes) and the splayed open end at 137. Dashed wall traced: the small hook below 132. The small double loop by 133 is a pit (ledge ticks), so it is shaded. The squiggle by the 134 station dot is shaded; it may be a column."
     },
     {
       "id": 3,

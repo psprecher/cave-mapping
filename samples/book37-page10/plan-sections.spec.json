@@ -46,10 +46,20 @@
               2710,
               1018
             ]
+          ],
+          [
+            [
+              2682,
+              744
+            ],
+            [
+              2677,
+              758
+            ]
           ]
         ],
         "columns": [],
-        "note": "Closed by hand: the sump's open top, the '?' lead at CV58 and the open end by 130. The small outline by 125 is a breakdown block (a mud mark inside it), so it is shaded as passage."
+        "note": "Closed by hand: the sump's open top, the '?' lead at CV58 and the open end by 130, and a small gap in the wall by 128. The small outline by 125 is a breakdown block (a mud mark inside it), so it is shaded as passage."
       }
     },
     {
@@ -116,13 +126,8 @@
             ]
           ]
         ],
-        "columns": [
-          [
-            1940,
-            1125
-          ]
-        ],
-        "note": "Closed by hand: the open 130 end (plus the wall top the cut 1 leader exclusion removes) and the splayed open end at 137. Dashed wall traced: the small hook below 132. Column (unsure): the small double loop by 133. The squiggle by the 134 station dot is shaded; it may be a column.",
+        "columns": [],
+        "note": "Closed by hand: the open 130 end (plus the wall top the cut 1 leader exclusion removes) and the splayed open end at 137. Dashed wall traced: the small hook below 132. The small double loop by 133 is a pit (ledge ticks), so it is shaded. The squiggle by the 134 station dot is shaded; it may be a column.",
         "dashed_walls": [
           [
             [
