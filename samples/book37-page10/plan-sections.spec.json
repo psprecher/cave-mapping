@@ -112,16 +112,6 @@
           ],
           [
             [
-              1937,
-              1263
-            ],
-            [
-              1963,
-              1262
-            ]
-          ],
-          [
-            [
               2492,
               1087
             ],
@@ -137,7 +127,43 @@
             1125
           ]
         ],
-        "note": "Closed by hand: the open 130 end (plus the wall top the cut 1 leader exclusion removes), the pinch above the hook at 132, and the splayed open end at 137. Column (unsure): the small double loop by 133. The squiggle by the 134 station dot is shaded; it may be a column."
+        "note": "Closed by hand: the open 130 end (plus the wall top the cut 1 leader exclusion removes) and the splayed open end at 137. Dashed wall traced: the small hook below 132. Column (unsure): the small double loop by 133. The squiggle by the 134 station dot is shaded; it may be a column.",
+        "dashed_walls": [
+          [
+            [
+              1935,
+              1262
+            ],
+            [
+              1928,
+              1272
+            ],
+            [
+              1926,
+              1285
+            ],
+            [
+              1936,
+              1295
+            ],
+            [
+              1948,
+              1297
+            ],
+            [
+              1958,
+              1288
+            ],
+            [
+              1962,
+              1272
+            ],
+            [
+              1960,
+              1260
+            ]
+          ]
+        ]
       }
     },
     {
@@ -166,16 +192,6 @@
           ],
           [
             [
-              1975,
-              1898
-            ],
-            [
-              1962,
-              1875
-            ]
-          ],
-          [
-            [
               2549,
               1836
             ],
@@ -196,15 +212,45 @@
           ],
           [
             [
+              1832,
+              1962
+            ],
+            [
+              1862,
+              1952
+            ]
+          ]
+        ],
+        "columns": [
+          [
+            1695,
+            1870
+          ],
+          [
+            1865,
+            1800
+          ]
+        ],
+        "close_px": 13,
+        "note": "Closed by hand: the 137 end, the open bottom of 'Pinches' and the open east end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall).",
+        "exclude": [
+          [
+            1885,
+            1906,
+            1965,
+            1965
+          ]
+        ],
+        "dashed_walls": [
+          [
+            [
               1708,
               1707
             ],
             [
               1699,
               1737
-            ]
-          ],
-          [
+            ],
             [
               1704,
               1757
@@ -212,9 +258,7 @@
             [
               1690,
               1770
-            ]
-          ],
-          [
+            ],
             [
               1680,
               1776
@@ -223,22 +267,76 @@
               1665,
               1792
             ]
-          ]
-        ],
-        "columns": [
+          ],
           [
-            1695,
-            1870
-          ]
-        ],
-        "close_px": 13,
-        "note": "Closed by hand: the 137 end, three gaps in the dashed west wall at 138, the mouth of the dashed 'Too low' passage, and the open east end past 143. Column: the oval by 138. The dashed 'Too low' and 'Pinches' low passages are left unshaded.",
-        "exclude": [
+            [
+              1870,
+              1866
+            ],
+            [
+              1887,
+              1873
+            ],
+            [
+              1940,
+              1873
+            ],
+            [
+              1948,
+              1875
+            ]
+          ],
           [
-            1880,
-            1895,
-            1965,
-            1965
+            [
+              1975,
+              1898
+            ],
+            [
+              1958,
+              1900
+            ],
+            [
+              1900,
+              1897
+            ],
+            [
+              1880,
+              1898
+            ],
+            [
+              1868,
+              1905
+            ],
+            [
+              1865,
+              1925
+            ],
+            [
+              1862,
+              1952
+            ]
+          ],
+          [
+            [
+              1803,
+              1890
+            ],
+            [
+              1808,
+              1905
+            ],
+            [
+              1811,
+              1915
+            ],
+            [
+              1816,
+              1940
+            ],
+            [
+              1832,
+              1962
+            ]
           ]
         ]
       }

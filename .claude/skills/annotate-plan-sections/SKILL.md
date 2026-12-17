@@ -5,7 +5,7 @@ description: Box every separate plan view passage section on a scanned cave sket
 
 # Annotate plan view sections on a scanned sketch
 
-The result is an annotated image and a JSON file for one scanned page. Each separate plan view drawing of passage gets a number, **green fill** over its open passage, and a **purple box** fitted tightly to the drawn passage: its walls and everything drawn inside them (floor fill, ledges, water, columns, station dots). Columns (small closed outlines inside the passage, without ledge ticks) are left unshaded, as in the cross sections. Hand-placed closure lines are drawn in orange. The box leaves out:
+The result is an annotated image and a JSON file for one scanned page. Each separate plan view drawing of passage gets a number, **green fill** over its open passage, and a **purple box** fitted tightly to the drawn passage: its walls and everything drawn inside them (floor fill, ledges, water, columns, station dots). Columns (small closed outlines inside the passage, without ledge ticks) are left unshaded, as in the cross sections. Hand-placed closure lines are drawn in orange, and hand-traced dashed walls in blue. The box leaves out:
 - cross-section profiles, their cut ticks and leaders,
 - station numbers, text labels and question marks,
 - the legend, scale bar, north arrow and notebook grid.
@@ -40,12 +40,14 @@ A plan section is one continuous drawing of passage. A page often has several, d
    - Widen every search box by 20 px and rerun. The boxes should not change.
 6. **Fill the passage.** Add a `fill` block to each section and rerun:
    ```json
-   "fill": {"closures": [[[x, y], [x, y]]], "columns": [[x, y]], "exclude": [], "close_px": 5,
+   "fill": {"closures": [[[x, y], [x, y]]], "dashed_walls": [[[x, y], [x, y], [x, y]]],
+            "columns": [[x, y]], "exclude": [], "close_px": 5,
             "note": "What was closed by hand, which outlines are columns, what is unsure"}
    ```
-   - Passage ends and leads are drawn open, so the fill leaks out of them. Draw a **closure** line across each open end, from wall end to wall end. Dashed walls (low passage) need closures across their gaps too, or across the mouth of the dashed passage to leave it out.
+   - Passage ends and leads are drawn open, so the fill leaks out of them. Draw a **closure** line across each open end, from wall end to wall end.
+   - **Dashed walls are passage walls** (the surveyor confirmed): low or assumed passage, such as "Too low" or "Pinches". Their dashes are too short to count as wall, so trace each one as a `dashed_walls` polyline through the dashes. The passage inside them is filled.
    - To find a leak, look for the part of the passage that stays unfilled, then zoom along its walls for the gap. A wall drawn along a grid line, or a faint wall end, is the usual cause.
-   - Put a **columns** point inside each small closed outline without ledge ticks. Outlines with ticks are ledges (a drop or raised floor) and stay shaded, and so do avens ("goes up" circles).
+   - Put a **columns** point inside each small closed outline without ledge ticks, and inside any larger rock area that solid walls close off between passages. A cut's tick sitting inside an area means that area is outside the passage it cuts, which helps tell rock from passage. Outlines with ticks are ledges (a drop or raised floor) and stay shaded, and so do avens ("goes up" circles).
    - Loops of letters (8, O, P) that touch a wall can be filled: small ones drop out (`MIN_AREA`), and a larger label needs a `fill.exclude` box.
    - `close_px` (default 5) closes small wall gaps. Raising it rarely helps: real leaks are open ends.
 7. **Record the doubts.** Set `confidence` to `medium` or `low` for a section with a side that rests on a judgement call (a wall end that meets a leader, a lone line that may be a lead), and say which side in the `note`. Show the person the image and ask about those sides, the closures and the columns.
@@ -60,7 +62,7 @@ A plan section is one continuous drawing of passage. A page often has several, d
 
 ## How the fill works
 
-- Walls are the pencil inside the box (faint pencil counts where it touches firm pencil), plus the closures, minus the cross-section boxes and excludes. Stroke groups shorter than `WALL_MIN` px are floor symbols, not walls.
+- Walls are the pencil inside the box (faint pencil counts where it touches firm pencil), plus the closures and dashed walls, minus the cross-section boxes and excludes. Each cut's tick (its `from` and `tick` points in `cross-sections.json`) is blanked, so a tick beside a wall never closes off a pocket. Stroke groups shorter than `WALL_MIN` px are floor symbols, not walls.
 - After closing gaps of `close_px`, every area that doesn't reach the box edge is passage, except the areas holding a `columns` point.
-- Each wall pixel then goes to whichever is nearer, passage or outside, so the fill runs to the middle of the pencil line and ledges and symbols inside are filled. Columns count as outside, so their outline is split too.
+- Each wall pixel then goes to whichever is nearer, passage or outside, so the fill runs to the middle of the pencil line and ledges and symbols inside are filled. Columns count as outside, so their outline is split too. The split is made on a signed distance smoothed by `SMOOTH_SIGMA`, so the edge follows the line smoothly instead of in pixel steps.
 - Each section's `passage` in the JSON is a list of polygons: `outer` plus `holes` (columns).
