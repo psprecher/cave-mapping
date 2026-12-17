@@ -229,6 +229,16 @@
               1851,
               1640
             ]
+          ],
+          [
+            [
+              1680,
+              1694
+            ],
+            [
+              1669,
+              1706
+            ]
           ]
         ],
         "columns": [
@@ -242,7 +252,7 @@
           ]
         ],
         "close_px": 13,
-        "note": "Closed by hand: the 137 end, the open top of the narrow canyon going north from the junction (its faint walls traced), the open bottom of 'Pinches' and the open east end past 143. Narrow passages kept open by hand-drawn centre lines: the canyon north of the junction and the end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall).",
+        "note": "Closed by hand: the 137 end, the open end of the tight infeeder (the two strokes by 'Airflow', walls traced), the open top of the narrow canyon going north from the junction (its faint walls traced), the open bottom of 'Pinches' and the open east end past 143. Narrow passages kept open by hand-drawn centre lines: the canyon north of the junction and the end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall).",
         "exclude": [
           [
             1885,
@@ -254,8 +264,12 @@
         "dashed_walls": [
           [
             [
-              1708,
-              1707
+              1669,
+              1706
+            ],
+            [
+              1687,
+              1722
             ],
             [
               1699,
@@ -375,6 +389,20 @@
               1851,
               1640
             ]
+          ],
+          [
+            [
+              1680,
+              1694
+            ],
+            [
+              1694,
+              1709
+            ],
+            [
+              1710,
+              1706
+            ]
           ]
         ],
         "open_lines": [
@@ -408,6 +436,16 @@
             [
               2606,
               1882
+            ]
+          ],
+          [
+            [
+              1676,
+              1701
+            ],
+            [
+              1693,
+              1718
             ]
           ]
         ]

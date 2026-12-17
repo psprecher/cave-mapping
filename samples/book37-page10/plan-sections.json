@@ -3564,8 +3564,8 @@
               1704
             ],
             [
-              1734,
-              1713
+              1732,
+              1714
             ],
             [
               1730,
@@ -3580,32 +3580,68 @@
               1708
             ],
             [
-              1710,
+              1708,
               1708
             ],
             [
               1707,
-              1711
+              1707
             ],
             [
               1706,
-              1717
+              1708
             ],
             [
-              1703,
-              1724
+              1696,
+              1708
             ],
             [
-              1703,
-              1727
+              1695,
+              1707
             ],
             [
-              1700,
-              1734
+              1690,
+              1707
             ],
             [
-              1700,
-              1739
+              1681,
+              1697
+            ],
+            [
+              1678,
+              1697
+            ],
+            [
+              1672,
+              1703
+            ],
+            [
+              1671,
+              1705
+            ],
+            [
+              1672,
+              1708
+            ],
+            [
+              1677,
+              1710
+            ],
+            [
+              1683,
+              1715
+            ],
+            [
+              1685,
+              1719
+            ],
+            [
+              1698,
+              1735
+            ],
+            [
+              1701,
+              1741
             ],
             [
               1706,
@@ -4036,7 +4072,7 @@
           ]
         }
       ],
-      "passage_area_px": 96546,
+      "passage_area_px": 97180,
       "closures": [
         [
           [
@@ -4087,13 +4123,27 @@
             1851,
             1640
           ]
+        ],
+        [
+          [
+            1680,
+            1694
+          ],
+          [
+            1669,
+            1706
+          ]
         ]
       ],
       "dashed_walls": [
         [
           [
-            1708,
-            1707
+            1669,
+            1706
+          ],
+          [
+            1687,
+            1722
           ],
           [
             1699,
@@ -4213,6 +4263,20 @@
             1851,
             1640
           ]
+        ],
+        [
+          [
+            1680,
+            1694
+          ],
+          [
+            1694,
+            1709
+          ],
+          [
+            1710,
+            1706
+          ]
         ]
       ],
       "columns": [
@@ -4257,9 +4321,19 @@
             2606,
             1882
           ]
+        ],
+        [
+          [
+            1676,
+            1701
+          ],
+          [
+            1693,
+            1718
+          ]
         ]
       ],
-      "fill_note": "Closed by hand: the 137 end, the open top of the narrow canyon going north from the junction (its faint walls traced), the open bottom of 'Pinches' and the open east end past 143. Narrow passages kept open by hand-drawn centre lines: the canyon north of the junction and the end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall)."
+      "fill_note": "Closed by hand: the 137 end, the open end of the tight infeeder (the two strokes by 'Airflow', walls traced), the open top of the narrow canyon going north from the junction (its faint walls traced), the open bottom of 'Pinches' and the open east end past 143. Narrow passages kept open by hand-drawn centre lines: the canyon north of the junction and the end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall)."
     }
   ]
 }
