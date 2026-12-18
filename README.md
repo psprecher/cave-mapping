@@ -4,7 +4,7 @@ Tools to semi-automatically build digital cave maps from scanned, hand-drawn sur
 
 Planned pipeline: ingest scans, extract lines and features, review and edit, pair with survey data, compose and render joined PDF maps, and later 3D models for web and mobile.
 
-Status: early design. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the high-level architecture and background.
+Status: early design. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the high-level architecture and background, and [docs/DATA_FORMAT.md](docs/DATA_FORMAT.md) for the JSON format of digitized sketches (scraps files) and survey data.
 
 ## References
 
@@ -15,3 +15,4 @@ Status: early design. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the h
 ## Tools
 
 - [tools/cross_sections/](tools/cross_sections/): annotate the cross sections on a scanned page (profile regions, boxes and directional cut lines) from a spec of hand-read marks. The steps are in the [annotate-cross-sections skill](.claude/skills/annotate-cross-sections/SKILL.md).
+- [tools/cavemap/](tools/cavemap/): `validate.py` checks scraps files against the [schema](schema/cavemap-scraps-0.1.schema.json).

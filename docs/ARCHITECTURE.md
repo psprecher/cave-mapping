@@ -91,6 +91,8 @@ Each stage reads and writes plain files in the project folder, so any stage can 
 | Sketch element | Typed vector line or symbol, confidence, auto vs. edited |
 | Station anchor | Where a station sits on a sketch page |
 
+The file formats are specified in [DATA_FORMAT.md](DATA_FORMAT.md).
+
 Guiding choices:
 - Open, human-readable files, following a Therion or TopoDroid format (or something close) for annotations and survey data where practical, so the data outlives the tool.
 - Survey data is the source of truth for geometry, and sketches supply the shape between stations.
