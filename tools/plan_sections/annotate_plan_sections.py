@@ -58,6 +58,8 @@ HOLE_MIN = 60     # px; smaller holes (pencil grain) are ignored
 SMOOTH_SIGMA = 2.0  # px; smoothing of the passage edge
 TICK_BLANK = 7    # px; width blanked along each cut tick
 GREEN = (20, 150, 70)
+RED = (210, 30, 40)
+HAND_TOL = 4.0    # px; passage edge this close to a hand line is that hand line
 
 
 def pencil_mask(gray, th=INK_TH):
@@ -224,6 +226,54 @@ def fill_interior(ink, weak, bands, box, excludes, closures, columns, ticks=(), 
     return polys, area
 
 
+def seg_dist(pts, line):
+    """Distance from each of `pts` (N x 2) to the polyline `line`."""
+    pts, line = np.asarray(pts, float), np.asarray(line, float)
+    best = np.full(len(pts), np.inf)
+    for a, b in zip(line[:-1], line[1:]):
+        ab = b - a
+        t = np.clip(((pts - a) @ ab) / max(ab @ ab, 1e-9), 0, 1)
+        best = np.minimum(best, np.hypot(*(pts - a - t[:, None] * ab).T))
+    return best
+
+
+def wall_lines(polys, closures, dashed_walls, sid):
+    """The walls found, as polylines: the edge of the passage fill.
+
+    The fill edge runs down the middle of each wall, so it is the wall's
+    centre line. Each ring (outer edge or column hole) is cut into runs by
+    what made it: "wall" (pencil wall), "column" (outline of a column left
+    unshaded), "closure" (a hand-placed closure) or "dashed_wall" (a hand
+    trace of a dashed wall). An edge point within HAND_TOL px of a hand line
+    belongs to that hand line. Runs share their end points, so they join up.
+    """
+    out = []
+    rings = [(p["outer"], "wall") for p in polys] + [(h, "column") for p in polys for h in p["holes"]]
+    for ring, base in rings:
+        pts = np.asarray(ring)
+        kind = np.array([base] * len(pts), dtype=object)
+        for lines, name in ((dashed_walls, "dashed_wall"), (closures, "closure")):
+            for line in lines:
+                kind[seg_dist(pts, line) <= HAND_TOL] = name
+        if (kind == kind[0]).all():
+            out.append({"type": kind[0], "closed": True, "pts": ring})
+            continue
+        start = int(np.flatnonzero(kind != np.roll(kind, 1))[0])  # begin at a change of type
+        order = list(range(start, len(pts))) + list(range(start))
+        run = [order[0]]
+        for i in order[1:] + [order[0]]:
+            if kind[i] != kind[run[0]]:
+                out.append({"type": kind[run[0]], "closed": False, "pts": [ring[j] for j in run + [i]]})
+                run = [i]
+            else:
+                run.append(i)
+        if len(run) > 1:
+            out.append({"type": kind[run[0]], "closed": False, "pts": [ring[j] for j in run]})
+    for n, w in enumerate(out, 1):
+        w["id"] = f"{sid}-w{n}"
+    return [{"id": w["id"], "type": w["type"], "closed": w["closed"], "pts": w["pts"]} for w in out]
+
+
 def font(size):
     for f in ("DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"):
         try:
@@ -259,6 +309,7 @@ def main(scan, spec_path, out_img, out_json=None):
                         "edge_set_by": set_by, "pencil_groups": groups,
                         "confidence": s.get("confidence", "high"), "note": s.get("note", ""),
                         "passage": polys, "passage_area_px": area,
+                        "walls": wall_lines(polys, fill.get("closures", []), fill.get("dashed_walls", []), s["id"]),
                         "closures": fill.get("closures", []), "dashed_walls": fill.get("dashed_walls", []),
                         "columns": fill.get("columns", []), "open_lines": fill.get("open_lines", []),
                         "fill_note": fill.get("note", "")})
@@ -281,6 +332,10 @@ def main(scan, spec_path, out_img, out_json=None):
             d.line([tuple(q) for q in line], fill=ORANGE, width=3)
         for line in r["dashed_walls"]:
             d.line([tuple(q) for q in line], fill=BLUE, width=3)
+        for w in r["walls"]:  # detected pencil walls and column outlines
+            if w["type"] in ("wall", "column"):
+                q = [tuple(p) for p in w["pts"]] + ([tuple(w["pts"][0])] if w["closed"] else [])
+                d.line(q, fill=RED, width=3, joint="curve")
     f_num, f_leg = font(34), font(26)
     for r in results:
         if not r["box"]:
@@ -304,6 +359,9 @@ def main(scan, spec_path, out_img, out_json=None):
     y += 50
     d.rectangle([x, y + 4, x + 40, y + 34], fill=(140, 190, 150))
     d.text((x + 55, y), "Open passage (columns left unshaded)", fill="black", font=f_leg)
+    y += 50
+    d.line([x, y + 18, x + 40, y + 18], fill=RED, width=4)
+    d.text((x + 55, y), "Wall line found (centre of the pencil wall, columns too)", fill="black", font=f_leg)
     y += 50
     d.line([x, y + 18, x + 40, y + 18], fill=ORANGE, width=4)
     d.text((x + 55, y), "Closure line placed by hand (open end or lead)", fill="black", font=f_leg)

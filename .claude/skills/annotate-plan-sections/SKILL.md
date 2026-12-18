@@ -5,7 +5,7 @@ description: Box every separate plan view passage section on a scanned cave sket
 
 # Annotate plan view sections on a scanned sketch
 
-The result is an annotated image and a JSON file for one scanned page. Each separate plan view drawing of passage gets a number, **green fill** over its open passage, and a **purple box** fitted tightly to the drawn passage: its walls and everything drawn inside them (floor fill, ledges, water, columns, station dots). Columns (small closed outlines inside the passage, without ledge ticks) are left unshaded, as in the cross sections. Hand-placed closure lines are drawn in orange, and hand-traced dashed walls in blue. The box leaves out:
+The result is an annotated image and a JSON file for one scanned page. Each separate plan view drawing of passage gets a number, **green fill** over its open passage, and a **purple box** fitted tightly to the drawn passage: its walls and everything drawn inside them (floor fill, ledges, water, columns, station dots). Columns (small closed outlines inside the passage, without ledge ticks) are left unshaded, as in the cross sections. The wall lines found (the centre of each pencil wall and column outline) are drawn in red, hand-placed closure lines in orange, and hand-traced dashed walls in blue. The box leaves out:
 - cross-section profiles, their cut ticks and leaders,
 - station numbers, text labels and question marks,
 - the legend, scale bar, north arrow and notebook grid.
@@ -67,3 +67,4 @@ A plan section is one continuous drawing of passage. A page often has several, d
 - After closing gaps of `close_px`, every area that doesn't reach the box edge is passage, except the areas holding a `columns` point.
 - Each wall pixel then goes to whichever is nearer, passage or outside, so the fill runs to the middle of the pencil line and ledges and symbols inside are filled. Columns count as outside, so their outline is split too. The split is made on a signed distance smoothed by `SMOOTH_SIGMA`, so the edge follows the line smoothly instead of in pixel steps.
 - Each section's `passage` in the JSON is a list of polygons: `outer` plus `holes` (columns).
+- Each section's `walls` in the JSON are the wall lines found: the edge of the fill, which runs down the middle of each wall. Each ring is cut into runs by what made it, in the Wall Tracer format `{id, type, closed, pts}`. `type` is `wall` (pencil wall), `column` (outline of an unshaded column), `closure` or `dashed_wall` (edge points within `HAND_TOL` px of that hand line). Runs share end points, so they join up into the full outline. Only `wall` and `column` runs are drawn in red; the hand lines keep their own colours.
