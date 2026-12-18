@@ -41,7 +41,7 @@ A plan section is one continuous drawing of passage. A page often has several, d
 6. **Fill the passage.** Add a `fill` block to each section and rerun:
    ```json
    "fill": {"closures": [[[x, y], [x, y]]], "dashed_walls": [[[x, y], [x, y], [x, y]]], "open_lines": [[[x, y], [x, y]]],
-            "columns": [[x, y]], "exclude": [], "close_px": 5,
+            "columns": [[x, y]], "exclude": [], "exclude_polys": [[[x, y], [x, y], [x, y]]], "close_px": 5,
             "note": "What was closed by hand, which outlines are columns, what is unsure"}
    ```
    - Passage ends and leads are drawn open, so the fill leaks out of them. Draw a **closure** line across each open end, from wall end to wall end.
@@ -52,6 +52,14 @@ A plan section is one continuous drawing of passage. A page often has several, d
    - Loops of letters (8, O, P) that touch a wall can be filled: small ones drop out (`MIN_AREA`), and a larger label needs a `fill.exclude` box.
    - `close_px` (default 5) closes small wall gaps. Raising it rarely helps: real leaks are open ends.
 7. **Record the doubts.** Set `confidence` to `medium` or `low` for a section with a side that rests on a judgement call (a wall end that meets a leader, a lone line that may be a lead), and say which side in the `note`. Show the person the image and ask about those sides, the closures and the columns.
+
+## Checking the wall lines
+
+Run `python tools/plan_sections/check_wall_lines.py <scan> <out.json>`. It lists the spots where a red wall line strays more than 3 px from the pencil. There are two usual causes:
+- A small bump in a wall is closed across its mouth, or its gap is bridged along a grid line. Add an `open_lines` centre line running up into the bump.
+- Symbols packed against a wall (hatching, dense ledge ticks) merge with it, so the line runs through the middle of both. Add a `fill.exclude_polys` polygon around the symbol, keeping it a few px clear of the wall. Unlike `exclude` boxes, the polygon can follow a diagonal symbol without cutting the wall.
+
+Look at every spot it lists. A few px at a sharp apex (where the smoothing rounds a corner) is fine to leave.
 
 ## How the box is fitted (for when it misbehaves)
 

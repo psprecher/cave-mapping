@@ -59,7 +59,27 @@
           ]
         ],
         "columns": [],
-        "note": "Closed by hand: the sump's open top, the '?' lead at CV58 and the open end by 130, and a small gap in the wall by 128. The small outline by 125 is a breakdown block (a mud mark inside it), so it is shaded as passage."
+        "note": "Closed by hand: the sump's open top, the '?' lead at CV58 and the open end by 130, and a small gap in the wall by 128. The small outline by 125 is a breakdown block (a mud mark inside it), so it is shaded as passage. The ledge hatching packed against the wall by 128 is left out of the walls (exclude polygon), so the wall line follows the pencil.",
+        "exclude_polys": [
+          [
+            [
+              2652,
+              728
+            ],
+            [
+              2674,
+              728
+            ],
+            [
+              2674,
+              751
+            ],
+            [
+              2652,
+              751
+            ]
+          ]
+        ]
       }
     },
     {
@@ -266,7 +286,7 @@
           ]
         ],
         "close_px": 13,
-        "note": "Closed by hand: the 137 end, the open end of the tight infeeder (the two strokes by 'Airflow', walls traced), the open top of the narrow canyon going north from the junction (its faint walls traced), the open bottom of 'Pinches' and the open east end past 143. Narrow passages kept open by hand-drawn centre lines: the canyon north of the junction and the end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, the teardrop outline beside the thin passage by 138 (its open top-left side closed by hand), and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall). The hatched symbol at the 137 end is kept open with a centre line so it is filled as part of the passage.",
+        "note": "Closed by hand: the 137 end, the open end of the tight infeeder (the two strokes by 'Airflow', walls traced), the open top of the narrow canyon going north from the junction (its faint walls traced), the open bottom of 'Pinches' and the open east end past 143. Narrow passages kept open by hand-drawn centre lines: the canyon north of the junction and the end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, the teardrop outline beside the thin passage by 138 (its open top-left side closed by hand), and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall). The hatched symbol at the 137 end is kept open with a centre line so it is filled as part of the passage. The small bump in the north wall just past 143 and a notch in the upper wall of the infeeder are kept open with short centre lines, and the hatched symbol at the 137 end is left out of the walls (exclude polygon), so the wall lines follow the pencil there.",
         "exclude": [
           [
             1885,
@@ -482,6 +502,58 @@
             [
               1608,
               1963
+            ]
+          ],
+          [
+            [
+              2488,
+              1810
+            ],
+            [
+              2490,
+              1795
+            ],
+            [
+              2493,
+              1789
+            ]
+          ],
+          [
+            [
+              1722,
+              1712
+            ],
+            [
+              1729,
+              1707
+            ]
+          ]
+        ],
+        "exclude_polys": [
+          [
+            [
+              1626,
+              1921
+            ],
+            [
+              1652,
+              1921
+            ],
+            [
+              1653,
+              1933
+            ],
+            [
+              1634,
+              1962
+            ],
+            [
+              1618,
+              1966
+            ],
+            [
+              1604,
+              1953
             ]
           ]
         ]

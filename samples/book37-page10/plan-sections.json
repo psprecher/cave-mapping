@@ -741,8 +741,8 @@
               760
             ],
             [
-              2673,
-              756
+              2672,
+              757
             ],
             [
               2676,
@@ -750,22 +750,42 @@
             ],
             [
               2678,
-              753
+              754
             ],
             [
-              2678,
+              2679,
               748
             ],
             [
-              2673,
-              742
+              2678,
+              747
             ],
             [
-              2671,
+              2678,
+              739
+            ],
+            [
+              2679,
+              738
+            ],
+            [
+              2678,
+              733
+            ],
+            [
+              2676,
               729
             ],
             [
-              2666,
+              2671,
+              726
+            ],
+            [
+              2668,
+              726
+            ],
+            [
+              2667,
               725
             ],
             [
@@ -1220,7 +1240,7 @@
           "holes": []
         }
       ],
-      "passage_area_px": 110060,
+      "passage_area_px": 110168,
       "walls": [
         {
           "id": "1-w1",
@@ -1946,8 +1966,8 @@
               760
             ],
             [
-              2673,
-              756
+              2672,
+              757
             ],
             [
               2676,
@@ -1966,15 +1986,19 @@
             ],
             [
               2678,
-              753
+              754
             ],
             [
-              2678,
+              2679,
               748
             ],
             [
-              2673,
-              742
+              2678,
+              747
+            ],
+            [
+              2678,
+              739
             ]
           ]
         },
@@ -1984,15 +2008,31 @@
           "closed": false,
           "pts": [
             [
-              2673,
-              742
+              2678,
+              739
             ],
             [
-              2671,
+              2679,
+              738
+            ],
+            [
+              2678,
+              733
+            ],
+            [
+              2676,
               729
             ],
             [
-              2666,
+              2671,
+              726
+            ],
+            [
+              2668,
+              726
+            ],
+            [
+              2667,
               725
             ],
             [
@@ -2536,7 +2576,27 @@
       "dashed_walls": [],
       "columns": [],
       "open_lines": [],
-      "fill_note": "Closed by hand: the sump's open top, the '?' lead at CV58 and the open end by 130, and a small gap in the wall by 128. The small outline by 125 is a breakdown block (a mud mark inside it), so it is shaded as passage."
+      "exclude_polys": [
+        [
+          [
+            2652,
+            728
+          ],
+          [
+            2674,
+            728
+          ],
+          [
+            2674,
+            751
+          ],
+          [
+            2652,
+            751
+          ]
+        ]
+      ],
+      "fill_note": "Closed by hand: the sump's open top, the '?' lead at CV58 and the open end by 130, and a small gap in the wall by 128. The small outline by 125 is a breakdown block (a mud mark inside it), so it is shaded as passage. The ledge hatching packed against the wall by 128 is left out of the walls (exclude polygon), so the wall line follows the pencil."
     },
     {
       "id": 2,
@@ -4850,6 +4910,7 @@
       ],
       "columns": [],
       "open_lines": [],
+      "exclude_polys": [],
       "fill_note": "Closed by hand: the open 130 end (plus the wall top the cut 1 leader exclusion removes) and the splayed open end at 137. Dashed wall traced: the small hook below 132. The small double loop by 133 is a pit (ledge ticks), so it is shaded. The squiggle by the 134 station dot is shaded; it may be a column."
     },
     {
@@ -5490,12 +5551,12 @@
               1859
             ],
             [
-              2499,
-              1846
+              2498,
+              1843
             ],
             [
-              2497,
-              1836
+              2498,
+              1840
             ],
             [
               2496,
@@ -5518,12 +5579,24 @@
               1802
             ],
             [
-              2490,
-              1796
+              2496,
+              1793
             ],
             [
-              2485,
-              1796
+              2496,
+              1788
+            ],
+            [
+              2493,
+              1786
+            ],
+            [
+              2491,
+              1787
+            ],
+            [
+              2486,
+              1793
             ],
             [
               2479,
@@ -5534,8 +5607,8 @@
               1799
             ],
             [
-              2466,
-              1797
+              2468,
+              1798
             ],
             [
               2452,
@@ -5970,19 +6043,23 @@
               1704
             ],
             [
-              1732,
-              1714
+              1738,
+              1709
             ],
             [
-              1730,
-              1714
+              1735,
+              1709
+            ],
+            [
+              1729,
+              1704
             ],
             [
               1725,
-              1710
+              1704
             ],
             [
-              1720,
+              1717,
               1708
             ],
             [
@@ -6102,12 +6179,16 @@
               1812
             ],
             [
-              1652,
-              1823
+              1660,
+              1815
             ],
             [
-              1649,
-              1828
+              1650,
+              1826
+            ],
+            [
+              1648,
+              1832
             ],
             [
               1648,
@@ -6150,20 +6231,24 @@
               1900
             ],
             [
-              1622,
-              1920
+              1625,
+              1912
             ],
             [
-              1621,
-              1933
+              1625,
+              1914
             ],
             [
               1620,
-              1935
+              1924
             ],
             [
               1612,
-              1943
+              1932
+            ],
+            [
+              1608,
+              1939
             ],
             [
               1602,
@@ -6528,7 +6613,7 @@
           ]
         }
       ],
-      "passage_area_px": 97758,
+      "passage_area_px": 98114,
       "walls": [
         {
           "id": "3-w1",
@@ -7216,12 +7301,12 @@
               1859
             ],
             [
-              2499,
-              1846
+              2498,
+              1843
             ],
             [
-              2497,
-              1836
+              2498,
+              1840
             ],
             [
               2496,
@@ -7244,12 +7329,24 @@
               1802
             ],
             [
-              2490,
-              1796
+              2496,
+              1793
             ],
             [
-              2485,
-              1796
+              2496,
+              1788
+            ],
+            [
+              2493,
+              1786
+            ],
+            [
+              2491,
+              1787
+            ],
+            [
+              2486,
+              1793
             ],
             [
               2479,
@@ -7260,8 +7357,8 @@
               1799
             ],
             [
-              2466,
-              1797
+              2468,
+              1798
             ],
             [
               2452,
@@ -7740,19 +7837,23 @@
               1704
             ],
             [
-              1732,
-              1714
+              1738,
+              1709
             ],
             [
-              1730,
-              1714
+              1735,
+              1709
+            ],
+            [
+              1729,
+              1704
             ],
             [
               1725,
-              1710
+              1704
             ],
             [
-              1720,
+              1717,
               1708
             ],
             [
@@ -7938,12 +8039,16 @@
               1812
             ],
             [
-              1652,
-              1823
+              1660,
+              1815
             ],
             [
-              1649,
-              1828
+              1650,
+              1826
+            ],
+            [
+              1648,
+              1832
             ],
             [
               1648,
@@ -7986,20 +8091,24 @@
               1900
             ],
             [
-              1622,
-              1920
+              1625,
+              1912
             ],
             [
-              1621,
-              1933
+              1625,
+              1914
             ],
             [
               1620,
-              1935
+              1924
             ],
             [
               1612,
-              1943
+              1932
+            ],
+            [
+              1608,
+              1939
             ],
             [
               1602,
@@ -8728,9 +8837,61 @@
             1608,
             1963
           ]
+        ],
+        [
+          [
+            2488,
+            1810
+          ],
+          [
+            2490,
+            1795
+          ],
+          [
+            2493,
+            1789
+          ]
+        ],
+        [
+          [
+            1722,
+            1712
+          ],
+          [
+            1729,
+            1707
+          ]
         ]
       ],
-      "fill_note": "Closed by hand: the 137 end, the open end of the tight infeeder (the two strokes by 'Airflow', walls traced), the open top of the narrow canyon going north from the junction (its faint walls traced), the open bottom of 'Pinches' and the open east end past 143. Narrow passages kept open by hand-drawn centre lines: the canyon north of the junction and the end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, the teardrop outline beside the thin passage by 138 (its open top-left side closed by hand), and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall). The hatched symbol at the 137 end is kept open with a centre line so it is filled as part of the passage."
+      "exclude_polys": [
+        [
+          [
+            1626,
+            1921
+          ],
+          [
+            1652,
+            1921
+          ],
+          [
+            1653,
+            1933
+          ],
+          [
+            1634,
+            1962
+          ],
+          [
+            1618,
+            1966
+          ],
+          [
+            1604,
+            1953
+          ]
+        ]
+      ],
+      "fill_note": "Closed by hand: the 137 end, the open end of the tight infeeder (the two strokes by 'Airflow', walls traced), the open top of the narrow canyon going north from the junction (its faint walls traced), the open bottom of 'Pinches' and the open east end past 143. Narrow passages kept open by hand-drawn centre lines: the canyon north of the junction and the end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, the teardrop outline beside the thin passage by 138 (its open top-left side closed by hand), and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall). The hatched symbol at the 137 end is kept open with a centre line so it is filled as part of the passage. The small bump in the north wall just past 143 and a notch in the upper wall of the infeeder are kept open with short centre lines, and the hatched symbol at the 137 end is left out of the walls (exclude polygon), so the wall lines follow the pencil there."
     }
   ]
 }

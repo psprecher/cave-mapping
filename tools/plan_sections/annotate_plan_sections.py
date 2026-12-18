@@ -146,7 +146,7 @@ def fit_box(ink, bands, search, excludes, debug=None):
 
 
 def fill_interior(ink, weak, bands, box, excludes, closures, columns, ticks=(), close_px=CLOSE_PX,
-                  open_lines=(), debug=None):
+                  open_lines=(), exclude_polys=(), debug=None):
     """The open passage inside one plan section, as polygons with holes.
 
     Walls are the long pencil strokes in the box: faint pencil (`weak`) counts
@@ -175,6 +175,8 @@ def fill_interior(ink, weak, bands, box, excludes, closures, columns, ticks=(), 
     m |= bridge_bands(m, bands[y0:y1, x0:x1])
     for ex0, ey0, ex1, ey1 in excludes:
         m[max(ey0 - y0, 0):max(ey1 - y0, 0), max(ex0 - x0, 0):max(ex1 - x0, 0)] = 0
+    for poly in exclude_polys:  # symbols inside the passage that sit close to a wall
+        cv2.fillPoly(m, [np.array(poly, np.int32) - (x0, y0)], 0)
     for frm, tip in ticks:
         a, b = (frm[0] - x0, frm[1] - y0), (tip[0] - x0, tip[1] - y0)
         cv2.line(m, a, b, 0, TICK_BLANK)
@@ -210,6 +212,8 @@ def fill_interior(ink, weak, bands, box, excludes, closures, columns, ticks=(), 
     d_out = cv2.distanceTransform((~outside).astype(np.uint8), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
     side = cv2.GaussianBlur(d_out - d_in, (0, 0), SMOOTH_SIGMA)  # > 0 on the passage side
     fill = (side > 0).astype(np.uint8)
+    if debug is not None:
+        debug.update(side=side, passage=passage, outside=outside)
     cs, hier = cv2.findContours(fill.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
     polys = []
     for i, c in enumerate(cs):
@@ -304,7 +308,7 @@ def main(scan, spec_path, out_img, out_json=None):
         polys, area = fill_interior(ink, weak, bands, box, common + s.get("exclude", []) + fill.get("exclude", []),
                                     fill.get("closures", []) + fill.get("dashed_walls", []),
                                     fill.get("columns", []), ticks, fill.get("close_px", CLOSE_PX),
-                                    fill.get("open_lines", []))
+                                    fill.get("open_lines", []), fill.get("exclude_polys", []))
         results.append({"id": s["id"], "name": s.get("name", ""), "box": box,
                         "edge_set_by": set_by, "pencil_groups": groups,
                         "confidence": s.get("confidence", "high"), "note": s.get("note", ""),
@@ -312,6 +316,7 @@ def main(scan, spec_path, out_img, out_json=None):
                         "walls": wall_lines(polys, fill.get("closures", []), fill.get("dashed_walls", []), s["id"]),
                         "closures": fill.get("closures", []), "dashed_walls": fill.get("dashed_walls", []),
                         "columns": fill.get("columns", []), "open_lines": fill.get("open_lines", []),
+                        "exclude_polys": fill.get("exclude_polys", []),
                         "fill_note": fill.get("note", "")})
         print(s["id"], box, set_by, "passage px:", area, "pieces:", len(polys),
               "holes:", sum(len(p["holes"]) for p in polys))
