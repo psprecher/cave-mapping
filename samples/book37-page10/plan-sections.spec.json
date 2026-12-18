@@ -286,7 +286,7 @@
           ]
         ],
         "close_px": 13,
-        "note": "Closed by hand: the 137 end, the open end of the tight infeeder (the two strokes by 'Airflow', walls traced), the open top of the narrow canyon going north from the junction (its faint walls traced), the open bottom of 'Pinches' and the open east end past 143. Narrow passages kept open by hand-drawn centre lines: the canyon north of the junction and the end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, the teardrop outline beside the thin passage by 138 (its open top-left side closed by hand), and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall). The hatched symbol at the 137 end is kept open with a centre line so it is filled as part of the passage. The small bump in the north wall just past 143 and a notch in the upper wall of the infeeder are kept open with short centre lines, and the hatched symbol at the 137 end is left out of the walls (exclude polygon), so the wall lines follow the pencil there.",
+        "note": "Closed by hand: the 137 end, the open end of the tight infeeder (the two strokes by 'Airflow', walls traced), the open top of the narrow canyon going north from the junction (its faint walls traced), the open bottom of 'Pinches' and the open east end past 143. Narrow passages kept open by hand-drawn centre lines: the canyon north of the junction and the end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, the teardrop outline beside the thin passage by 138 (its open top-left side closed by hand), and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall). The hatched symbol at the 137 end is kept open with a centre line so it is filled as part of the passage. The small bump in the north wall just past 143 and a notch in the upper wall of the infeeder are kept open with short centre lines, and the hatched symbol at the 137 end is left out of the walls (exclude polygon), so the wall lines follow the pencil there. Also left out of the walls: the end of the ledge line where it meets the tip of the rock wedge, a grid line and floor marks against the west wall above 137, and a grid line beside the teardrop column.",
         "exclude": [
           [
             1885,
@@ -554,6 +554,64 @@
             [
               1604,
               1953
+            ]
+          ],
+          [
+            [
+              1648,
+              1843
+            ],
+            [
+              1663,
+              1843
+            ],
+            [
+              1663,
+              1868
+            ],
+            [
+              1644,
+              1868
+            ],
+            [
+              1644,
+              1852
+            ]
+          ],
+          [
+            [
+              1764,
+              1850
+            ],
+            [
+              1774,
+              1850
+            ],
+            [
+              1781,
+              1861
+            ],
+            [
+              1770,
+              1861
+            ]
+          ],
+          [
+            [
+              1721,
+              1783
+            ],
+            [
+              1727,
+              1783
+            ],
+            [
+              1727,
+              1800
+            ],
+            [
+              1721,
+              1800
             ]
           ]
         ]

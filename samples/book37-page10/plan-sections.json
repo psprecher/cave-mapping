@@ -5015,36 +5015,32 @@
               1881
             ],
             [
-              1766,
-              1864
+              1764,
+              1868
             ],
             [
               1768,
-              1862
+              1865
             ],
             [
               1775,
-              1862
+              1865
             ],
             [
               1776,
-              1863
+              1864
             ],
             [
               1787,
-              1863
+              1864
             ],
             [
-              1790,
-              1866
+              1795,
+              1874
             ],
             [
-              1791,
-              1869
-            ],
-            [
-              1798,
-              1879
+              1799,
+              1881
             ],
             [
               1801,
@@ -5071,15 +5067,27 @@
               1925
             ],
             [
+              1814,
+              1929
+            ],
+            [
+              1815,
+              1930
+            ],
+            [
+              1815,
+              1934
+            ],
+            [
               1817,
               1941
             ],
             [
-              1830,
-              1959
+              1831,
+              1960
             ],
             [
-              1833,
+              1834,
               1961
             ],
             [
@@ -6191,40 +6199,20 @@
               1832
             ],
             [
-              1648,
-              1836
-            ],
-            [
               1647,
-              1837
+              1841
             ],
             [
-              1647,
-              1842
+              1637,
+              1854
             ],
             [
-              1646,
-              1843
-            ],
-            [
-              1646,
-              1851
-            ],
-            [
-              1643,
-              1855
-            ],
-            [
-              1640,
+              1637,
               1856
             ],
             [
-              1635,
-              1861
-            ],
-            [
               1633,
-              1865
+              1864
             ],
             [
               1631,
@@ -6340,16 +6328,16 @@
                 1774
               ],
               [
-                1719,
-                1788
+                1718,
+                1780
               ],
               [
-                1717,
-                1790
+                1713,
+                1785
               ],
               [
-                1707,
-                1795
+                1710,
+                1793
               ],
               [
                 1699,
@@ -6613,7 +6601,7 @@
           ]
         }
       ],
-      "passage_area_px": 98114,
+      "passage_area_px": 98289,
       "walls": [
         {
           "id": "3-w1",
@@ -6677,36 +6665,32 @@
               1881
             ],
             [
-              1766,
-              1864
+              1764,
+              1868
             ],
             [
               1768,
-              1862
+              1865
             ],
             [
               1775,
-              1862
+              1865
             ],
             [
               1776,
-              1863
+              1864
             ],
             [
               1787,
-              1863
+              1864
             ],
             [
-              1790,
-              1866
+              1795,
+              1874
             ],
             [
-              1791,
-              1869
-            ],
-            [
-              1798,
-              1879
+              1799,
+              1881
             ],
             [
               1801,
@@ -6744,12 +6728,24 @@
               1925
             ],
             [
+              1814,
+              1929
+            ],
+            [
+              1815,
+              1930
+            ],
+            [
+              1815,
+              1934
+            ],
+            [
               1817,
               1941
             ],
             [
-              1830,
-              1959
+              1831,
+              1960
             ]
           ]
         },
@@ -6759,11 +6755,11 @@
           "closed": false,
           "pts": [
             [
-              1830,
-              1959
+              1831,
+              1960
             ],
             [
-              1833,
+              1834,
               1961
             ],
             [
@@ -8051,40 +8047,20 @@
               1832
             ],
             [
-              1648,
-              1836
-            ],
-            [
               1647,
-              1837
+              1841
             ],
             [
-              1647,
-              1842
+              1637,
+              1854
             ],
             [
-              1646,
-              1843
-            ],
-            [
-              1646,
-              1851
-            ],
-            [
-              1643,
-              1855
-            ],
-            [
-              1640,
+              1637,
               1856
             ],
             [
-              1635,
-              1861
-            ],
-            [
               1633,
-              1865
+              1864
             ],
             [
               1631,
@@ -8271,16 +8247,16 @@
               1774
             ],
             [
-              1719,
-              1788
+              1718,
+              1780
             ],
             [
-              1717,
-              1790
+              1713,
+              1785
             ],
             [
-              1707,
-              1795
+              1710,
+              1793
             ],
             [
               1699,
@@ -8889,9 +8865,67 @@
             1604,
             1953
           ]
+        ],
+        [
+          [
+            1648,
+            1843
+          ],
+          [
+            1663,
+            1843
+          ],
+          [
+            1663,
+            1868
+          ],
+          [
+            1644,
+            1868
+          ],
+          [
+            1644,
+            1852
+          ]
+        ],
+        [
+          [
+            1764,
+            1850
+          ],
+          [
+            1774,
+            1850
+          ],
+          [
+            1781,
+            1861
+          ],
+          [
+            1770,
+            1861
+          ]
+        ],
+        [
+          [
+            1721,
+            1783
+          ],
+          [
+            1727,
+            1783
+          ],
+          [
+            1727,
+            1800
+          ],
+          [
+            1721,
+            1800
+          ]
         ]
       ],
-      "fill_note": "Closed by hand: the 137 end, the open end of the tight infeeder (the two strokes by 'Airflow', walls traced), the open top of the narrow canyon going north from the junction (its faint walls traced), the open bottom of 'Pinches' and the open east end past 143. Narrow passages kept open by hand-drawn centre lines: the canyon north of the junction and the end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, the teardrop outline beside the thin passage by 138 (its open top-left side closed by hand), and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall). The hatched symbol at the 137 end is kept open with a centre line so it is filled as part of the passage. The small bump in the north wall just past 143 and a notch in the upper wall of the infeeder are kept open with short centre lines, and the hatched symbol at the 137 end is left out of the walls (exclude polygon), so the wall lines follow the pencil there."
+      "fill_note": "Closed by hand: the 137 end, the open end of the tight infeeder (the two strokes by 'Airflow', walls traced), the open top of the narrow canyon going north from the junction (its faint walls traced), the open bottom of 'Pinches' and the open east end past 143. Narrow passages kept open by hand-drawn centre lines: the canyon north of the junction and the end past 143. Dashed walls traced: the west wall by 138, both walls of the 'Too low' passage and the west wall of 'Pinches'. Columns: the oval by 138, the teardrop outline beside the thin passage by 138 (its open top-left side closed by hand), and the rock wedge between the passages south of the junction (the cut 7 tick sits inside it, outside the passage wall). The hatched symbol at the 137 end is kept open with a centre line so it is filled as part of the passage. The small bump in the north wall just past 143 and a notch in the upper wall of the infeeder are kept open with short centre lines, and the hatched symbol at the 137 end is left out of the walls (exclude polygon), so the wall lines follow the pencil there. Also left out of the walls: the end of the ledge line where it meets the tip of the rock wedge, a grid line and floor marks against the west wall above 137, and a grid line beside the teardrop column."
     }
   ]
 }
