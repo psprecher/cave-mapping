@@ -1,0 +1,931 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/psprecher/cave-mapping/schema/cavemap-scraps-0.1.schema.json",
+  "title": "cavemap scraps file, version 0.1",
+  "description": "Everything traced from one scanned page spread (or one imported sketch): scraps of points, lines and areas tied to survey stations. Modelled on Therion .th2 files. See docs/DATA_FORMAT.md.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "cavemap-scraps"
+    },
+    "version": {
+      "const": "0.1"
+    },
+    "survey_ref": {
+      "type": "string",
+      "description": "Therion-style survey path (e.g. 'north.crystal') that unqualified station names belong to."
+    },
+    "page": {
+      "$ref": "#/$defs/page"
+    },
+    "scraps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scrap"
+      }
+    },
+    "survey": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/page_survey"
+        }
+      ]
+    },
+    "meta": {
+      "$ref": "#/$defs/meta"
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "scraps"
+  ],
+  "patternProperties": {
+    "^x-": {}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "xy": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "[x, y] in the scrap's frame."
+    },
+    "bbox": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "[x0, y0, x1, y1] in the scrap's frame."
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "auto",
+            "manual",
+            "imported",
+            "page"
+          ]
+        },
+        "tool": {
+          "type": "string",
+          "description": "Tool name and version that made or last changed the item."
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "review": {
+          "enum": [
+            "unreviewed",
+            "confirmed",
+            "rejected"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false,
+      "description": "Provenance and review state. Optional on any item."
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]+$",
+          "description": "Unique within the file; never reused."
+        },
+        "path": {
+          "type": "string",
+          "description": "Relative to this file."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "dpi": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "width",
+        "height"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "calibration": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "string",
+          "description": "Id of an image in page.images."
+        },
+        "px_per_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "north_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Direction of north, clockwise from page up, in degrees. Null if not known."
+        },
+        "scale_bar": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/xy"
+            },
+            "to": {
+              "$ref": "#/$defs/xy"
+            },
+            "length": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "unit": {
+              "enum": [
+                "m",
+                "ft"
+              ]
+            }
+          },
+          "required": [
+            "from",
+            "to",
+            "length",
+            "unit"
+          ],
+          "patternProperties": {
+            "^x-": {}
+          },
+          "additionalProperties": false
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "image",
+        "px_per_m"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "person": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "page": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]+$",
+          "description": "Unique within the file; never reused."
+        },
+        "title": {
+          "type": "string"
+        },
+        "cave": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string",
+          "description": "ISO 8601 date, or as much of it as is known (YYYY or YYYY-MM)."
+        },
+        "team": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/person"
+          }
+        },
+        "images": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/image"
+          }
+        },
+        "calibration": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/calibration"
+          }
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false,
+      "description": "The scanned page spread. Absent when the scraps have no scan behind them."
+    },
+    "frame": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "image"
+            },
+            "image": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "image"
+          ],
+          "patternProperties": {
+            "^x-": {}
+          },
+          "additionalProperties": false,
+          "description": "Scan pixels of the named image: origin top-left, x right, y down."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "local"
+            },
+            "unit": {
+              "enum": [
+                "m",
+                "ft"
+              ]
+            },
+            "north_deg": {
+              "type": "number",
+              "description": "Direction of north, clockwise from +y. Default 0."
+            }
+          },
+          "required": [
+            "kind",
+            "unit"
+          ],
+          "patternProperties": {
+            "^x-": {}
+          },
+          "additionalProperties": false,
+          "description": "Real-world units with y up, for scraps with no scan (e.g. imports)."
+        }
+      ]
+    },
+    "station": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]+$",
+          "description": "Unique within the file; never reused."
+        },
+        "name": {
+          "type": "string",
+          "description": "Survey station name; may be qualified, Therion style: 'CI127@north.crystal'."
+        },
+        "at": {
+          "$ref": "#/$defs/xy",
+          "description": "Centre of the station mark."
+        },
+        "label_at": {
+          "$ref": "#/$defs/xy"
+        },
+        "label_text": {
+          "type": "string",
+          "description": "The label exactly as written on the page (e.g. '127')."
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "name",
+        "at"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "line": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]+$",
+          "description": "Unique within the file; never reused."
+        },
+        "type": {
+          "description": "A Therion line type, or a cavemap extension starting with 'cm:'.",
+          "anyOf": [
+            {
+              "enum": [
+                "abyss-entrance",
+                "arrow",
+                "border",
+                "ceiling-meander",
+                "ceiling-step",
+                "chimney",
+                "contour",
+                "dripline",
+                "fault",
+                "fixed-ladder",
+                "floor-meander",
+                "floor-step",
+                "flowstone",
+                "gradient",
+                "handrail",
+                "joint",
+                "label",
+                "low-ceiling",
+                "map-connection",
+                "moonmilk",
+                "overhang",
+                "pit",
+                "pit-chimney",
+                "rimstone-dam",
+                "rimstone-pool",
+                "rock-border",
+                "rock-edge",
+                "rope",
+                "rope-ladder",
+                "section",
+                "slope",
+                "steps",
+                "survey",
+                "via-ferrata",
+                "walkway",
+                "wall",
+                "water-flow"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^cm:[a-z][a-z0-9-]*$"
+            }
+          ]
+        },
+        "subtype": {
+          "type": "string",
+          "pattern": "^(cm:)?[a-z][a-z0-9-]*$"
+        },
+        "closed": {
+          "type": "boolean",
+          "default": false
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/xy"
+          },
+          "minItems": 2,
+          "description": "Polyline. Order matters for ticked lines: ticks sit on the left as seen on the page when following the points."
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "points"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "area": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]+$",
+          "description": "Unique within the file; never reused."
+        },
+        "type": {
+          "description": "A Therion area type, or a cavemap extension starting with 'cm:'.",
+          "anyOf": [
+            {
+              "enum": [
+                "bedrock",
+                "blocks",
+                "clay",
+                "debris",
+                "dimensions",
+                "flowstone",
+                "ice",
+                "moonmilk",
+                "mudcrack",
+                "pebbles",
+                "pillar",
+                "pillar-with-curtains",
+                "sand",
+                "snow",
+                "stalactite",
+                "stalactite-stalagmite",
+                "stalagmite",
+                "sump",
+                "water"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^cm:[a-z][a-z0-9-]*$"
+            }
+          ]
+        },
+        "border": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "Ids of lines in the same scrap that bound the area."
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "border"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "point": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]+$",
+          "description": "Unique within the file; never reused."
+        },
+        "type": {
+          "description": "A Therion point type, or a cavemap extension starting with 'cm:'.",
+          "anyOf": [
+            {
+              "enum": [
+                "air-draught",
+                "altar",
+                "altitude",
+                "anastomosis",
+                "anchor",
+                "aragonite",
+                "archeo-excavation",
+                "archeo-material",
+                "audio",
+                "bat",
+                "bedrock",
+                "blocks",
+                "bones",
+                "borehole",
+                "breakdown-choke",
+                "bridge",
+                "camp",
+                "cave-pearl",
+                "clay",
+                "clay-choke",
+                "clay-tree",
+                "continuation",
+                "crystal",
+                "curtain",
+                "curtains",
+                "danger",
+                "date",
+                "debris",
+                "dig",
+                "dimensions",
+                "disc-pillar",
+                "disc-pillars",
+                "disc-stalactite",
+                "disc-stalactites",
+                "disc-stalagmite",
+                "disc-stalagmites",
+                "disk",
+                "electric-light",
+                "entrance",
+                "ex-voto",
+                "extra",
+                "fixed-ladder",
+                "flowstone",
+                "flowstone-choke",
+                "flute",
+                "gate",
+                "gradient",
+                "guano",
+                "gypsum",
+                "gypsum-flower",
+                "handrail",
+                "height",
+                "helictite",
+                "helictites",
+                "human-bones",
+                "ice",
+                "ice-pillar",
+                "ice-stalactite",
+                "ice-stalagmite",
+                "karren",
+                "label",
+                "low-end",
+                "map-connection",
+                "masonry",
+                "moonmilk",
+                "mud",
+                "mudcrack",
+                "nameplate",
+                "narrow-end",
+                "no-equipment",
+                "no-wheelchair",
+                "paleo-material",
+                "passage-height",
+                "pebbles",
+                "pendant",
+                "photo",
+                "pillar",
+                "pillar-with-curtains",
+                "pillars",
+                "pillars-with-curtains",
+                "popcorn",
+                "raft",
+                "raft-cone",
+                "remark",
+                "rimstone-dam",
+                "rimstone-pool",
+                "root",
+                "rope",
+                "rope-ladder",
+                "sand",
+                "scallop",
+                "section",
+                "seed-germination",
+                "sink",
+                "snow",
+                "soda-straw",
+                "spring",
+                "stalactite",
+                "stalactite-stalagmite",
+                "stalactites",
+                "stalactites-stalagmites",
+                "stalagmite",
+                "stalagmites",
+                "station",
+                "station-name",
+                "steps",
+                "traverse",
+                "tree-trunk",
+                "vegetable-debris",
+                "via-ferrata",
+                "volcano",
+                "walkway",
+                "wall-calcite",
+                "water",
+                "water-drip",
+                "water-flow",
+                "wheelchair"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^cm:[a-z][a-z0-9-]*$"
+            }
+          ]
+        },
+        "subtype": {
+          "type": "string",
+          "pattern": "^(cm:)?[a-z][a-z0-9-]*$"
+        },
+        "at": {
+          "$ref": "#/$defs/xy"
+        },
+        "orientation_deg": {
+          "type": "number",
+          "description": "Clockwise from page up."
+        },
+        "size": {
+          "enum": [
+            "xs",
+            "s",
+            "m",
+            "l",
+            "xl"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "at"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "cut": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]+$",
+          "description": "Unique within the file; never reused."
+        },
+        "from": {
+          "$ref": "#/$defs/xy"
+        },
+        "to": {
+          "$ref": "#/$defs/xy"
+        },
+        "look": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "description": "Side the cross section is viewed towards, as seen on the page when going from 'from' to 'to'."
+        },
+        "section": {
+          "type": "string",
+          "description": "Id of the cross-section scrap this cut belongs to."
+        },
+        "tick": {
+          "$ref": "#/$defs/xy",
+          "description": "Optional: tip of the drawn view tick, kept as traced."
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "id",
+        "from",
+        "to",
+        "look",
+        "section"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "scrap": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]+$",
+          "description": "Unique within the file; never reused."
+        },
+        "projection": {
+          "enum": [
+            "plan",
+            "elevation",
+            "extended",
+            "cross-section"
+          ]
+        },
+        "frame": {
+          "$ref": "#/$defs/frame"
+        },
+        "bbox": {
+          "$ref": "#/$defs/bbox"
+        },
+        "stations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/station"
+          }
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/area"
+          }
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/point"
+          }
+        },
+        "cuts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cut"
+          }
+        },
+        "title": {
+          "type": "string"
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "id",
+        "projection",
+        "frame"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "shot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]+$",
+          "description": "Unique within the file; never reused."
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "length": {
+          "type": "number",
+          "minimum": 0
+        },
+        "azimuth": {
+          "type": "number"
+        },
+        "inclination": {
+          "type": "number"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "splay",
+              "duplicate",
+              "surface",
+              "approximate"
+            ]
+          }
+        },
+        "comment": {
+          "type": "string"
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "image": {
+              "type": "string"
+            },
+            "bbox": {
+              "$ref": "#/$defs/bbox"
+            }
+          },
+          "required": [
+            "image"
+          ],
+          "patternProperties": {
+            "^x-": {}
+          },
+          "additionalProperties": false,
+          "description": "Where the shot is written on the scan."
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "from",
+        "length",
+        "azimuth",
+        "inclination"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "page_survey": {
+      "type": "object",
+      "properties": {
+        "units": {
+          "type": "object",
+          "properties": {
+            "length": {
+              "enum": [
+                "m",
+                "ft"
+              ]
+            },
+            "angle": {
+              "enum": [
+                "deg",
+                "grad"
+              ]
+            }
+          },
+          "required": [
+            "length",
+            "angle"
+          ],
+          "patternProperties": {
+            "^x-": {}
+          },
+          "additionalProperties": false
+        },
+        "shots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shot"
+          }
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "units",
+        "shots"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false,
+      "description": "Draft: shots read off this page, if anyone annotated them. The survey database wins for map geometry."
+    }
+  }
+}

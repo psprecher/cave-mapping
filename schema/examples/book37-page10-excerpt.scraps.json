@@ -1,0 +1,108 @@
+{
+  "format": "cavemap-scraps",
+  "version": "0.1",
+  "survey_ref": "book37",
+  "page": {
+    "id": "book37-page10",
+    "title": "Book 37, page 10 (excerpt)",
+    "images": [
+      {
+        "id": "scan",
+        "path": "../../samples/book37-page10/book37-page10.jpg",
+        "sha256": "43b4ae7c911ff47ce3e52d8f020d0a6955ce7f0d3095de83fa7ff1b5e4898076",
+        "width": 2880,
+        "height": 2256
+      }
+    ],
+    "calibration": []
+  },
+  "scraps": [
+    {
+      "id": "plan-2",
+      "title": "130 to 137",
+      "projection": "plan",
+      "frame": {
+        "kind": "image",
+        "image": "scan"
+      },
+      "bbox": [1618, 940, 2528, 1301],
+      "lines": [
+        {
+          "id": "plan-2-w1",
+          "type": "wall",
+          "points": [[1622, 1013], [1660, 1063], [1694, 1125], [1739, 1151], [1792, 1195], [1842, 1209], [1878, 1226], [1935, 1259]],
+          "meta": {
+            "origin": "auto",
+            "tool": "tools/plan_sections",
+            "review": "confirmed"
+          }
+        },
+        {
+          "id": "plan-2-w2",
+          "type": "wall",
+          "subtype": "presumed",
+          "points": [[1935, 1259], [1926, 1283], [1939, 1295], [1952, 1293], [1960, 1279], [1964, 1264], [1965, 1258]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Dashed wall on the sketch, traced by hand."
+          }
+        }
+      ],
+      "points": [
+        {
+          "id": "plan-2-p1",
+          "type": "label",
+          "at": [1700, 1120],
+          "text": "example label",
+          "meta": {
+            "origin": "manual",
+            "note": "Illustrative only."
+          }
+        }
+      ],
+      "cuts": [
+        {
+          "id": "cut-1",
+          "from": [1592, 1037],
+          "to": [1727, 950],
+          "look": "left",
+          "section": "xs-1",
+          "tick": [1575, 1015],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/cross_sections",
+            "review": "confirmed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "xs-1",
+      "title": "Cross section 1, by 130",
+      "projection": "cross-section",
+      "frame": {
+        "kind": "image",
+        "image": "scan"
+      },
+      "bbox": [1800, 888, 1928, 969],
+      "lines": [
+        {
+          "id": "xs-1-w1",
+          "type": "wall",
+          "closed": true,
+          "points": [[1925, 891], [1893, 900], [1856, 915], [1803, 949], [1830, 964], [1884, 936], [1924, 902]],
+          "meta": {
+            "origin": "auto",
+            "tool": "tools/cross_sections",
+            "review": "confirmed"
+          }
+        }
+      ]
+    }
+  ],
+  "survey": null,
+  "meta": {
+    "note": "Small excerpt of Book 37 page 10 showing each part of the format. Coordinates are real; wall points are thinned."
+  }
+}

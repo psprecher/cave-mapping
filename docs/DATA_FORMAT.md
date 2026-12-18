@@ -1,0 +1,282 @@
+# cavemap data format
+
+Status: draft v0.1 (2026-12-18). The scraps file is specified in full. The survey file is a draft and will be finished once a survey database is chosen.
+
+This is how cave-mapping stores digitized sketches. It follows the model of [Therion](https://github.com/therion/therion): survey data and drawings live in separate files, drawings are split into **scraps** made of points, lines and areas, and scraps are tied to the survey through station names. Symbol names are Therion's. The files are JSON instead of Therion's text syntax, and they also record things Therion does not: the source scan, where each item came from, and whether a person has checked it.
+
+Conversion to and from Therion and [TopoDroid](https://github.com/marcocorvi/topodroid) is planned but not built yet. The [conversion notes](#conversion-notes) below say how each part is expected to map.
+
+## Files
+
+| File | Therion equivalent | Holds | How many |
+|---|---|---|---|
+| `<page>.scraps.json` | `.th2` | Everything traced from one scanned page spread, or one imported sketch | One per page spread |
+| `<name>.survey.json` (draft) | `.th` with `survey` and `centreline` | Centreline data, usually imported from a survey database | One per survey or per import |
+| `<cave>.cave.json` (not decided) | `thconfig` and the top survey's `input` lines | Index of a cave's files | One per cave |
+
+Survey data normally comes from a survey database, not from the scanned pages. A scraps file may also hold the shots written on its own page, if someone annotates them, but it doesn't have to. When the two disagree, the survey database wins for map geometry and the page shots are kept only for cross-checking.
+
+Schemas live in [schema/](../schema/). Validate a file with:
+
+```
+pip install -r tools/cavemap/requirements.txt
+python tools/cavemap/validate.py path/to/file.scraps.json
+```
+
+The validator runs the JSON Schema and then checks what a schema cannot: unique ids, area borders, cut targets and image references.
+
+## Scraps file
+
+Example: [schema/examples/book37-page10-excerpt.scraps.json](../schema/examples/book37-page10-excerpt.scraps.json), a small piece of Book 37 page 10 with one plan scrap, one cross section and the cut linking them.
+
+### Top level
+
+```json
+{
+  "format": "cavemap-scraps",
+  "version": "0.1",
+  "survey_ref": "north.crystal",
+  "page": { },
+  "scraps": [ ],
+  "survey": null,
+  "meta": { }
+}
+```
+
+| Key | Required | Meaning |
+|---|---|---|
+| `format` | yes | Always `cavemap-scraps`. |
+| `version` | yes | Schema version, `0.1`. |
+| `survey_ref` | no | The survey that unqualified station names belong to, as a Therion survey path. |
+| `page` | no | The scanned page spread. Absent when the scraps have no scan behind them, such as a TopoDroid import. |
+| `scraps` | yes | The drawings. |
+| `survey` | no | Shots read off this page, if annotated. `null` or absent otherwise. |
+| `meta` | no | Provenance for the file as a whole. |
+
+### Page, images and calibration
+
+```json
+"page": {
+  "id": "book37-page10",
+  "title": "Book 37, page 10",
+  "cave": "…",
+  "date": "2024-03",
+  "team": [{ "name": "…", "roles": ["sketch"] }],
+  "images": [{ "id": "scan", "path": "book37-page10.jpg", "sha256": "…", "width": 2880, "height": 2256 }],
+  "calibration": [{ "image": "scan", "px_per_m": 92.4, "north_deg": null,
+                    "scale_bar": { "from": [2310, 140], "to": [2772, 140], "length": 5, "unit": "m" } }]
+}
+```
+
+- `images`: the scans of this spread. `path` is relative to the scraps file. `sha256` lets a tool notice when a scan was replaced.
+- `calibration`: one entry per image. `px_per_m` turns pixels into metres. `north_deg` is the direction of north, clockwise from page up, or `null` when the page has no north arrow. `scale_bar` records the bar it was measured from.
+
+### Scraps
+
+A scrap is one connected drawing in one view, the same as a Therion scrap. On Book 37 page 10, each of the three plan sections and each of the eight cross sections is one scrap.
+
+```json
+{
+  "id": "plan-2",
+  "title": "130 to 137",
+  "projection": "plan",
+  "frame": { "kind": "image", "image": "scan" },
+  "bbox": [1618, 940, 2528, 1301],
+  "stations": [],
+  "lines": [],
+  "areas": [],
+  "points": [],
+  "cuts": []
+}
+```
+
+- `projection`: `plan`, `elevation` (projected profile), `extended` (extended profile) or `cross-section` (Therion's `none`).
+- `frame`: the coordinate system of everything in the scrap.
+  - `{"kind": "image", "image": "scan"}`: pixels of that scan, origin top-left, x right, y down. This is the normal case, so geometry can be drawn straight back over the scan.
+  - `{"kind": "local", "unit": "m"}`: real-world units, y up, for scraps with no scan, such as imports. `north_deg` (clockwise from +y, default 0) gives north.
+- `bbox`: `[x0, y0, x1, y1]` around the drawn passage only, without labels or leaders.
+
+All coordinates are `[x, y]` pairs in the scrap's frame.
+
+### Stations
+
+```json
+{ "id": "st-127", "name": "CI127", "at": [2950, 760], "label_at": [2975, 730], "label_text": "127" }
+```
+
+Where a survey station sits on the drawing. These anchors are what fit the scrap to the survey later. `at` is the station mark itself, which is not always next to its number. `label_text` is the label as written, because the letters of a station name are often left out on the page. `name` is the full name, and can be qualified Therion-style (`CI127@north.crystal`) when it belongs to a survey other than `survey_ref`.
+
+### Lines
+
+```json
+{ "id": "L12", "type": "wall", "subtype": "presumed", "closed": false,
+  "points": [[2410, 512], [2433, 530], [2470, 541]] }
+```
+
+- `type`: a Therion line type (see [symbols](#symbols)) or a `cm:` extension.
+- `subtype`: optional Therion subtype, for example `presumed`, `underlying` or `overlying` for walls.
+- `closed`: `true` for a loop, such as a column outline.
+- `points`: a polyline with at least two points. Curves are not supported in v0.1.
+- Direction matters for lines with ticks (`pit`, `floor-step`, `ceiling-step` and others): the ticks sit on the **left** as seen on the page when following the points in order. This matches Therion's rendering (ticks drawn at 90° counter-clockwise from the line direction in its y-up map), so converters do not need to reverse lines.
+
+### Areas
+
+```json
+{ "id": "A3", "type": "water", "border": ["L40", "L41"] }
+```
+
+An area is bounded by lines of the same scrap, listed by id, as in Therion. Lines that only bound an area and should not be drawn use type `border` with subtype `invisible`.
+
+The filled open passage that our fill tools compute is not stored. It is rebuilt from the walls whenever it is needed.
+
+### Points
+
+```json
+{ "id": "P7", "type": "mud", "at": [2620, 700] }
+{ "id": "P8", "type": "label", "at": [2700, 300], "text": "Airflow" }
+```
+
+- `type`: a Therion point type or a `cm:` extension.
+- Optional: `subtype`, `orientation_deg` (clockwise from page up), `size` (`xs` to `xl`) and `text` (for `label`, `remark`, `height` and similar).
+
+### Cross-section cuts
+
+```json
+{ "id": "cut-1", "from": [1592, 1037], "to": [1727, 950], "look": "left", "section": "xs-1", "tick": [1575, 1015] }
+```
+
+A cut sits in a plan or profile scrap and links to the cross-section scrap drawn for it. It runs across the passage from `from` to `to`. `look` says which way the cross section is viewed: towards the left or right of `from` → `to`, as seen on the page. `tick` optionally keeps the tip of the sketcher's view tick as traced.
+
+### Provenance: `meta`
+
+Any item (and the file, page, calibration and survey block) can carry a `meta` object:
+
+```json
+"meta": { "origin": "auto", "tool": "tools/plan_sections", "confidence": 0.72, "review": "unreviewed", "note": "wall gap closed by hand" }
+```
+
+| Key | Values |
+|---|---|
+| `origin` | `auto` (found by a tool), `manual` (drawn or corrected by a person), `imported` (from another format), `page` (read off the scan, for survey data) |
+| `tool` | Tool name and version that made or last changed the item |
+| `confidence` | 0 to 1, for automatic results |
+| `review` | `unreviewed`, `confirmed` or `rejected` |
+| `note` | Free text |
+
+Automatic and manual work share one file. Re-running an extraction tool replaces only items with `origin: auto` that are still `unreviewed`. A `rejected` item stays in the file, so a re-run does not bring back something a person already removed.
+
+### Survey block (optional)
+
+```json
+"survey": {
+  "units": { "length": "m", "angle": "deg" },
+  "shots": [
+    { "id": "s1", "from": "CI126", "to": "CI127", "length": 3.42, "azimuth": 212, "inclination": -8,
+      "source": { "image": "scan", "bbox": [120, 840, 980, 880] }, "meta": { "origin": "page" } }
+  ]
+}
+```
+
+Shots written on this page, when someone annotates them. A shot with no `to`, or with the `splay` flag, is a splay. `source.bbox` is where the shot is written on the scan. This block will follow the survey file's shot format once that is final.
+
+### Ids, extensions and versions
+
+- Every `id` is unique within the file and never reused, so edits and links stay stable.
+- Keys starting with `x-` are allowed on any object, for experiments and tool-specific data. Other unknown keys are errors.
+- Types starting with `cm:` are cavemap extensions, like Therion's `u:` user types. Converters export them as `u:` types.
+- Minor versions only add optional fields, so a v0.1 file stays valid under v0.2.
+
+## Symbols
+
+Types use Therion's names. The schema lists every Therion point, line and area type (from Therion's `thpoint.h`, `thline.h` and `tharea.h`). This table maps the features on our sketches, using the [SACS symbol list](https://sacs.caves.org/resources/symbols-full.pdf) names, to those types.
+
+| Sketch feature | Kind | cavemap type | Notes |
+|---|---|---|---|
+| Passage wall (solid) | line | `wall` | |
+| Presumed wall (dashed) | line | `wall`, subtype `presumed` | Dashed lines are assumed to be passage walls. |
+| Underlying / overlying passage | line | `wall`, subtype `underlying` / `overlying` | |
+| Column (empty closed outline) | line | `wall`, `closed: true` | A column is an outline with nothing inside. |
+| Breakdown block (closed outline with floor symbol inside) | line | `rock-border`, `closed: true` | |
+| Breakdown / boulders | point or area | `blocks` | |
+| Ledge or small drop (ticks pointing down) | line | `floor-step` | Ticks on the left of the line direction. |
+| Pit or larger drop | line | `pit` | Closed for a pit outline. |
+| Ceiling step / ceiling ledge | line | `ceiling-step` | |
+| Slope | line | `slope` | |
+| Water (hatched pool, lake) | area | `water` | Bounded by its edge lines. |
+| Sump | area | `sump` | |
+| Stream | line | `water-flow` | |
+| Water flow direction | point | `water-flow` | `orientation_deg` gives the direction. |
+| Drip | point | `water-drip` | |
+| Sand (dots) | point | `sand` | Area `sand` for a bounded patch. |
+| Mud (dashes) | point | `mud` | Therion has no mud area. Use area `clay`. |
+| Bedrock floor (+) | point | `bedrock` | |
+| Gravel / cobbles | point or area | `pebbles` | |
+| Flowstone (wavy lines) | point, line or area | `flowstone` | |
+| Stalactite / stalagmite / column formation | point | `stalactite` / `stalagmite` / `pillar` | |
+| Air flow | point | `air-draught` | |
+| Ceiling height | point | `height` | Value in `text`. |
+| Passage height | point | `passage-height` | |
+| Entrance | point | `entrance` | |
+| Lead, "goes", "?" | point | `continuation` | |
+| Text note | point | `label` or `remark` | |
+| Survey station | station anchor | `stations[]` | Not a point, so the label position can be kept. |
+| Survey shot drawn on the sketch | line | `survey` | |
+| Cross-section cut | cut | `cuts[]` | Exported as Therion `line section`. |
+| Scale bar | page | `page.calibration[].scale_bar` | |
+| North arrow | page | `page.calibration[].north_deg` | |
+
+## Conversion notes
+
+Not built yet. These are the planned mappings, to be confirmed when the converters are written.
+
+| cavemap | Therion | TopoDroid |
+|---|---|---|
+| Scraps file | `.th2` file | Plot sketches |
+| `scrap` | `scrap <id> -projection plan` (`cross-section` → `none`) | Plot of the matching view |
+| `frame: image` + `calibration` | Coordinates with y flipped, and `-scale` from `px_per_m` | Scene units, 20 per metre |
+| `frame: local` | Coordinates as they are, with `-scale` | Plot coordinates |
+| `page.images` | `-sketch <image> <x> <y>` on the scrap | Not stored |
+| `stations[]` | `point x y station -name <name>` | Station names on the plot |
+| `lines[]` | `line <type> -subtype <subtype>` … `endline` (`-close on` when closed) | Line path, same type name |
+| `areas[]` | `area <type>` with border line ids | Area path |
+| `points[]` | `point x y <type>` with `-orientation`, `-text` | Point path, same type name |
+| `cuts[]` | `line section` plus `point section -scrap <id>` | Section line and x-section plot |
+| `cm:` types | `u:` types | Not stored |
+| `meta` | `#` comments | Not stored |
+
+## Survey file (draft)
+
+A survey file holds centreline data for one or more surveys, independent of any scan, following Therion's `survey` and `centreline` blocks and TopoDroid's shot table. Station and survey naming follows Therion: station names are local to a survey, surveys can nest, and a station in another survey is written `name@survey.parent`.
+
+```json
+{
+  "format": "cavemap-survey",
+  "version": "0.1",
+  "source": { "kind": "topodroid", "file": "crystal-2024-03.csv", "imported": "2026-12-18" },
+  "surveys": [
+    {
+      "id": "crystal-2024-03",
+      "title": "Crystal Cave, north branch",
+      "date": "2024-03-09",
+      "team": [{ "name": "…", "roles": ["tape", "book"] }],
+      "units": { "length": "m", "azimuth": "deg", "inclination": "deg" },
+      "declination": { "value": null, "auto": true },
+      "stations": [{ "name": "CI127", "comment": "on breakdown" }],
+      "shots": [
+        { "id": "s1", "from": "CI126", "to": "CI127", "length": 3.42, "azimuth": 212, "inclination": -8,
+          "backsight": { "azimuth": 32, "inclination": 8 }, "extend": "right", "flags": [] },
+        { "id": "s2", "from": "CI127", "length": 1.10, "azimuth": 300, "inclination": 0, "flags": ["splay"] }
+      ],
+      "lrud": [{ "station": "CI127", "left": 1.2, "right": 0.8, "up": 2.0, "down": 0.3 }],
+      "equates": [["CI143", "CJ1@crystal-2024-04"]]
+    }
+  ]
+}
+```
+
+Values are stored as measured, in the declared units. Shot flags follow Therion: `splay`, `duplicate`, `surface`, `approximate`. No schema yet.
+
+## Not decided yet
+
+- Which survey databases to import from first.
+- Whether a `<cave>.cave.json` index file is needed. To revisit when the compose stage starts.
