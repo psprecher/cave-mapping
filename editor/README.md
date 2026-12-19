@@ -53,9 +53,9 @@ While a cross section is active, its cut stays at full strength on the faded pla
 ### Stations
 
 1. Press **S** and click the station mark. It is not always next to its number.
-2. Click the middle of the written number, or press Enter if there is none.
-3. Type the label as written and press Enter. The box suggests the next number after the last station. A bare number takes the letters of the last station, so `132` after `CI131` is named `CI132`.
-4. Click a station to select it. Drag the mark or the label, edit the full name (Therion style, such as `CI127@north.crystal`) and the label in the panel, or delete it.
+2. Type the label as written in the box that opens and press Enter. The box suggests the next number after the last station. A bare number takes the letters of the last station, so `132` after `CI131` is named `CI132`.
+3. New stations have no label position; the label is drawn next to the mark. To record where the number is written, select the station and drag its dashed label handle onto the number, or press **Place label** and click the number.
+4. With a station selected you can also drag the mark, edit the full name (Therion style, such as `CI127@north.crystal`) and the label in the panel, forget the label position, or delete it.
 
 ### Joining lines with Shift
 

@@ -194,8 +194,14 @@ function handlePoints(): Pt[] | null {
   const c = primaryCut();
   if (c) return [c.cut.from, c.cut.to];
   const st = primaryStation();
-  if (st) return st.station.label_at ? [st.station.at, st.station.label_at] : [st.station.at];
+  // The second handle is the label. Without a label position it sits where the label is drawn, to drag onto the number.
+  if (st) return [st.station.at, st.station.label_at ?? defaultLabelHandle(st.station.at)];
   return null;
+}
+
+function defaultLabelHandle([x, y]: Pt): Pt {
+  const s = viewport.scale;
+  return [x + 16 / s, y - 8 / s];
 }
 
 function drawHandles() {
@@ -204,7 +210,8 @@ function drawHandles() {
   const s = viewport.scale;
   handlesG.innerHTML = pts
     .map(([x, y], i) => {
-      const cls = [i === state.vertex ? 'on' : '', i === 0 ? 'first' : ''].filter(Boolean).join(' ');
+      const unset = i === 1 && !!primaryStation() && !primaryStation()!.station.label_at;
+      const cls = [i === state.vertex ? 'on' : '', i === 0 ? 'first' : '', unset ? 'unset' : ''].filter(Boolean).join(' ');
       return `<circle data-index="${i}" class="${cls}" cx="${round(x * s)}" cy="${round(y * s)}" r="4"/>`;
     })
     .join('');
@@ -246,8 +253,7 @@ function drawCutDraft() {
 function drawStationDraft() {
   const s = viewport.scale;
   const at = state.draft[0];
-  const label = state.draft[1] ?? (stationPending ? null : state.cursor);
-  const preview: Station = { id: '', name: '', at, ...(label ? { label_at: label } : {}), label_text: '' };
+  const preview: Station = { id: '', name: '', at, label_text: '' };
   draftG.innerHTML = renderStation(preview, s).replace(/<circle class="hit"[^>]*\/>/, '');
 }
 
@@ -515,6 +521,7 @@ function renderStationPanel() {
   if (document.activeElement !== nameInput) nameInput.value = st.name ?? '';
   if (document.activeElement !== labelInput) labelInput.value = st.label_text ?? '';
   $<HTMLButtonElement>('stationNoLabel').disabled = !st.label_at;
+  $('stationPlaceLabel').textContent = st.label_at ? 'Move label' : 'Place label';
   const m = st.meta ?? {};
   $('stationMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
   $<HTMLButtonElement>('confirmStation').disabled = m.review === 'confirmed';
@@ -546,6 +553,21 @@ $<HTMLInputElement>('stationLabel').onchange = (e) => {
   });
 };
 $('stationNoLabel').onclick = () => editStation((st) => delete st.label_at);
+
+/** Set by Place label: the next click on the page sets the selected station's label position. */
+let placingLabel = false;
+function startPlacingLabel() {
+  if (!primaryStation()) return;
+  placingLabel = true;
+  $('stage').classList.add('drawing');
+  showHint();
+}
+function stopPlacingLabel() {
+  placingLabel = false;
+  $('stage').classList.toggle('drawing', state.tool !== 'select');
+  showHint();
+}
+$('stationPlaceLabel').onclick = startPlacingLabel;
 $('deleteStation').onclick = () => deleteSelection();
 $('confirmStation').onclick = () => editStation((st) => confirmItem(st));
 
@@ -592,6 +614,7 @@ function deleteVertex() {
 
 function setTool(tool: Tool) {
   closeStationInput();
+  placingLabel = false;
   if (state.draft.length && state.tool !== 'cut' && state.tool !== 'station') finishDraft(false);
   state.tool = tool;
   state.draft = [];
@@ -612,7 +635,11 @@ function showHint() {
   if (state.tool === 'select') {
     hint.hidden = !state.selected.length;
     if (primaryStation()) {
-      hint.textContent = 'Drag the mark or the label to move it. Edit the name in the panel.';
+      hint.textContent = placingLabel
+        ? 'Click the middle of the written number. Esc cancels.'
+        : primaryStation()!.station.label_at
+          ? 'Drag the mark or the label to move it. Edit the name in the panel.'
+          : 'Drag the dashed handle onto the written number (or press Place label) to record where the label is.';
       return;
     }
     if (primaryCut()) {
@@ -626,9 +653,7 @@ function showHint() {
   if (state.tool === 'station') {
     hint.textContent = stationPending
       ? 'Type the label as written (a bare number takes the letters of the last station) and press Enter. Esc cancels.'
-      : state.draft.length
-        ? 'Now click the written number, or press Enter if it has none. Esc cancels.'
-        : 'Click the station mark (it is not always next to its number).';
+      : 'Click the station mark (it is not always next to its number). To place its label, select it and drag the label handle onto the number.';
     return;
   }
   if (state.tool === 'cut') {
@@ -726,6 +751,10 @@ function onCanvasClick(e: PointerEvent) {
     drawSnap();
     return;
   }
+  if (placingLabel) {
+    stopPlacingLabel();
+    return editStation((st) => (st.label_at = [Math.round(p[0]), Math.round(p[1])]));
+  }
   const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('#overlay .item') as SVGElement | null;
   const id = hit?.dataset.id;
   const double = isDoubleClick(e);
@@ -774,13 +803,8 @@ const stationInput = $<HTMLInputElement>('stationInput');
 
 function stationClick(p: Pt) {
   if (stationPending) return; // the label input is open
-  if (state.draft.length === 0) {
-    if (!drawingScrap(p)) return;
-    state.draft = [p];
-    showHint();
-    return drawDraft();
-  }
-  state.draft.push(p);
+  if (!drawingScrap(p)) return;
+  state.draft = [p];
   openStationInput();
 }
 
@@ -923,7 +947,7 @@ function drawSnapTarget(p: Pt): SnapTarget | null {
 
 function finishDraft(closedByClick: boolean, endOn: SnapTarget | null = null) {
   if (state.tool === 'cut') return;
-  if (state.tool === 'station') return state.draft.length === 1 ? openStationInput() : undefined;
+  if (state.tool === 'station') return;
   const store = state.store;
   const startOn = state.draftStart;
   state.draftStart = null;
@@ -1322,6 +1346,7 @@ window.addEventListener('keydown', (e) => {
     if (state.tool === 'station') return;
     if (e.key === 'Backspace') { e.preventDefault(); state.draft.pop(); showHint(); return drawDraft(); }
   }
+  if (e.key === 'Escape' && placingLabel) return stopPlacingLabel();
   if (e.key === 'Escape') {
     if (state.tool !== 'select') return setTool('select');
     state.selected = [];

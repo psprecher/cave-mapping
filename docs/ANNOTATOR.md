@@ -104,7 +104,7 @@ Cuts are drawn as an arrowed line with the cross section's number. Clicking one 
 
 ### Stations
 
-Needed later to fit scraps to the survey. Click the station mark for `at`, then the number for `label_at`, and type `label_text` and the full `name`.
+Needed later to fit scraps to the survey. Click the station mark for `at` and type `label_text`; the full `name` is filled in from it. `label_at` is optional and set afterwards by dragging the label handle onto the number.
 
 ### Provenance
 
@@ -184,7 +184,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 2. **Walls and saving** (done, 2026-12-19): wall (closed for a column), breakdown block ledge (closed for a pit) and ceiling step (closed for a dome) tools, closed ones with ticks turned inward, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
 3. **Features and text**: ledge, pit, pencil, point features, labels, side panel, provenance rules.
 4. **Cross sections** (done, 2026-12-19): cut tool, linked cross-section scraps, jumping between them. A new cut and its section share a number (`cut-9`, `xs-9`), and the app goes straight on to the outline with the Wall tool. Clicking a cut selects it (ends, look, linked section); a double-click jumps to the section.
-5. **Stations** (done, 2026-12-19): click the mark, then the middle of the written number (Enter if none), then type the label. The next number is suggested, and a bare number takes the letters of the last station (`132` after `CI131` is `CI132`). `label_at` is the middle of the label.
+5. **Stations** (done, 2026-12-19): click the mark and type the label. The label position is optional and set afterwards: select the station and drag its dashed label handle onto the written number, or press Place label and click it (Peter, 2026-12-19). The next number is suggested, and a bare number takes the letters of the last station (`132` after `CI131` is `CI132`). `label_at` is the middle of the label.
 
 Tests: Vitest for the document model (id allocation, provenance rules, round trip) and a Playwright smoke test that draws a wall and saves.
 
