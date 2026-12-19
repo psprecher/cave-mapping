@@ -3,12 +3,14 @@
 
 const MIN_SCALE = 0.05;
 const MAX_SCALE = 16;
+/** Screen px the pointer must move before a press becomes a pan. */
+const DRAG_START = 4;
 
 export class Viewport {
   scale = 1;
   tx = 0;
   ty = 0;
-  private drag: { x: number; y: number; tx: number; ty: number; id: number } | null = null;
+  private drag: { x: number; y: number; tx: number; ty: number; id: number; moved: boolean } | null = null;
   private pending = false;
   private scaleChanged = false;
 
@@ -17,6 +19,8 @@ export class Viewport {
     private group: SVGGElement,
     private contentSize: () => { width: number; height: number } | null,
     private onChange: (scaleChanged: boolean) => void,
+    /** A press and release without dragging: a click on the page. */
+    private onClick: (e: PointerEvent) => void = () => {},
   ) {
     svg.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     svg.addEventListener('pointerdown', (e) => this.onDown(e));
@@ -76,13 +80,18 @@ export class Viewport {
 
   private onDown(e: PointerEvent) {
     if (e.button !== 0 && e.button !== 1) return;
-    this.drag = { x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty, id: e.pointerId };
+    this.drag = { x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty, id: e.pointerId, moved: e.button === 1 };
     this.svg.setPointerCapture(e.pointerId);
-    this.svg.parentElement?.classList.add('dragging');
   }
 
   private onMove(e: PointerEvent) {
     if (!this.drag || e.pointerId !== this.drag.id) return;
+    if (!this.drag.moved) {
+      // Small movements during a click are not a pan.
+      if (Math.hypot(e.clientX - this.drag.x, e.clientY - this.drag.y) < DRAG_START) return;
+      this.drag.moved = true;
+      this.svg.parentElement?.classList.add('dragging');
+    }
     this.tx = this.drag.tx + e.clientX - this.drag.x;
     this.ty = this.drag.ty + e.clientY - this.drag.y;
     this.apply(false);
@@ -90,8 +99,10 @@ export class Viewport {
 
   private onUp(e: PointerEvent) {
     if (!this.drag || e.pointerId !== this.drag.id) return;
+    const click = !this.drag.moved && e.type === 'pointerup' && e.button === 0;
     this.drag = null;
     this.svg.parentElement?.classList.remove('dragging');
+    if (click) this.onClick(e);
   }
 
   /** Move the group now; re-render (for a new scale) once per frame. */
