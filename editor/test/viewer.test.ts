@@ -74,6 +74,15 @@ describe('render', () => {
     expect(svg).toContain('data-section="xs-1"');
   });
 
+  it('draws the cut of the active cross section on top, highlighted, and only once', () => {
+    const svg = renderDoc(doc, { scale: 1, active: 'xs-1' });
+    expect(svg.match(/data-id="cut-1"/g)).toHaveLength(1);
+    expect(svg).toMatch(/class="item cut linked" data-id="cut-1"/);
+    // After the faded plan, so the fading does not apply.
+    expect(svg.lastIndexOf('data-id="cut-1"')).toBeGreaterThan(svg.lastIndexOf('class="scrap faded"'));
+    expect(renderDoc(doc, { scale: 1, active: 'plan-2' })).not.toContain('linked');
+  });
+
   it('hides scraps that are switched off and fades the others when one is active', () => {
     const svg = renderDoc(doc, { scale: 1, visible: new Set(['plan-2']), active: 'plan-2' });
     expect(svg).not.toContain('xs-1-w1');

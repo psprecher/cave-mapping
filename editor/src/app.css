@@ -76,6 +76,9 @@ button.small { padding: 1px 7px; font-size: 12px; }
 #overlay text.glyph { font-weight: 700; font-size: 16px; }
 #overlay text.halo { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
 #overlay .scrap.faded { opacity: 0.35; }
+#overlay .cut.linked { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #00e5ff); }
+#overlay .cut.linked path:not(.hit) { stroke-width: 2.5px; }
+#overlay .cut.linked text { font-weight: 700; font-size: 14px; }
 #overlay .scrap-box { fill: none; stroke: #555; stroke-width: 1; stroke-dasharray: 3 3; }
 #overlay .scrap-title { font-size: 11px; fill: #333; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 #overlay .item:hover { filter: drop-shadow(0 0 2px #ffd600) drop-shadow(0 0 2px #ffd600); }
