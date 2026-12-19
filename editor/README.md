@@ -45,6 +45,7 @@ The tool buttons on the left show a sample of the line each one draws, with its 
 
 1. Press **X** (Cut) and click across the passage in a plan scrap: one side, then the other. The cut follows the pointer, and a third click on the side the section looks towards sets `look`.
 2. The app adds a cross-section scrap with the same number (`cut-9` and `xs-9`), makes it active and switches to the Wall tool. Draw the section's outline where it is sketched on the page, then press X for the next cut. The cut goes in the plan scrap under the click, whichever scrap is active.
+While a cross section is active, its cut stays at full strength on the faded plan, with a glow, and the scrap panel names it (click to select it).
 3. Click a cut to select it. Drag its ends to move them, R (or **Flip view**) turns it to look the other way, and the panel can point it at another cross-section scrap. Double-click it, or press **Show section**, to go to its section.
 4. Deleting a cut also deletes its section if that is still empty and nothing else points at it. Moving or flipping a cut drops its traced `tick`, which no longer matches.
 

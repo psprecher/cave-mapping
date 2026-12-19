@@ -149,6 +149,8 @@ try {
   await page.mouse.click(cx + 200, cy - 200);
   check((await page.locator('#overlay .cut').count()) === cuts0 + 1, 'adds a cut');
   check((await page.locator('#scrapList li.active').textContent()).includes('xs-9'), 'makes and activates its cross section xs-9');
+  check((await page.locator('#overlay .cut.linked[data-id="cut-9"]').count()) === 1, 'the cut of the active section is highlighted');
+  check((await page.locator('#scrapCuts button').textContent()) === 'cut-9 in plan-2', 'the section panel names its cut');
   check(await page.locator('#tools button[data-tool="wall"]').evaluate((b) => b.classList.contains('on')), 'switches to the Wall tool for the outline');
   await page.waitForTimeout(600);
   for (const [dx, dy] of [[300, -260], [360, -260], [360, -220], [300, -220], [300, -260]]) await page.mouse.click(cx + dx, cy + dy);

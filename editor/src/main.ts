@@ -300,6 +300,21 @@ function renderScrapPanel() {
   if (document.activeElement !== idInput) idInput.value = scrap.id;
   if (document.activeElement !== titleInput) titleInput.value = scrap.title ?? '';
   $<HTMLSelectElement>('scrapProjection').value = scrap.projection;
+  // A cross section lists the cuts that point at it; a click selects one.
+  const cutsHere = state.store!.doc.scraps.flatMap((p) => (p.cuts ?? []).filter((c) => c.section === scrap.id && c.meta?.review !== 'rejected').map((c) => ({ c, p })));
+  const box = $('scrapCuts');
+  box.hidden = !cutsHere.length;
+  box.innerHTML =
+    `<span class="sub">Cut:</span>` +
+    cutsHere.map(({ c, p }) => `<button class="small" data-cut="${esc(c.id)}" title="Select this cut (highlighted on the plan)">${esc(c.id)} in ${esc(p.id)}</button>`).join('');
+  for (const b of box.querySelectorAll<HTMLButtonElement>('button')) {
+    b.onclick = () => {
+      state.selected = [b.dataset.cut!];
+      state.vertex = null;
+      setTool('select');
+      refreshUi();
+    };
+  }
 }
 
 $<HTMLInputElement>('scrapId').onchange = (e) => {

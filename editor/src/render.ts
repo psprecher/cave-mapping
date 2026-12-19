@@ -32,12 +32,19 @@ export function drawableScraps(doc: ScrapsDoc): Scrap[] {
 
 export function renderDoc(doc: ScrapsDoc, opts: RenderOptions): string {
   const parts: string[] = [];
+  const linked: string[] = [];
   for (const scrap of drawableScraps(doc)) {
     if (opts.visible && !opts.visible.has(scrap.id)) continue;
     const faded = opts.active !== undefined && opts.active !== scrap.id;
     parts.push(renderScrap(scrap, opts, faded));
+    // The cuts that point at the active cross section are drawn on top, at full strength and highlighted.
+    if (faded) {
+      for (const c of scrap.cuts ?? []) {
+        if (c.section === opts.active && !isRejected(c)) linked.push(renderCut(c, opts.scale, opts.selected?.has(c.id), true));
+      }
+    }
   }
-  return parts.join('');
+  return parts.join('') + linked.join('');
 }
 
 export function renderScrap(scrap: Scrap, opts: RenderOptions, faded = false): string {
@@ -49,7 +56,7 @@ export function renderScrap(scrap: Scrap, opts: RenderOptions, faded = false): s
   if (opts.showBoxes) out.push(renderBox(scrap, s));
   for (const a of scrap.areas ?? []) if (!isRejected(a)) out.push(renderArea(a, byId, s));
   for (const l of lines) out.push(renderLine(l, s, opts.selected?.has(l.id)));
-  for (const c of scrap.cuts ?? []) if (!isRejected(c)) out.push(renderCut(c, s, opts.selected?.has(c.id)));
+  for (const c of scrap.cuts ?? []) if (!isRejected(c) && !(faded && c.section === opts.active)) out.push(renderCut(c, s, opts.selected?.has(c.id)));
   for (const p of scrap.points ?? []) if (!isRejected(p)) out.push(renderPoint(p, s));
   for (const st of scrap.stations ?? []) if (!isRejected(st)) out.push(renderStation(st, s));
   out.push('</g>');
@@ -109,7 +116,7 @@ export function renderArea(area: Area, lines: Map<string, Line>, s: number): str
   return `<path class="item area" data-id="${esc(area.id)}" data-type="${esc(area.type)}" d="${pathD(pts, true)}" fill="${fill}" stroke="none"/>`;
 }
 
-export function renderCut(cut: Cut, s: number, selected = false): string {
+export function renderCut(cut: Cut, s: number, selected = false, linked = false): string {
   const a = pt(cut.from, s);
   const b = pt(cut.to, s);
   const [lx, ly] = lookDirection(cut.from, cut.to, cut.look);
@@ -125,7 +132,7 @@ export function renderCut(cut: Cut, s: number, selected = false): string {
   const label = cut.section ?? cut.id;
   const lp: Pt = [b[0] + lx * (arm + 10), b[1] + ly * (arm + 10)];
   return (
-    `<g class="item cut${selected ? ' selected' : ''}" data-id="${esc(cut.id)}"${cut.section ? ` data-section="${esc(cut.section)}"` : ''}>` +
+    `<g class="item cut${selected ? ' selected' : ''}${linked ? ' linked' : ''}" data-id="${esc(cut.id)}"${cut.section ? ` data-section="${esc(cut.section)}"` : ''}>` +
     `<path class="hit" d="M${xy(a)}L${xy(b)}${arrow(a)}${arrow(b)}"/>` +
     `<path d="M${xy(a)}L${xy(b)}" stroke="${CUT_STYLE.stroke}" stroke-width="${CUT_STYLE.width}" stroke-dasharray="${CUT_STYLE.dash.join(' ')}" fill="none"/>` +
     `<path d="${arrow(a)}${arrow(b)}" stroke="${CUT_STYLE.stroke}" stroke-width="${CUT_STYLE.width}" fill="none"/>` +
