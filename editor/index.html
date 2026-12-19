@@ -43,6 +43,7 @@
         <button data-tool="ledge" data-key="L" aria-label="Ledge" title="Ledge (L): a floor step. Ticks are drawn on the left of the drawing direction, pointing down the step; R flips them. Close it for a pit, and the ticks turn inward.">Ledge</button>
         <button data-tool="ceiling" data-key="C" aria-label="Ceiling step" title="Ceiling step (C): a dashed ticked line. Ticks are drawn on the left of the drawing direction; R flips them. Close it for a dome, and the ticks turn inward.">Ceiling</button>
         <button data-tool="block" data-key="B" aria-label="Breakdown block" title="Breakdown block (B): a closed outline with floor inside.">Block</button>
+        <button data-tool="text" data-key="T" aria-label="Text" title="Text (T): click the middle of the writing and type it. Select a label to turn it or change its size.">Text</button>
         <button data-tool="cut" data-key="X" aria-label="Cross-section cut" title="Cross-section cut (X): click across the passage, then on the side the section looks towards. This adds a cross-section scrap to draw the outline in.">Cut</button>
         <button data-tool="station" data-key="S" aria-label="Survey station" title="Survey station (S): click the station mark and type the label. A bare number takes the letters of the last station. Select it later to place the label on the written number.">Station</button>
       </nav>
@@ -57,6 +58,7 @@
             <g id="snap"></g>
           </g>
         </svg>
+        <input id="textInput" class="float-input wide" hidden autocomplete="off" aria-label="Label text" />
         <input id="stationInput" class="float-input" hidden autocomplete="off" spellcheck="false" aria-label="Station label" />
         <div id="empty" class="empty">
           <p>Open a scanned sketch page to start a new scraps file, or open an existing <code>.scraps.json</code>.</p>
@@ -124,6 +126,28 @@
               <button id="showSection" class="small" title="Go to the cross section (or double-click the cut)">Show section</button>
               <button id="deleteCut" class="small" title="Delete the cut (Delete). An empty section made for it goes too.">Delete cut</button>
               <button id="confirmCut" class="small" title="Mark as checked by a person">Confirm</button>
+            </div>
+          </div>
+        </section>
+        <section id="pointSection" hidden>
+          <h2 id="pointHeading">Selected point</h2>
+          <div class="form">
+            <div id="pointId" class="mono"></div>
+            <label id="pointTextRow">Text <textarea id="pointText" rows="2" title="The text as written. Enter starts a new line."></textarea></label>
+            <label>Angle <input id="pointAngle" type="number" step="15" title="Degrees clockwise from page up" /></label>
+            <label id="pointSizeRow">Size
+              <select id="pointSize">
+                <option value="xs">xs</option>
+                <option value="s">s</option>
+                <option value="m">m</option>
+                <option value="l">l</option>
+                <option value="xl">xl</option>
+              </select>
+            </label>
+            <div id="pointMeta" class="mono sub"></div>
+            <div class="row wrap">
+              <button id="deletePoint2" class="small" title="Delete it (Delete)">Delete</button>
+              <button id="confirmPoint" class="small" title="Mark as checked by a person">Confirm</button>
             </div>
           </div>
         </section>

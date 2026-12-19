@@ -1,7 +1,7 @@
 // Tool buttons drawn as samples of what they make, using the same styles as the drawing.
 
 import type { Line, Pt } from './model';
-import { renderCut, renderLine, renderStation } from './render';
+import { renderCut, renderLine, renderPoint, renderStation } from './render';
 import { LINE_KINDS } from './store';
 
 const W = 44;
@@ -18,7 +18,9 @@ const ARROW = `<path d="M17 4 L17 22 L21.5 17.5 L25 25 L28 23.6 L24.5 16.3 L30.5
 export function toolIcon(tool: string): string {
   let body = ARROW;
   const kind = LINE_KINDS[tool];
-  if (tool === 'station') {
+  if (tool === 'text') {
+    body = renderPoint({ id: '', type: 'label', at: [22, 14], text: 'Abc', size: 'l' }, 1).replace(/<title>[^<]*<\/title>/, '');
+  } else if (tool === 'station') {
     body = renderStation({ id: '', name: '', at: [15, 17], label_text: '127' }, 1).replace(/<circle class="hit"[^>]*\/>/, '').replace(/<title>[^<]*<\/title>/, '');
   } else if (tool === 'cut') {
     body = renderCut({ id: '', from: [6, 23], to: [38, 23], look: 'left' }, 1)

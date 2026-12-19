@@ -17,9 +17,11 @@ import {
 } from './files';
 import { formatJson } from './format';
 import { pathD, round, scalePts } from './geometry';
-import type { Cut, Line, PageImage, Pt, Scrap, Station } from './model';
+import type { Cut, Line, PageImage, Point, Pt, Scrap, Station } from './model';
 import { drawableScraps, esc, renderCut, renderDoc, renderStation, scrapBox } from './render';
 import {
+  addLabel,
+  point as findPoint,
   addStation,
   namePrefix,
   nextLabel,
@@ -69,7 +71,7 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station';
+type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station' | 'text';
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 
@@ -80,7 +82,7 @@ interface State {
   active: string | undefined;
   showBoxes: boolean;
   tool: Tool;
-  /** Selected line, cut or station ids. The first one shows its points as handles. */
+  /** Selected line, cut, station or point ids. The first one shows its points as handles. */
   selected: string[];
   vertex: number | null;
   draft: Pt[];
@@ -196,7 +198,14 @@ function handlePoints(): Pt[] | null {
   const st = primaryStation();
   // The second handle is the label. Without a label position it sits where the label is drawn, to drag onto the number.
   if (st) return [st.station.at, st.station.label_at ?? defaultLabelHandle(st.station.at)];
+  const pt = primaryPoint();
+  if (pt) return [pt.point.at];
   return null;
+}
+
+function primaryPoint(): { scrap: Scrap; point: Point } | null {
+  const id = state.selected[0];
+  return id && state.store ? findPoint(state.store, id) : null;
 }
 
 function defaultLabelHandle([x, y]: Pt): Pt {
@@ -221,6 +230,7 @@ function drawDraft() {
   if (state.tool === 'select' || state.draft.length === 0) { draftG.innerHTML = ''; return; }
   if (state.tool === 'cut') return drawCutDraft();
   if (state.tool === 'station') return drawStationDraft();
+  if (state.tool === 'text') return;
   const kind = LINE_KINDS[state.tool];
   const st = lineStyle(kind.type, kind.subtype, kind.closed);
   const s = viewport.scale;
@@ -266,7 +276,7 @@ function refreshUi() {
   $<HTMLButtonElement>('redo').disabled = !store?.canRedo;
   $('docName').classList.toggle('dirty', !!store?.dirty);
   // Drop selections that no longer exist (after undo, delete, rename).
-  state.selected = state.selected.filter((id) => store?.line(id) || (store && (findCut(store, id) || findStation(store, id))));
+  state.selected = state.selected.filter((id) => store?.line(id) || (store && (findCut(store, id) || findStation(store, id) || findPoint(store, id))));
   if (!state.selected.length) state.vertex = null;
   const pl = primaryLine();
   if (pl && state.vertex !== null && state.vertex >= pl.line.points.length) state.vertex = null;
@@ -276,6 +286,7 @@ function refreshUi() {
   renderLinePanel();
   renderCutPanel();
   renderStationPanel();
+  renderPointPanel();
   redraw();
 }
 
@@ -571,6 +582,62 @@ $('stationPlaceLabel').onclick = startPlacingLabel;
 $('deleteStation').onclick = () => deleteSelection();
 $('confirmStation').onclick = () => editStation((st) => confirmItem(st));
 
+function renderPointPanel() {
+  const sel = primaryPoint();
+  $('pointSection').hidden = !sel;
+  if (!sel) return;
+  const p = sel.point;
+  const label = p.type === 'label';
+  $('pointHeading').textContent = label ? 'Selected text' : 'Selected point';
+  $('pointId').textContent = `${p.id} · ${p.type}${p.subtype ? ':' + p.subtype : ''}`;
+  for (const id of ['pointTextRow', 'pointSizeRow']) $(id).hidden = !label;
+  const text = $<HTMLTextAreaElement>('pointText');
+  const angle = $<HTMLInputElement>('pointAngle');
+  if (document.activeElement !== text) text.value = p.text ?? '';
+  if (document.activeElement !== angle) angle.value = String(p.orientation_deg ?? 0);
+  $<HTMLSelectElement>('pointSize').value = (p.size as string) ?? 'm';
+  const m = p.meta ?? {};
+  $('pointMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
+  $<HTMLButtonElement>('confirmPoint').disabled = m.review === 'confirmed';
+}
+
+function editPoint(fn: (p: Point) => void) {
+  const sel = primaryPoint();
+  if (!sel || !state.store) return;
+  state.store.touched.add(sel.scrap.id);
+  state.store.change(() => {
+    fn(sel.point);
+    touchItem(sel.point);
+  });
+}
+
+$<HTMLTextAreaElement>('pointText').onchange = (e) => {
+  const value = (e.target as HTMLTextAreaElement).value.replace(/\s+$/, '');
+  if (!value.trim()) {
+    warn('A label needs some text. Delete it instead.');
+    return renderPointPanel();
+  }
+  editPoint((p) => (p.text = value));
+};
+$<HTMLInputElement>('pointAngle').onchange = (e) => {
+  const v = Number((e.target as HTMLInputElement).value);
+  if (!Number.isFinite(v)) return renderPointPanel();
+  const deg = ((Math.round(v) % 360) + 360) % 360;
+  editPoint((p) => {
+    if (deg) p.orientation_deg = deg;
+    else delete p.orientation_deg;
+  });
+};
+$<HTMLSelectElement>('pointSize').onchange = (e) => {
+  const v = (e.target as HTMLSelectElement).value;
+  editPoint((p) => {
+    if (v === 'm') delete p.size;
+    else p.size = v;
+  });
+};
+$('deletePoint2').onclick = () => deleteSelection();
+$('confirmPoint').onclick = () => editPoint((p) => confirmItem(p));
+
 /** A cross-section scrap that is empty and that no other cut points at goes with its cut. */
 function orphanedSection(cutId: string, section: string | undefined): Scrap | null {
   const store = state.store;
@@ -587,7 +654,7 @@ function deleteSelection() {
   store.change(() => {
     for (const id of state.selected) {
       const f = store.find(id);
-      if (!f || (f.kind !== 'lines' && f.kind !== 'cuts' && f.kind !== 'stations')) continue;
+      if (!f || f.kind === 'areas') continue;
       if (f.kind === 'cuts') {
         const orphan = orphanedSection(id, (f.item as Cut).section);
         if (orphan) store.doc.scraps.splice(store.doc.scraps.indexOf(orphan), 1);
@@ -614,6 +681,7 @@ function deleteVertex() {
 
 function setTool(tool: Tool) {
   closeStationInput();
+  closeTextInput();
   placingLabel = false;
   if (state.draft.length && state.tool !== 'cut' && state.tool !== 'station') finishDraft(false);
   state.tool = tool;
@@ -634,6 +702,10 @@ function showHint() {
   const hint = $('hint');
   if (state.tool === 'select') {
     hint.hidden = !state.selected.length;
+    if (primaryPoint()) {
+      hint.textContent = 'Drag the point to move it. Edit the text, angle and size in the panel.';
+      return;
+    }
     if (primaryStation()) {
       hint.textContent = placingLabel
         ? 'Click the middle of the written number. Esc cancels.'
@@ -650,6 +722,12 @@ function showHint() {
     return;
   }
   hint.hidden = false;
+  if (state.tool === 'text') {
+    hint.textContent = textPending
+      ? 'Type the text as written and press Enter. Esc cancels.'
+      : 'Click the middle of the writing to label it. Select a label to turn it or change its size.';
+    return;
+  }
   if (state.tool === 'station') {
     hint.textContent = stationPending
       ? 'Type the label as written (a bare number takes the letters of the last station) and press Enter. Esc cancels.'
@@ -734,6 +812,7 @@ function onCanvasClick(e: PointerEvent) {
   const p = viewport.toImage(e.clientX, e.clientY);
   if (state.tool === 'cut') return cutClick(p);
   if (state.tool === 'station') return stationClick(p);
+  if (state.tool === 'text') return textClick(p);
   if (state.tool !== 'select') {
     if (state.draft.length === 0 && !drawingScrap(p)) return;
     const snap = e.shiftKey ? drawSnapTarget(p) : null;
@@ -758,7 +837,7 @@ function onCanvasClick(e: PointerEvent) {
   const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('#overlay .item') as SVGElement | null;
   const id = hit?.dataset.id;
   const double = isDoubleClick(e);
-  const stHit = id ? findStation(store, id) : null;
+  const stHit = id ? findStation(store, id) ?? findPoint(store, id) : null;
   if (stHit) {
     state.selected = [id!];
     state.vertex = null;
@@ -868,6 +947,49 @@ function finishStation() {
   closeStationInput();
   flashHint(`Added station ${name}. Click the next station mark.`);
 }
+
+// ---- Text tool: click the middle of the writing, type it ----
+
+let textPending: Pt | null = null;
+const textInput = $<HTMLInputElement>('textInput');
+
+function textClick(p: Pt) {
+  if (textPending) return;
+  if (!drawingScrap(p)) return;
+  textPending = p;
+  const s = viewport.scale;
+  textInput.style.left = `${Math.round(viewport.tx + p[0] * s - 40)}px`;
+  textInput.style.top = `${Math.round(viewport.ty + p[1] * s - 12)}px`;
+  textInput.value = '';
+  textInput.hidden = false;
+  textInput.focus();
+  draftG.innerHTML = `<circle cx="${round(p[0] * s)}" cy="${round(p[1] * s)}" r="3"/>`;
+  showHint();
+}
+
+function closeTextInput() {
+  if (!textPending) return;
+  textPending = null;
+  textInput.hidden = true;
+  draftG.innerHTML = '';
+  showHint();
+}
+
+textInput.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Escape') return closeTextInput();
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const text = textInput.value.trim();
+  const at = textPending;
+  const store = state.store;
+  const scrap = state.active ? store?.scrap(state.active) : undefined;
+  if (!text) return flashHint('Type the text, or press Esc to cancel.');
+  closeTextInput();
+  if (!store || !scrap || !at) return;
+  store.change(() => addLabel(store, scrap, at, text));
+});
+textInput.addEventListener('blur', () => setTimeout(() => { if (textPending && document.activeElement !== textInput) closeTextInput(); }, 0));
 
 /** The plan scrap a new cut goes into: the active one, else the one under the first click. */
 function cutScrap(p: Pt): Scrap | null {
@@ -992,6 +1114,15 @@ handlesG.addEventListener('pointerdown', (e) => {
 });
 handlesG.addEventListener('pointermove', (e) => {
   if (!pointDrag || e.pointerId !== pointDrag.id) return;
+  const ptSel = primaryPoint();
+  if (ptSel && state.store) {
+    if (!pointDrag.moved) state.store.touched.add(ptSel.scrap.id);
+    pointDrag.moved = true;
+    const [x, y] = viewport.toImage(e.clientX, e.clientY);
+    ptSel.point.at = [Math.round(x), Math.round(y)];
+    touchItem(ptSel.point);
+    return scheduleRedraw();
+  }
   const stSel = primaryStation();
   if (stSel && state.store) {
     if (!pointDrag.moved) state.store.touched.add(stSel.scrap.id);
@@ -1329,14 +1460,20 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
   redraw();
 };
 
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling', x: 'cut', s: 'station' };
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling', x: 'cut', s: 'station', t: 'text' };
 
 window.addEventListener('keydown', (e) => {
-  const tag = (e.target as HTMLElement).tagName;
-  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
-  if (mod && key === 's') { e.preventDefault(); save(); return; }
+  // Ctrl+S saves from anywhere, also while a panel field has focus.
+  if (mod && key === 's') {
+    e.preventDefault();
+    (document.activeElement as HTMLElement | null)?.blur(); // commits a field being edited first
+    save();
+    return;
+  }
+  const tag = (e.target as HTMLElement).tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
   if (mod && key === 'z') { e.preventDefault(); if (e.shiftKey) state.store?.redo(); else state.store?.undo(); return; }
   if (mod && key === 'y') { e.preventDefault(); state.store?.redo(); return; }
   if (mod) return;

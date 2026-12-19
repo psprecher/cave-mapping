@@ -2,7 +2,7 @@
 
 A web app for tracing scanned cave sketches by hand and saving them as [scraps files](../docs/DATA_FORMAT.md). The plan is in [docs/ANNOTATOR.md](../docs/ANNOTATOR.md).
 
-Status: build steps 1, 2, 4 and 5. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns), breakdown blocks, ledges, ceiling steps, cross-section cuts and survey stations, and save. Pencil, symbols and labels come next.
+Status: build steps 1, 2, 4 and 5, and text labels from step 3. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns), breakdown blocks, ledges, ceiling steps, cross-section cuts, survey stations and text labels, and save. Pencil and floor symbols come next.
 
 ## Run it
 
@@ -35,6 +35,7 @@ The tool buttons on the left show a sample of the line each one draws, with its 
 | Block | B | Closed `rock-border` (breakdown block) |
 | Ledge | L | `floor-step`. Ticks go on the left of the drawing direction (R flips them). Close it for a pit: the loop is turned so the ticks point inward. |
 | Ceiling | C | `ceiling-step`, dashed with ticks. Same tick rules; closed it is a dome. |
+| Text | T | A text label (see below). |
 | Station | S | A survey station (see below). |
 | Cut | X | A cross-section cut, with a new cross-section scrap linked to it (see below). |
 
@@ -49,6 +50,11 @@ The tool buttons on the left show a sample of the line each one draws, with its 
 While a cross section is active, its cut stays at full strength on the faded plan, with a glow, and the scrap panel names it (click to select it).
 3. Click a cut to select it. Drag its ends to move them, R (or **Flip view**) turns it to look the other way, and the panel can point it at another cross-section scrap. Double-click it, or press **Show section**, to go to its section.
 4. Deleting a cut also deletes its section if that is still empty and nothing else points at it. Moving or flipping a cut drops its traced `tick`, which no longer matches.
+
+### Text labels
+
+1. Press **T** and click the middle of the writing on the scan. Type the text in the box that opens and press Enter. The Text tool stays on for the next label.
+2. Click a label to select it. Drag it to move it. In the panel, edit the text (Enter in the box starts a new line), turn it with **Angle** (degrees clockwise from page up), or change its **Size** (xs to xl).
 
 ### Stations
 

@@ -1,7 +1,7 @@
 // The open document: edits, undo and redo, ids and provenance (docs/ANNOTATOR.md, "Provenance").
 
 import { bboxOf, lookDirection } from './geometry';
-import type { Cut, Line, Meta, Pt, Scrap, ScrapsDoc, Station } from './model';
+import type { Cut, Line, Meta, Point, Pt, Scrap, ScrapsDoc, Station } from './model';
 
 export const EDITOR_TOOL = 'editor/0.1';
 const HISTORY_LIMIT = 200;
@@ -559,4 +559,20 @@ export function addStation(store: Store, scrap: Scrap, at: Pt, labelAt: Pt | nul
 
 function roundPt(p: Pt): Pt {
   return [Math.round(p[0]), Math.round(p[1])];
+}
+
+// ---- Points and text labels ----
+
+export function point(store: Store, id: string): { scrap: Scrap; point: Point } | null {
+  const f = store.find(id);
+  return f && f.kind === 'points' ? { scrap: f.scrap, point: f.item as Point } : null;
+}
+
+/** A text label: `at` is the middle of the text as written on the page. */
+export function addLabel(store: Store, scrap: Scrap, at: Pt, text: string): Point {
+  const p = { id: store.newId(`${scrap.id}-t`), type: 'label', at: roundPt(at), text } as Point;
+  p.meta = newMeta();
+  (scrap.points ??= []).push(p);
+  store.touched.add(scrap.id);
+  return p;
 }
