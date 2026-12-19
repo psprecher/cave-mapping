@@ -2,7 +2,7 @@
 
 A web app for tracing scanned cave sketches by hand and saving them as [scraps files](../docs/DATA_FORMAT.md). The plan is in [docs/ANNOTATOR.md](../docs/ANNOTATOR.md).
 
-Status: build steps 1 and 2. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns) and breakdown blocks and save. Ledges, symbols, labels, cuts and stations come next.
+Status: build steps 1, 2 and 4. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns), breakdown blocks, ledges, ceiling steps and cross-section cuts, and save. Pencil, symbols, labels and stations come next.
 
 ## Run it
 
@@ -21,7 +21,7 @@ Then open http://localhost:5173/.
 - **Open folder**: lists the scans and scraps files in a folder (three levels down) and finds each scan next to its scraps file.
 - **Example** (dev server only): the Book 37 excerpt from `schema/examples/`. `?example` in the address loads it at start, and `?file=<url>` loads any scraps file by URL.
 
-Drag to pan, scroll to zoom, `0` to fit. Click a scrap to focus it, or a cross-section cut to jump to its section. Hover an item to see its data.
+Drag to pan, scroll to zoom, `0` to fit. Click a scrap to focus it. Double-click a cross-section cut to jump to its section. Hover an item to see its data.
 
 ## Drawing and editing
 
@@ -35,10 +35,18 @@ The tool buttons on the left show a sample of the line each one draws, with its 
 | Block | B | Closed `rock-border` (breakdown block) |
 | Ledge | L | `floor-step`. Ticks go on the left of the drawing direction (R flips them). Close it for a pit: the loop is turned so the ticks point inward. |
 | Ceiling | C | `ceiling-step`, dashed with ticks. Same tick rules; closed it is a dome. |
+| Cut | X | A cross-section cut, with a new cross-section scrap linked to it (see below). |
 
 - Click to add points. Enter or a double-click finishes. A click on the first point, or Shift+Enter, closes the line (for a column). Backspace removes the last point, Esc cancels.
 - A drag always pans, in every tool, so a slightly moved click still counts as a click.
 - With a line selected: drag a point to move it, Alt+click the line to add a point, Alt+click a point (or select it and press Delete) to remove it. The side panel changes the type, closes or opens the line, reverses it (R), splits it at the selected point, deletes it (Delete) or marks it confirmed.
+
+### Cross sections
+
+1. Press **X** (Cut) and click across the passage in a plan scrap: one side, then the other. The cut follows the pointer, and a third click on the side the section looks towards sets `look`.
+2. The app adds a cross-section scrap with the same number (`cut-9` and `xs-9`), makes it active and switches to the Wall tool. Draw the section's outline where it is sketched on the page, then press X for the next cut. The cut goes in the plan scrap under the click, whichever scrap is active.
+3. Click a cut to select it. Drag its ends to move them, R (or **Flip view**) turns it to look the other way, and the panel can point it at another cross-section scrap. Double-click it, or press **Show section**, to go to its section.
+4. Deleting a cut also deletes its section if that is still empty and nothing else points at it. Moving or flipping a cut drops its traced `tick`, which no longer matches.
 
 ### Joining lines with Shift
 

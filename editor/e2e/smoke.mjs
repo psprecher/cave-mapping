@@ -1,4 +1,4 @@
-// Browser smoke test: open the Book 37 scraps file, draw a wall and a closed wall, edit, undo, save.
+// Browser smoke test: open the Book 37 scraps file, draw walls and a cross-section cut, edit, undo, save.
 // Run with `npm run e2e`. Set PW_CHROMIUM to a Chromium binary if Playwright's own isn't installed.
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -135,6 +135,56 @@ try {
   check((await page.locator('#overlay .line').count()) === before2 - 1, 'releasing joins the two lines');
   check(/· 3 points/.test(await page.locator('#lineId').textContent()), 'the joined line has both lines\' points, meeting at one');
 
+  // A cross-section cut: two clicks across the passage, a third on the side it looks towards.
+  await page.keyboard.press('Escape');
+  await page.locator('#scrapList li', { hasText: 'plan-2' }).click();
+  await page.waitForTimeout(300);
+  const cuts0 = await page.locator('#overlay .cut').count();
+  await page.keyboard.press('x');
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx + 150, cy - 150);
+  await page.mouse.click(cx + 250, cy - 150);
+  await page.mouse.move(cx + 200, cy - 200, { steps: 3 });
+  check((await page.locator('#draft .cut').count()) === 1, 'the cut follows the pointer to show which way it looks');
+  await page.mouse.click(cx + 200, cy - 200);
+  check((await page.locator('#overlay .cut').count()) === cuts0 + 1, 'adds a cut');
+  check((await page.locator('#scrapList li.active').textContent()).includes('xs-9'), 'makes and activates its cross section xs-9');
+  check(await page.locator('#tools button[data-tool="wall"]').evaluate((b) => b.classList.contains('on')), 'switches to the Wall tool for the outline');
+  await page.waitForTimeout(600);
+  for (const [dx, dy] of [[300, -260], [360, -260], [360, -220], [300, -220], [300, -260]]) await page.mouse.click(cx + dx, cy + dy);
+  check(/xs-9-w1 · 4 points/.test(await page.locator('#lineId').textContent()), 'draws the outline in xs-9');
+
+  // Select the cut, flip it, and jump to its section with a double-click.
+  await page.keyboard.press('v');
+  await page.locator('#scrapList li', { hasText: 'plan-2' }).click();
+  await page.waitForTimeout(600);
+  // The screen position of the middle of the cut line.
+  const cutMiddle = () =>
+    page.evaluate(() => {
+      const el = document.querySelector('#overlay .cut[data-id="cut-9"] path.hit');
+      const [x0, y0, x1, y1] = el.getAttribute('d').match(/-?[\d.]+/g).map(Number);
+      const m = new DOMPoint((x0 + x1) / 2, (y0 + y1) / 2).matrixTransform(el.getScreenCTM());
+      return [m.x, m.y];
+    });
+  const [mx, my] = await cutMiddle();
+  await page.mouse.click(mx, my);
+  check(!(await page.locator('#cutSection').isHidden()) && (await page.locator('#cutTarget').inputValue()) === 'xs-9', 'clicking a cut selects it and shows its section');
+  check((await page.locator('#handles circle').count()) === 2, 'a selected cut shows handles on its two ends');
+  const end = await page.locator('#handles circle').nth(1).boundingBox();
+  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(end.x + end.width / 2 + 25, end.y + end.height / 2 + 20, { steps: 5 });
+  await page.mouse.up();
+  const end2 = await page.locator('#handles circle').nth(1).boundingBox();
+  check(Math.abs(end2.x - end.x - 25) < 3 && Math.abs(end2.y - end.y - 20) < 3, 'drags a cut end');
+  await page.keyboard.press('r');
+  check(/looks right/.test(await page.locator('#cutId').textContent()), 'R flips the side the cut looks towards');
+  await page.waitForTimeout(600);
+  const [mx2, my2] = await cutMiddle();
+  await page.mouse.click(mx2, my2);
+  await page.mouse.click(mx2, my2);
+  check((await page.locator('#scrapList li.active').textContent()).includes('xs-9'), 'double-clicking a selected cut goes to its section');
+
   // Save.
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => window.__saved);
@@ -142,6 +192,9 @@ try {
   const plan2 = saved.scraps.find((s) => s.id === 'plan-2');
   const added = plan2.lines.filter((l) => l.meta?.tool?.startsWith('editor/'));
   check(added.length >= 2 && added.some((l) => l.closed) && added.some((l) => !l.closed), 'saved file has the open and the closed wall, marked manual');
+  const cut9 = plan2.cuts?.find((c) => c.id === 'cut-9');
+  const xs9 = saved.scraps.find((s) => s.id === 'xs-9');
+  check(cut9?.section === 'xs-9' && cut9.look === 'right' && xs9?.projection === 'cross-section' && xs9.lines?.[0]?.closed, 'saved file has the cut and its linked section with the outline');
   check(/Saved/.test(await page.locator('#warnings').textContent()), 'reports the save');
   check(!errors.length, `no page errors ${errors.join(' ')}`);
   if (out) writeFileSync(out, await page.evaluate(() => window.__saved));

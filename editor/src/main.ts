@@ -1,4 +1,4 @@
-// Cave sketch annotator: open a scan or scraps file, draw and edit walls, save (docs/ANNOTATOR.md, steps 1 and 2).
+// Cave sketch annotator: open a scan or scraps file, draw walls and cross sections, save (docs/ANNOTATOR.md).
 
 import './app.css';
 import {
@@ -17,11 +17,17 @@ import {
 } from './files';
 import { formatJson } from './format';
 import { pathD, round, scalePts } from './geometry';
-import type { Line, PageImage, Pt, Scrap } from './model';
-import { drawableScraps, esc, renderDoc, scrapBox } from './render';
+import type { Cut, Line, PageImage, Pt, Scrap } from './model';
+import { drawableScraps, esc, renderCut, renderDoc, scrapBox } from './render';
 import {
+  addCut,
   addLine,
   addScrap,
+  cut as findCut,
+  flipCut,
+  moveCutEnd,
+  sectionScraps,
+  sideOf,
   confirmItem,
   deletePoint,
   insertPoint,
@@ -43,7 +49,7 @@ import {
   touchItem,
 } from './store';
 import { nearestJoin, SNAP_RADIUS, type SnapQuery, type SnapTarget } from './snap';
-import { lineStyle } from './styles';
+import { CUT_STYLE, lineStyle } from './styles';
 import { toolIcon } from './toolIcons';
 import { validateDoc } from './validate';
 import { Viewport } from './viewport';
@@ -58,7 +64,7 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling';
+type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut';
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 
@@ -69,7 +75,7 @@ interface State {
   active: string | undefined;
   showBoxes: boolean;
   tool: Tool;
-  /** Selected line ids. The first one shows its points as handles. */
+  /** Selected line or cut ids. The first one shows its points as handles. */
   selected: string[];
   vertex: number | null;
   draft: Pt[];
@@ -166,11 +172,18 @@ function primaryLine(): { scrap: Scrap; line: Line } | null {
   return id && state.store ? state.store.line(id) : null;
 }
 
+function primaryCut(): { scrap: Scrap; cut: Cut } | null {
+  const id = state.selected[0];
+  return id && state.store ? findCut(state.store, id) : null;
+}
+
 function drawHandles() {
   const sel = primaryLine();
-  if (!sel || state.tool !== 'select') { handlesG.innerHTML = ''; return; }
+  const c = sel ? null : primaryCut();
+  if ((!sel && !c) || state.tool !== 'select') { handlesG.innerHTML = ''; return; }
   const s = viewport.scale;
-  handlesG.innerHTML = sel.line.points
+  const pts = sel ? sel.line.points : [c!.cut.from, c!.cut.to];
+  handlesG.innerHTML = pts
     .map(([x, y], i) => {
       const cls = [i === state.vertex ? 'on' : '', i === 0 ? 'first' : ''].filter(Boolean).join(' ');
       return `<circle data-index="${i}" class="${cls}" cx="${round(x * s)}" cy="${round(y * s)}" r="4"/>`;
@@ -180,6 +193,7 @@ function drawHandles() {
 
 function drawDraft() {
   if (state.tool === 'select' || state.draft.length === 0) { draftG.innerHTML = ''; return; }
+  if (state.tool === 'cut') return drawCutDraft();
   const kind = LINE_KINDS[state.tool];
   const st = lineStyle(kind.type, kind.subtype, kind.closed);
   const s = viewport.scale;
@@ -192,6 +206,22 @@ function drawDraft() {
   draftG.innerHTML = `<path d="${pathD(pts, false)}" stroke="${st.stroke}"${dash}/>${closing}${dots}`;
 }
 
+/** The cut being placed: a line to the pointer, then the arrows on the side the pointer is on. */
+function drawCutDraft() {
+  const s = viewport.scale;
+  const [from, to] = state.draft;
+  const dot = `<circle cx="${round(from[0] * s)}" cy="${round(from[1] * s)}" r="4.5"/>`;
+  if (!to) {
+    const end = state.cursor;
+    const line = end ? `<path d="${pathD(scalePts([from, end], s), false)}" stroke="${CUT_STYLE.stroke}" stroke-dasharray="${CUT_STYLE.dash.join(' ')}"/>` : '';
+    draftG.innerHTML = line + dot;
+    return;
+  }
+  const look = state.cursor ? sideOf(from, to, state.cursor) : 'left';
+  const preview = renderCut({ id: '', from, to, look }, s).replace(/<path class="hit"[^>]*\/>/, '').replace(/<text[^>]*>[^<]*<\/text>/, '');
+  draftG.innerHTML = preview + dot;
+}
+
 // ---- Panels ----
 
 function refreshUi() {
@@ -201,7 +231,7 @@ function refreshUi() {
   $<HTMLButtonElement>('redo').disabled = !store?.canRedo;
   $('docName').classList.toggle('dirty', !!store?.dirty);
   // Drop selections that no longer exist (after undo, delete, rename).
-  state.selected = state.selected.filter((id) => store?.line(id));
+  state.selected = state.selected.filter((id) => store?.line(id) || (store && findCut(store, id)));
   if (!state.selected.length) state.vertex = null;
   const pl = primaryLine();
   if (pl && state.vertex !== null && state.vertex >= pl.line.points.length) state.vertex = null;
@@ -209,6 +239,7 @@ function refreshUi() {
   renderScrapList();
   renderScrapPanel();
   renderLinePanel();
+  renderCutPanel();
   redraw();
 }
 
@@ -389,17 +420,68 @@ $('splitLine').onclick = () => {
   refreshUi();
 };
 
+function renderCutPanel() {
+  const sel = primaryCut();
+  $('cutSection').hidden = !sel;
+  if (!sel || !state.store) return;
+  const { cut } = sel;
+  $('cutId').textContent = `${cut.id} · looks ${cut.look}`;
+  const select = $<HTMLSelectElement>('cutTarget');
+  const options = sectionScraps(state.store.doc).map((x) => x.id);
+  if (cut.section && !options.includes(cut.section)) options.unshift(cut.section);
+  select.innerHTML =
+    `<option value="">(none)</option>` +
+    options.map((id) => `<option value="${esc(id)}">${esc(id)}${state.store!.scrap(id) ? '' : ' (missing)'}</option>`).join('');
+  select.value = cut.section ?? '';
+  $<HTMLButtonElement>('showSection').disabled = !cut.section || !state.store.scrap(cut.section);
+  const m = cut.meta ?? {};
+  $('cutMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
+  $<HTMLButtonElement>('confirmCut').disabled = m.review === 'confirmed';
+}
+
+function editCut(fn: (scrap: Scrap, cut: Cut) => void) {
+  const sel = primaryCut();
+  if (!sel || !state.store) return;
+  state.store.touched.add(sel.scrap.id);
+  state.store.change(() => fn(sel.scrap, sel.cut));
+}
+
+$<HTMLSelectElement>('cutTarget').onchange = (e) => {
+  const value = (e.target as HTMLSelectElement).value;
+  editCut((_, cut) => {
+    if (value) cut.section = value;
+    else delete cut.section;
+    touchItem(cut);
+  });
+};
+$('flipCut').onclick = () => editCut((_, cut) => flipCut(cut));
+$('showSection').onclick = () => jumpToSection(primaryCut()?.cut.section);
+$('deleteCut').onclick = () => deleteSelection();
+$('confirmCut').onclick = () => editCut((_, cut) => confirmItem(cut));
+
+/** A cross-section scrap that is empty and that no other cut points at goes with its cut. */
+function orphanedSection(cutId: string, section: string | undefined): Scrap | null {
+  const store = state.store;
+  const x = section ? store?.scrap(section) : undefined;
+  if (!store || !x) return null;
+  const empty = ['lines', 'points', 'stations', 'cuts', 'areas'].every((k) => !((x as any)[k] as unknown[] | undefined)?.length);
+  const used = store.doc.scraps.some((s) => s.cuts?.some((c) => c.id !== cutId && c.section === x.id && !c.meta?.review));
+  return empty && !used && x.meta?.origin === 'manual' ? x : null;
+}
 
 function deleteSelection() {
   const store = state.store;
   if (!store || !state.selected.length) return;
   store.change(() => {
     for (const id of state.selected) {
-      const f = store.line(id);
-      if (f) {
-        removeItem(f.scrap, 'lines', id);
-        store.touched.add(f.scrap.id);
+      const f = store.find(id);
+      if (!f || (f.kind !== 'lines' && f.kind !== 'cuts')) continue;
+      if (f.kind === 'cuts') {
+        const orphan = orphanedSection(id, (f.item as Cut).section);
+        if (orphan) store.doc.scraps.splice(store.doc.scraps.indexOf(orphan), 1);
       }
+      removeItem(f.scrap, f.kind, id);
+      store.touched.add(f.scrap.id);
     }
   });
   state.selected = [];
@@ -419,7 +501,7 @@ function deleteVertex() {
 // ---- Tools and mouse ----
 
 function setTool(tool: Tool) {
-  if (state.draft.length) finishDraft(false);
+  if (state.draft.length && state.tool !== 'cut') finishDraft(false);
   state.tool = tool;
   state.draft = [];
   for (const b of document.querySelectorAll<HTMLButtonElement>('#tools button')) b.classList.toggle('on', b.dataset.tool === tool);
@@ -438,10 +520,21 @@ function showHint() {
   const hint = $('hint');
   if (state.tool === 'select') {
     hint.hidden = !state.selected.length;
+    if (primaryCut()) {
+      hint.textContent = 'Drag an end to move the cut. R flips the side it looks towards. Double-click the cut to go to its section.';
+      return;
+    }
     hint.textContent = 'Drag a point to move it; hold Shift while dragging an end to join it to another line end, or to its own other end to close it. Alt+click the line to add a point.';
     return;
   }
   hint.hidden = false;
+  if (state.tool === 'cut') {
+    hint.textContent = [
+      'Click one side of the passage where the section is cut, then the other side.',
+      'Now click the side the section looks towards.',
+    ][Math.min(state.draft.length, 1)] + ' Esc cancels.';
+    return;
+  }
   const closed = LINE_KINDS[state.tool].closed;
   if (state.tool === 'ceiling') {
     hint.textContent =
@@ -511,6 +604,7 @@ function onCanvasClick(e: PointerEvent) {
   const store = state.store;
   if (!store) return;
   const p = viewport.toImage(e.clientX, e.clientY);
+  if (state.tool === 'cut') return cutClick(p);
   if (state.tool !== 'select') {
     if (state.draft.length === 0 && !drawingScrap(p)) return;
     const snap = e.shiftKey ? drawSnapTarget(p) : null;
@@ -530,7 +624,17 @@ function onCanvasClick(e: PointerEvent) {
   }
   const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('#overlay .item') as SVGElement | null;
   const id = hit?.dataset.id;
-  if (hit?.classList.contains('cut')) return jumpToSection(hit.dataset.section);
+  const double = isDoubleClick(e);
+  const cutHit = id ? findCut(store, id) : null;
+  if (cutHit) {
+    // A click selects the cut; a second click on it goes to its section.
+    if (double && state.selected[0] === id) return jumpToSection(cutHit.cut.section);
+    state.selected = [id!];
+    state.vertex = null;
+    if (cutHit.scrap.id !== state.active) state.active = cutHit.scrap.id;
+    showHint();
+    return refreshUi();
+  }
   const found = id ? store.line(id) : null;
   if (!found) {
     state.selected = [];
@@ -548,6 +652,60 @@ function onCanvasClick(e: PointerEvent) {
   }
   showHint();
   refreshUi();
+}
+
+/** The plan scrap a new cut goes into: the active one, else the one under the first click. */
+function cutScrap(p: Pt): Scrap | null {
+  const store = state.store;
+  if (!store) return null;
+  const isPlan = (s: Scrap) => s.projection !== 'cross-section' && s.frame?.kind === 'image';
+  const active = state.active ? store.scrap(state.active) : undefined;
+  if (active && isPlan(active)) return active;
+  let best: Scrap | null = null;
+  let bestScore = Infinity;
+  for (const s of drawableScraps(store.doc).filter((s) => isPlan(s) && state.visible.has(s.id))) {
+    const b = scrapBox(s);
+    if (!b) continue;
+    const outside = Math.hypot(Math.max(b[0] - p[0], 0, p[0] - b[2]), Math.max(b[1] - p[1], 0, p[1] - b[3]));
+    const score = outside > 0 ? 1e12 + outside : (b[2] - b[0]) * (b[3] - b[1]);
+    if (score < bestScore) { bestScore = score; best = s; }
+  }
+  if (!best) {
+    flashHint('A cut goes in a plan scrap. Draw the passage walls first, or add a plan scrap from the list on the right.');
+    return null;
+  }
+  if (best.id !== state.active) {
+    setActive(best.id);
+    flashHint(`Cutting across ${best.id}.`);
+  }
+  return best;
+}
+
+/** Cut tool: click across the passage (from, to), then on the side the section looks towards. */
+function cutClick(p: Pt) {
+  const store = state.store!;
+  if (state.draft.length === 0) {
+    if (!cutScrap(p)) return;
+    state.draft = [p];
+  } else if (state.draft.length === 1) {
+    if (screenDist(p, state.draft[0]) < SNAP) return flashHint('Click the other side of the passage.');
+    state.draft.push(p);
+  } else {
+    const [from, to] = state.draft;
+    const scrap = state.active ? store.scrap(state.active) : undefined;
+    state.draft = [];
+    state.cursor = null;
+    if (!scrap) return drawDraft();
+    const { section } = store.change(() => addCut(store, scrap, from, to, sideOf(from, to, p), state.loaded?.image?.id ?? null));
+    // Go straight on to drawing the section's outline.
+    state.selected = [];
+    setTool('wall');
+    setActive(section.id);
+    flashHint(`Added ${section.id}. Draw its outline with the Wall tool where it is sketched, then press X for the next cut.`);
+    return;
+  }
+  showHint();
+  drawDraft();
 }
 
 /**
@@ -573,6 +731,7 @@ function drawSnapTarget(p: Pt): SnapTarget | null {
 }
 
 function finishDraft(closedByClick: boolean, endOn: SnapTarget | null = null) {
+  if (state.tool === 'cut') return;
   const store = state.store;
   const startOn = state.draftStart;
   state.draftStart = null;
@@ -617,6 +776,13 @@ handlesG.addEventListener('pointerdown', (e) => {
 });
 handlesG.addEventListener('pointermove', (e) => {
   if (!pointDrag || e.pointerId !== pointDrag.id) return;
+  const c = primaryCut();
+  if (c && state.store) {
+    if (!pointDrag.moved) state.store.touched.add(c.scrap.id);
+    pointDrag.moved = true;
+    moveCutEnd(c.cut, pointDrag.index === 0 ? 'from' : 'to', viewport.toImage(e.clientX, e.clientY));
+    return scheduleRedraw();
+  }
   const sel = primaryLine();
   if (!sel || !state.store) return;
   const [x, y] = viewport.toImage(e.clientX, e.clientY);
@@ -925,7 +1091,7 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
   redraw();
 };
 
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling' };
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling', x: 'cut' };
 
 window.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement).tagName;
@@ -938,8 +1104,8 @@ window.addEventListener('keydown', (e) => {
   if (mod) return;
   if (state.tool !== 'select' && state.draft.length) {
     if (e.key === 'Enter') return finishDraft(e.shiftKey);
-    if (e.key === 'Escape') { state.draft = []; return drawDraft(); }
-    if (e.key === 'Backspace') { e.preventDefault(); state.draft.pop(); return drawDraft(); }
+    if (e.key === 'Escape') { state.draft = []; showHint(); return drawDraft(); }
+    if (e.key === 'Backspace') { e.preventDefault(); state.draft.pop(); showHint(); return drawDraft(); }
   }
   if (e.key === 'Escape') {
     if (state.tool !== 'select') return setTool('select');
@@ -949,8 +1115,9 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Delete' || e.key === 'Backspace') {
     e.preventDefault();
-    return state.vertex !== null ? deleteVertex() : deleteSelection();
+    return state.vertex !== null && primaryLine() ? deleteVertex() : deleteSelection();
   }
+  if (key === 'r' && primaryCut()) return editCut((_, cut) => flipCut(cut));
   if (key === 'r' && state.selected.length) return editLine((_, line) => reverseLine(line));
   if (TOOL_KEYS[key]) return setTool(TOOL_KEYS[key]);
   if (e.key === '+' || e.key === '=') viewport.zoomBy(1.25);

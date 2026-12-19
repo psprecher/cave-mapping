@@ -1,6 +1,6 @@
 # Annotator web app: plan
 
-Status: plan agreed with Peter (2026-12-19). Build steps 1 (viewer) and 2 (walls and saving) are in [editor/](../editor/README.md).
+Status: plan agreed with Peter (2026-12-19). Build steps 1 (viewer), 2 (walls and saving) and 4 (cross sections) are in [editor/](../editor/README.md).
 
 The annotator is the manual editor from stage 4.3 of the [architecture](ARCHITECTURE.md): a person opens a scanned sketch, traces it by hand over the scan, and saves the result as a [scraps file](DATA_FORMAT.md#scraps-file). Later the same app will review and correct what the automatic extraction tools find. This plan keeps the first version small. Everything not in the v1 list is marked TODO.
 
@@ -100,7 +100,7 @@ The Text tool places a `label` point with its `text`, edited in the side panel. 
 2. The app then creates a new `cross-section` scrap and links it through `cut.section`, or lets the user pick an existing one.
 3. The user draws the section outline in that scrap with the Wall tool.
 
-Cuts are drawn as an arrowed line with the cross section's number, and clicking one jumps to its scrap.
+Cuts are drawn as an arrowed line with the cross section's number. Clicking one selects it, and a double-click jumps to its scrap. The tick tip is not placed in the editor; moving or flipping a cut drops a traced one.
 
 ### Stations
 
@@ -183,7 +183,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 1. **Viewer** (done, 2026-12-19): open an image or a scraps file, pan and zoom, draw every item in the file by type, toggle scraps. Check: the Book 37 excerpt shows up over the scan.
 2. **Walls and saving** (done, 2026-12-19): wall (closed for a column), breakdown block ledge (closed for a pit) and ceiling step (closed for a dome) tools, closed ones with ticks turned inward, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
 3. **Features and text**: ledge, pit, pencil, point features, labels, side panel, provenance rules.
-4. **Cross sections**: cut tool, linked cross-section scraps, jumping between them.
+4. **Cross sections** (done, 2026-12-19): cut tool, linked cross-section scraps, jumping between them. A new cut and its section share a number (`cut-9`, `xs-9`), and the app goes straight on to the outline with the Wall tool. Clicking a cut selects it (ends, look, linked section); a double-click jumps to the section.
 5. **Stations**.
 
 Tests: Vitest for the document model (id allocation, provenance rules, round trip) and a Playwright smoke test that draws a wall and saves.

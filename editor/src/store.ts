@@ -1,7 +1,7 @@
 // The open document: edits, undo and redo, ids and provenance (docs/ANNOTATOR.md, "Provenance").
 
-import { bboxOf } from './geometry';
-import type { Line, Meta, Pt, Scrap, ScrapsDoc } from './model';
+import { bboxOf, lookDirection } from './geometry';
+import type { Cut, Line, Meta, Pt, Scrap, ScrapsDoc } from './model';
 
 export const EDITOR_TOOL = 'editor/0.1';
 const HISTORY_LIMIT = 200;
@@ -17,7 +17,7 @@ export class Store {
   private nextStateId = 1;
   private savedStateId = 0;
   /** Ids handed out in this session, so a deleted item's id is not given out again. */
-  private usedIds = new Set<string>();
+  readonly usedIds = new Set<string>();
   /** Scraps whose bbox must be recomputed on save. */
   touched = new Set<string>();
   private listeners: (() => void)[] = [];
@@ -451,4 +451,72 @@ export function orientTicksInward(line: Line) {
   }
   // Positive on a y-down page means clockwise as seen.
   if (area2 > 0) pts.reverse();
+}
+
+// ---- Cross-section cuts ----
+
+export function cut(store: Store, id: string): { scrap: Scrap; cut: Cut } | null {
+  const f = store.find(id);
+  return f && f.kind === 'cuts' ? { scrap: f.scrap, cut: f.item as Cut } : null;
+}
+
+/** Which side of the line from-to the point p is on, as a cut's look. */
+export function sideOf(from: Pt, to: Pt, p: Pt): 'left' | 'right' {
+  const [lx, ly] = lookDirection(from, to, 'left');
+  const mx = (from[0] + to[0]) / 2;
+  const my = (from[1] + to[1]) / 2;
+  return (p[0] - mx) * lx + (p[1] - my) * ly >= 0 ? 'left' : 'right';
+}
+
+/**
+ * Add a cut across the passage in a plan scrap, with a new cross-section scrap for it.
+ * The cut and its section share a number where they can (cut-9 and xs-9).
+ */
+export function addCut(store: Store, scrap: Scrap, from: Pt, to: Pt, look: 'left' | 'right', imageId: string | null): { cut: Cut; section: Scrap } {
+  const ids = store.allIds();
+  let n = 1;
+  for (const id of ids) {
+    const m = /^(?:cut|xs)-(\d+)$/.exec(id);
+    if (m) n = Math.max(n, Number(m[1]) + 1);
+  }
+  const section: Scrap = {
+    id: `xs-${n}`,
+    projection: 'cross-section',
+    frame: imageId ? { kind: 'image', image: imageId } : { kind: 'local', unit: 'm' },
+    meta: newMeta(),
+  };
+  const c: Cut = {
+    id: `cut-${n}`,
+    from: [Math.round(from[0]), Math.round(from[1])],
+    to: [Math.round(to[0]), Math.round(to[1])],
+    look,
+    section: section.id,
+    meta: newMeta(),
+  };
+  store.usedIds.add(section.id);
+  store.usedIds.add(c.id);
+  store.doc.scraps.push(section);
+  (scrap.cuts ??= []).push(c);
+  store.touched.add(scrap.id);
+  store.touched.add(section.id);
+  return { cut: c, section };
+}
+
+export function flipCut(c: Cut) {
+  c.look = c.look === 'left' ? 'right' : 'left';
+  // A traced tick showed the old side, so it no longer applies.
+  delete c.tick;
+  touchItem(c);
+}
+
+/** Move one end of a cut. The traced tick no longer matches, so it is dropped. */
+export function moveCutEnd(c: Cut, end: 'from' | 'to', p: Pt) {
+  c[end] = [Math.round(p[0]), Math.round(p[1])];
+  delete c.tick;
+  touchItem(c);
+}
+
+/** The cross-section scraps a cut can point at. */
+export function sectionScraps(doc: ScrapsDoc): Scrap[] {
+  return doc.scraps.filter((s) => s.projection === 'cross-section');
 }
