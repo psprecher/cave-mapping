@@ -1,0 +1,74 @@
+// Pure geometry helpers, in screen pixels unless said otherwise.
+
+import type { Pt } from './model';
+
+export function scalePts(pts: Pt[], s: number): Pt[] {
+  return pts.map(([x, y]) => [x * s, y * s]);
+}
+
+export function pathD(pts: Pt[], closed: boolean): string {
+  if (pts.length === 0) return '';
+  const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${round(x)} ${round(y)}`).join('');
+  return closed ? d + 'Z' : d;
+}
+
+export function round(v: number): number {
+  return Math.round(v * 100) / 100;
+}
+
+/**
+ * Tick marks along a polyline, on the LEFT of the direction of travel as seen on a y-down screen
+ * (the cavemap and Therion convention). One tick every `every` px, starting half a step in.
+ * Returns segments [start, end].
+ */
+export function ticksAlong(pts: Pt[], closed: boolean, every: number, length: number): [Pt, Pt][] {
+  const path = closed && pts.length > 2 ? [...pts, pts[0]] : pts;
+  const out: [Pt, Pt][] = [];
+  let next = every / 2;
+  let walked = 0;
+  for (let i = 1; i < path.length; i++) {
+    const [x0, y0] = path[i - 1];
+    const [x1, y1] = path[i];
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy);
+    if (len === 0) continue;
+    const ux = dx / len;
+    const uy = dy / len;
+    // Left of (ux, uy) on a y-down screen is (uy, -ux).
+    const lx = uy;
+    const ly = -ux;
+    while (next <= walked + len) {
+      const t = next - walked;
+      const px = x0 + ux * t;
+      const py = y0 + uy * t;
+      out.push([[px, py], [px + lx * length, py + ly * length]]);
+      next += every;
+    }
+    walked += len;
+  }
+  return out;
+}
+
+/** Unit vector pointing to the side a cut looks towards (left or right of from -> to, y-down). */
+export function lookDirection(from: Pt, to: Pt, look: 'left' | 'right'): Pt {
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const len = Math.hypot(dx, dy) || 1;
+  const lx = dy / len;
+  const ly = -dx / len;
+  return look === 'left' ? [lx, ly] : [-lx, -ly];
+}
+
+/** Bounding box [x0, y0, x1, y1] of a set of points, or null when empty. */
+export function bboxOf(pts: Pt[]): [number, number, number, number] | null {
+  if (pts.length === 0) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) {
+    if (x < x0) x0 = x;
+    if (y < y0) y0 = y;
+    if (x > x1) x1 = x;
+    if (y > y1) y1 = y;
+  }
+  return [x0, y0, x1, y1];
+}

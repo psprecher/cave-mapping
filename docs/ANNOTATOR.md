@@ -1,0 +1,201 @@
+# Annotator web app: plan
+
+Status: plan agreed with Peter (2026-12-19). Build step 1, the viewer, is in [editor/](../editor/README.md).
+
+The annotator is the manual editor from stage 4.3 of the [architecture](ARCHITECTURE.md): a person opens a scanned sketch, traces it by hand over the scan, and saves the result as a [scraps file](DATA_FORMAT.md#scraps-file). Later the same app will review and correct what the automatic extraction tools find. This plan keeps the first version small. Everything not in the v1 list is marked TODO.
+
+## Goals
+
+- Open a sketch image and start a new scraps file for it, or open an existing `*.scraps.json` and keep editing it.
+- Add and edit walls, a few floor features, cross sections and text labels, each in its own scrap.
+- Save a file that passes `tools/cavemap/validate.py`, and keep everything the app doesn't understand exactly as it was.
+- Run locally in a desktop browser with no server and no account.
+
+Not goals for v1: automatic extraction, map composition, survey data, or a full Therion symbol palette.
+
+## Recommended approach
+
+| Choice | Recommendation | Why |
+|---|---|---|
+| Where | `editor/` in this repo, as the architecture already proposes | Shares the schema and examples with the Python tools. |
+| Stack | TypeScript, Vite, plain DOM and SVG. No UI framework at first. | Small, and SVG gives crisp lines at any zoom, hit testing and easy styling per type. The scan is one `<image>` under the overlay. |
+| Running it | `npm run dev` locally for v1. A hosted copy is TODO (see [Hosting options](#hosting-options)). | No backend is needed: all files stay on the computer. |
+| Files | File System Access API to open and save in place. Chrome or Edge on Windows is the main browser. Other browsers get a plain upload and download fallback. | Lets Save write straight back to the `.scraps.json` and find the scan next to it. |
+| Validation | Bundle the JSON Schema and check with Ajv on save, plus the id and reference checks from `validate.py`. | The same rules as the Python validator, shown before the file is written. |
+| Undo | Snapshot of the whole document per edit | Files are small (a full page is about 150 KB), so this is simpler and safer than a command log. |
+
+The earlier Wall tracer artifact (used for the Book 37 wall ground truth) proved the basic interactions: draw a polyline, drag, insert and delete points, split, join and reverse. The annotator reuses those ideas but writes the scraps format.
+
+## Opening files
+
+- **Open image** (JPEG or PNG): starts a new scraps file. The app fills `page.images` with the file name, width, height and `sha256`, and asks for a page id (suggested from the file name, such as `book37-page10`).
+- **Open scraps file**: loads the JSON, then finds the image from `page.images[].path`, relative to the file. If the browser can't reach it (no folder access), it asks the user to pick the image and warns if the `sha256` doesn't match.
+- **Open folder** (Chrome and Edge): lists the images and scraps files in it, so both are found together.
+- Scraps with `frame.kind: local` (no scan behind them) are shown read only in v1.
+- PDF scans are converted to JPEG before opening (one image per page spread). Opening PDFs directly is TODO.
+
+## Layout
+
+```
++---------------------------------------------------------------------------+
+| Open  Save  Undo Redo | Scrap: [plan-2 v] [+ scrap] | Zoom - + Fit | Scan 70%|
++------+-------------------------------------------------------+------------+
+| Tools|                                                       | Scraps     |
+| Sel  |                                                       |  plan-1    |
+| Pencl|              scan with SVG overlay                    |  plan-2  * |
+| Wall |                                                       |  xs-1      |
+| Ledge|          (pan: space-drag or middle mouse,            |------------|
+| Pit  |           zoom: wheel)                                | Selected   |
+| Block|                                                       |  type      |
+| Point|                                                       |  subtype   |
+| Cut  |                                                       |  closed    |
+| Text |                                                       |  meta      |
+| Stn  |                                                       |  [Confirm] |
++------+-------------------------------------------------------+------------+
+| x 2310 y 140 px | 3 problems (click to show)                              |
++---------------------------------------------------------------------------+
+```
+
+- Every item belongs to the active scrap. Other scraps are drawn faded and can be hidden.
+- Each type has a fixed colour and line style (presumed walls dashed, ticks drawn on the left of the line direction for `floor-step`), so the direction of tick lines is visible while drawing.
+- The status bar shows the cursor position in scan pixels and any validation problems.
+
+## v1 features
+
+### Scraps
+
+- Create, rename (id and title), delete and switch scraps.
+- `projection`: `plan` or `cross-section`. (TODO: `elevation`, `extended`.)
+- `frame` is always the opened scan.
+- `bbox` is computed on save from the scrap's lines, points and stations, with a manual override.
+
+### Walls and feature lines
+
+Lines are polylines, drawn by clicking points and finished with Enter or a double click. A closed line is finished by clicking the first point.
+
+| Tool | Writes | Notes |
+|---|---|---|
+| Wall | `wall` | Subtype picker: none or `presumed` (dashed). |
+| Column | `wall`, `closed: true` | Empty closed outline. |
+| Breakdown block | `rock-border`, `closed: true` | Closed outline with a floor symbol inside. |
+| Ledge | `floor-step` | Ticks on the left of the drawing direction. |
+| Pit | `floor-step`, `closed: true` | A pit is a closed ledge loop with the ticks pointing in. On the page (y down) that means drawing it counter-clockwise. The app reverses the loop when needed so the ticks end up inside. |
+| Pencil | `cm:pencil` | General annotation line with no cave meaning, for notes, leaders or anything that doesn't fit another type. |
+
+Editing: drag a point, Alt-click a segment to insert a point, Delete to remove a point or line, split at a point, join two line ends, reverse direction, toggle closed, change type.
+
+### Floor and other point features
+
+Click to place. v1 types: `sand`, `mud`, `bedrock`, `blocks` (breakdown) and `continuation` (lead or "?"). Each is drawn as a small symbol at `at`.
+
+### Text annotations
+
+The Text tool places a `label` point with its `text`, edited in the side panel. Labels are shown as the text itself so they can be lined up with the writing on the scan.
+
+### Cross sections
+
+1. In a plan scrap, the Cut tool takes two clicks across the passage (`from`, then `to`) and a third click on the side the section looks towards, which sets `look` to `left` or `right`. The tick tip can optionally be placed too.
+2. The app then creates a new `cross-section` scrap and links it through `cut.section`, or lets the user pick an existing one.
+3. The user draws the section outline in that scrap with the Wall or Column tool.
+
+Cuts are drawn as an arrowed line with the cross section's number, and clicking one jumps to its scrap.
+
+### Stations
+
+Needed later to fit scraps to the survey. Click the station mark for `at`, then the number for `label_at`, and type `label_text` and the full `name`.
+
+### Provenance
+
+- New items get `meta.origin: manual` and `meta.tool: editor/<version>`.
+- Editing an item made by a tool (`origin: auto`) changes it to `manual`, so a re-run of that tool keeps the correction.
+- A **Confirm** button sets `review: confirmed`.
+- Deleting an `auto` item sets `review: rejected` and hides it, rather than removing it, as the format asks. Manual items are removed.
+
+### Keeping what the app doesn't know
+
+Points, lines and areas of types the app doesn't support, `x-` keys, `survey`, `calibration` and page metadata are kept exactly as loaded. Unknown types are drawn in grey and can be selected and moved but not retyped. Ids are never reused: new ids follow the existing pattern (`plan-2-w5`) and count past the highest one in the file.
+
+## Drawing styles
+
+**Colours** are our own palette, chosen to stand out over grey pencil on white or cream paper. Walls are red, as Peter asked. Every other type gets a distinct hue, avoiding red and green pairs so the palette works for red-green colour blindness. All styles sit in one table (`editor/src/styles.ts`) so they are easy to change.
+
+**Symbols** are our own simple drawings. They follow the conventions of the [SACS symbol list](https://sacs.caves.org/resources/symbols-full.pdf) and of Derek Bristol's [Cave Sketch Symbol Sheet](https://static1.squarespace.com/static/5d2f9f3650b8c90001ec831c/t/5e03d7ed3c0d2457768679e4/1577310190577/Cave+Sketch+Symbol+Sheet.pdf) (from [derekbristol.com/survey-efficiency](https://www.derekbristol.com/survey-efficiency)), so they look like what was drawn on the page. Line patterns loosely follow [TopoDroid](https://github.com/marcocorvi/topodroid) (its `symbols_speleo` and `symbols_extra` sets): it stamps ticks along a line every 15 units, on the left of the direction of travel, which is the same rule our format uses. TopoDroid is GPL-3 and this repo is Apache-2.0, so nothing is copied from its symbol files.
+
+| Type | Colour | Drawn as |
+|---|---|---|
+| `wall` | Red `#d7261e`, width 2 | Solid line |
+| `wall` presumed | Red `#d7261e`, width 1.5 | Dashed, 15 on, 5 off (as TopoDroid) |
+| `wall` closed (column) | Red `#d7261e` | Solid loop with a faint red fill |
+| `rock-border` (breakdown block) | Orange `#e67e00` | Closed outline of straight segments |
+| `floor-step` (ledge, pit) | Violet `#8e3fbf` | Line with a tick every 15 px on the left, 8 px long (as TopoDroid) |
+| `cm:pencil` | Blue `#1f6fd1`, width 1 | Thin solid line |
+| Cut (`cuts[]`) | Teal `#00897b` | Dashed, 5 on, 10 off (as TopoDroid), arrow on the `look` side and the cross section's id |
+| `mud` | Brown `#8d5a2b` | Three short dashes, as on our sketches |
+| `sand` | Ochre `#c79a00` | A small cluster of dots |
+| `bedrock` | Slate `#37474f` | `+` |
+| `blocks` | Orange `#e67e00` | Two or three small angular rock outlines, as on the symbol sheet |
+| `continuation` | Magenta `#d81b60` | `?` |
+| `label` | Navy `#1a237e` | The text, with a white halo |
+| Station | Black, navy name | Small triangle at `at` (as on the symbol sheet), name at `label_at` |
+| Unsupported types | Grey `#9e9e9e` | Thin line or dot |
+| Selection | Yellow `#ffd600` glow | Under the selected item, with its points as handles |
+
+The symbol sheet agrees with these shapes: ledges and pits have ticks on the low side, with a pit drawn as a closed loop with ticks pointing in, mud is dashes, sediment is dots, a lead is `?`, and breakdown is angular outlines. Survey stations are small triangles, as on the sheet (Peter, 2026-12-19), although our sketches use dots.
+
+Line widths and symbol sizes are in screen pixels (SVG `vector-effect: non-scaling-stroke`), so they stay the same size when zooming.
+
+## Hosting options
+
+TODO for a later step. v1 runs with `npm run dev`. The options, all static, since the app needs no server:
+
+| Option | Good | Less good |
+|---|---|---|
+| GitHub Pages from this repo, built by a GitHub Action on merge to `main` | Free, always matches `main`, one link | The repo (or the Pages site) has to be public |
+| Claude artifact | Private, quick to share inside Claude | Single HTML file, so the build must be inlined, and the File System Access API may be blocked inside the artifact frame |
+| Netlify or Cloudflare Pages | Free, preview link per PR, can be private with access control | One more account |
+| Desktop wrapper (Tauri or Electron) | Full file access, works offline | Much more to build and maintain |
+
+Recommendation for later: GitHub Pages if the repo can be public, otherwise Cloudflare Pages.
+
+## TODO (after v1)
+
+- Areas (`water`, `sump`, `sand`, `clay`, `blocks`) and their `border` lines.
+- More line types: `ceiling-step`, `slope`, `water-flow`, `survey`, underlying and overlying walls.
+- More point types (formations, `air-draught`, `height`, `water-flow` with direction, `remark`), with `orientation_deg` and `size`.
+- Scale bar and north arrow tool, filling `page.calibration`.
+- Page metadata form (title, cave, date, team).
+- Survey block: shot entry from the notes page.
+- `elevation` and `extended` profiles, and editing `local` frame scraps.
+- PDF input (pdf.js), choosing the page and the resolution. Until then, PDFs are converted to JPEG first.
+- Several images per page spread.
+- Load the output of the automatic tools (cross sections, plan sections) and review it item by item.
+- Snapping and tracing help: snap to pencil strokes, auto-trace between clicks.
+- Preview of the filled passage, rebuilt from the walls.
+- Hosting (see [Hosting options](#hosting-options)).
+- Therion `.th2` and TopoDroid export (planned as separate converters).
+- Touch and tablet use.
+
+## Build order
+
+1. **Viewer** (done, 2026-12-19): open an image or a scraps file, pan and zoom, draw every item in the file by type, toggle scraps. Check: the Book 37 excerpt shows up over the scan.
+2. **Walls and saving**: wall, column and breakdown block tools, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
+3. **Features and text**: ledge, pit, pencil, point features, labels, side panel, provenance rules.
+4. **Cross sections**: cut tool, linked cross-section scraps, jumping between them.
+5. **Stations**.
+
+Tests: Vitest for the document model (id allocation, provenance rules, round trip) and a Playwright smoke test that draws a wall and saves.
+
+## Decisions so far
+
+Peter, 2026-12-19:
+
+1. Stations are in v1.
+2. Chrome or Edge on Windows is the main browser.
+3. PDFs are converted to JPEG first. Direct PDF input is TODO.
+4. v1 point types to start with: sand, mud, bedrock, blocks, continuation.
+5. Editing a tool's item makes it `manual`.
+6. v1 runs locally. Hosting options are listed above and left as TODO.
+7. No separate pit type: a pit is a closed `floor-step` loop.
+8. Add `cm:pencil`, a general annotation line.
+9. Symbols are our own, drawn loosely like TopoDroid and Derek Bristol's symbol sheet. Colours are our own palette for viewing over a scan, with red walls.
+10. `cm:pencil` lines are exported to Therion as `u:pencil`.

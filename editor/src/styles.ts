@@ -1,0 +1,76 @@
+// Colours and line styles for drawing over a pencil scan. See docs/ANNOTATOR.md, "Drawing styles".
+// Sizes are screen pixels: they stay the same at every zoom level.
+
+export const COLORS = {
+  wall: '#d7261e',
+  rockBorder: '#e67e00',
+  floorStep: '#8e3fbf',
+  pencil: '#1f6fd1',
+  cut: '#00897b',
+  mud: '#8d5a2b',
+  sand: '#c79a00',
+  bedrock: '#37474f',
+  blocks: '#e67e00',
+  continuation: '#d81b60',
+  label: '#1a237e',
+  station: '#000000',
+  stationName: '#1a237e',
+  water: '#2a7fd4',
+  unknown: '#9e9e9e',
+  selection: '#ffd600',
+} as const;
+
+export interface LineStyle {
+  stroke: string;
+  width: number;
+  dash?: number[];
+  fill?: string;
+  /** Ticks on the left of the line direction: spacing and length in screen px. */
+  ticks?: { every: number; length: number };
+}
+
+/** Pattern repeat and tick length follow TopoDroid's floor-step (15 and 8 units). */
+export const TICKS = { every: 15, length: 8 };
+
+export function lineStyle(type: string, subtype: string | undefined, closed: boolean): LineStyle {
+  switch (type) {
+    case 'wall':
+      if (subtype === 'presumed') return { stroke: COLORS.wall, width: 1.5, dash: [15, 5] };
+      if (subtype === 'underlying' || subtype === 'overlying') return { stroke: COLORS.wall, width: 1, dash: [4, 4] };
+      return closed
+        ? { stroke: COLORS.wall, width: 2, fill: 'rgba(215, 38, 30, 0.12)' }
+        : { stroke: COLORS.wall, width: 2 };
+    case 'rock-border':
+      return { stroke: COLORS.rockBorder, width: 1.5 };
+    case 'floor-step':
+      return { stroke: COLORS.floorStep, width: 1.5, ticks: TICKS };
+    case 'cm:pencil':
+      return { stroke: COLORS.pencil, width: 1 };
+    case 'border':
+      return subtype === 'invisible'
+        ? { stroke: COLORS.unknown, width: 0.75, dash: [2, 4] }
+        : { stroke: COLORS.unknown, width: 1 };
+    default:
+      return { stroke: COLORS.unknown, width: 1 };
+  }
+}
+
+/** Point types the viewer has a symbol for. Others are drawn as a grey dot. */
+export const POINT_COLORS: Record<string, string> = {
+  mud: COLORS.mud,
+  sand: COLORS.sand,
+  bedrock: COLORS.bedrock,
+  blocks: COLORS.blocks,
+  continuation: COLORS.continuation,
+  label: COLORS.label,
+};
+
+export const AREA_FILLS: Record<string, string> = {
+  water: 'rgba(42, 127, 212, 0.25)',
+  sump: 'rgba(42, 127, 212, 0.4)',
+  sand: 'rgba(199, 154, 0, 0.18)',
+  clay: 'rgba(141, 90, 43, 0.18)',
+  blocks: 'rgba(230, 126, 0, 0.15)',
+};
+
+export const CUT_STYLE = { stroke: COLORS.cut, width: 1.5, dash: [5, 10] };
