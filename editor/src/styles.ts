@@ -44,6 +44,9 @@ export function lineStyle(type: string, subtype: string | undefined, closed: boo
       return { stroke: COLORS.rockBorder, width: 1.5 };
     case 'floor-step':
       return { stroke: COLORS.floorStep, width: 1.5, ticks: TICKS };
+    case 'ceiling-step':
+      // Dashed with ticks, as ceiling ledges are drawn on sketches (SACS, Derek Bristol's sheet).
+      return { stroke: COLORS.floorStep, width: 1.5, dash: [6, 4], ticks: TICKS };
     case 'cm:pencil':
       return { stroke: COLORS.pencil, width: 1 };
     case 'border':

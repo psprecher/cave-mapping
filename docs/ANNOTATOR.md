@@ -130,6 +130,7 @@ Points, lines and areas of types the app doesn't support, `x-` keys, `survey`, `
 | `wall` closed (column) | Red `#d7261e` | Solid loop with a faint red fill |
 | `rock-border` (breakdown block) | Orange `#e67e00` | Closed outline of straight segments |
 | `floor-step` (ledge, pit) | Violet `#8e3fbf` | Line with a tick every 15 px on the left, 8 px long (as TopoDroid) |
+| `ceiling-step` (ceiling ledge, dome) | Violet `#8e3fbf` | Dashed (6 on, 4 off) with the same ticks, as ceiling ledges are drawn on the sketches |
 | `cm:pencil` | Blue `#1f6fd1`, width 1 | Thin solid line |
 | Cut (`cuts[]`) | Teal `#00897b` | Dashed, 5 on, 10 off (as TopoDroid), arrow on the `look` side and the cross section's id |
 | `mud` | Brown `#8d5a2b` | Three short dashes, as on our sketches |
@@ -162,7 +163,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 ## TODO (after v1)
 
 - Areas (`water`, `sump`, `sand`, `clay`, `blocks`) and their `border` lines.
-- More line types: `ceiling-step`, `slope`, `water-flow`, `survey`, underlying and overlying walls.
+- More line types: `slope`, `water-flow`, `survey`, underlying and overlying walls.
 - More point types (formations, `air-draught`, `height`, `water-flow` with direction, `remark`), with `orientation_deg` and `size`.
 - Scale bar and north arrow tool, filling `page.calibration`.
 - Page metadata form (title, cave, date, team).
@@ -180,7 +181,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 ## Build order
 
 1. **Viewer** (done, 2026-12-19): open an image or a scraps file, pan and zoom, draw every item in the file by type, toggle scraps. Check: the Book 37 excerpt shows up over the scan.
-2. **Walls and saving** (done, 2026-12-19): wall (closed for a column), breakdown block and ledge (closed for a pit, ticks turned inward) tools, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
+2. **Walls and saving** (done, 2026-12-19): wall (closed for a column), breakdown block ledge (closed for a pit) and ceiling step (closed for a dome) tools, closed ones with ticks turned inward, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
 3. **Features and text**: ledge, pit, pencil, point features, labels, side panel, provenance rules.
 4. **Cross sections**: cut tool, linked cross-section scraps, jumping between them.
 5. **Stations**.

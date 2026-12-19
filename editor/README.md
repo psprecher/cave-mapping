@@ -34,6 +34,7 @@ The tool buttons on the left show a sample of the line each one draws, with its 
 | Presumed | P | `wall`, subtype `presumed` (dashed) |
 | Block | B | Closed `rock-border` (breakdown block) |
 | Ledge | L | `floor-step`. Ticks go on the left of the drawing direction (R flips them). Close it for a pit: the loop is turned so the ticks point inward. |
+| Ceiling | C | `ceiling-step`, dashed with ticks. Same tick rules; closed it is a dome. |
 
 - Click to add points. Enter or a double-click finishes. A click on the first point, or Shift+Enter, closes the line (for a column). Backspace removes the last point, Esc cancels.
 - A drag always pans, in every tool, so a slightly moved click still counts as a click.

@@ -58,7 +58,7 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge';
+type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling';
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 
@@ -443,6 +443,11 @@ function showHint() {
   }
   hint.hidden = false;
   const closed = LINE_KINDS[state.tool].closed;
+  if (state.tool === 'ceiling') {
+    hint.textContent =
+      'Click along the ceiling step with the higher ceiling on your left, so the ticks point up the step. R flips a finished one. Close it (Shift on the first point) for a dome: its ticks turn inward.';
+    return;
+  }
   if (state.tool === 'ledge') {
     hint.textContent =
       'Click along the ledge with the low side on your left, so the ticks point down. R flips a finished ledge. Close it (Shift on the first point) for a pit: its ticks turn inward.';
@@ -920,7 +925,7 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
   redraw();
 };
 
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge' };
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling' };
 
 window.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement).tagName;

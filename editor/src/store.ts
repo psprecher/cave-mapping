@@ -257,6 +257,7 @@ export const LINE_KINDS: Record<string, LineKind> = {
   presumed: { label: 'Presumed wall (dashed)', type: 'wall', subtype: 'presumed', closed: false, prefix: 'w' },
   block: { label: 'Breakdown block', type: 'rock-border', closed: true, prefix: 'b' },
   ledge: { label: 'Ledge (floor step); closed = pit', type: 'floor-step', closed: false, prefix: 'l' },
+  ceiling: { label: 'Ceiling step; closed = dome', type: 'ceiling-step', closed: false, prefix: 'c' },
 };
 
 /** Which line kind an existing line is, or null for types this version can't retype. */
@@ -265,6 +266,7 @@ export function kindOf(line: Line): string | null {
   if (line.type === 'wall' && !line.subtype) return 'wall';
   if (line.type === 'rock-border' && !line.subtype) return 'block';
   if (line.type === 'floor-step' && !line.subtype) return 'ledge';
+  if (line.type === 'ceiling-step' && !line.subtype) return 'ceiling';
   return null;
 }
 
@@ -435,7 +437,7 @@ export function closeAtEnds(line: Line) {
 const TICKED = new Set(['floor-step', 'pit', 'ceiling-step']);
 
 /**
- * A closed ticked line is a pit (or a dome): its ticks point inside. Ticks sit on the left of the
+ * A closed ticked line is a pit (floor step) or a dome (ceiling step): its ticks point inside. Ticks sit on the left of the
  * direction of travel, so on a y-down page the loop must run counter-clockwise; reverse it if not.
  */
 export function orientTicksInward(line: Line) {

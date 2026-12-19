@@ -188,6 +188,9 @@ describe('line edits', () => {
     const open = addLine(store, scrap, 'ledge', cw, false);
     expect(open.points).toEqual(cw);
     expect(kindOf(open)).toBe('ledge');
+    const dome = addLine(store, scrap, 'ceiling', cw, true);
+    expect(dome).toMatchObject({ id: 'plan-2-c1', type: 'ceiling-step', points: [[0, 10], [10, 10], [10, 0], [0, 0]] });
+    expect(kindOf(dome)).toBe('ceiling');
   });
 
   it('switches between wall kinds', () => {
