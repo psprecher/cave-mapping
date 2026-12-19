@@ -1,0 +1,59 @@
+// Validation before saving: the JSON Schema, then the cross checks from tools/cavemap/validate.py.
+
+import Ajv2020 from 'ajv/dist/2020';
+import schema from '../../schema/cavemap-scraps-0.1.schema.json';
+import type { ScrapsDoc } from './model';
+
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+const schemaCheck = ajv.compile(schema);
+
+export function validateDoc(doc: ScrapsDoc): string[] {
+  if (!schemaCheck(doc)) {
+    return (schemaCheck.errors ?? []).map((e) => `${e.instancePath.slice(1) || '(root)'}: ${e.message ?? 'invalid'}`);
+  }
+  return crossChecks(doc);
+}
+
+/** Same checks as cross_checks() in tools/cavemap/validate.py. */
+export function crossChecks(doc: ScrapsDoc): string[] {
+  const problems: string[] = [];
+  const seen = new Map<string, string>();
+  const noteId = (item: { id?: string }, where: string) => {
+    if (item.id === undefined) return;
+    const prev = seen.get(item.id);
+    if (prev) problems.push(`${where}: id '${item.id}' already used at ${prev}`);
+    else seen.set(item.id, where);
+  };
+
+  const page = doc.page ?? {};
+  const imageIds = new Set<string>();
+  (page.images ?? []).forEach((img, k) => {
+    noteId(img, `page.images[${k}]`);
+    imageIds.add(img.id);
+  });
+  ((page.calibration as { image: string }[] | undefined) ?? []).forEach((cal, k) => {
+    if (!imageIds.has(cal.image)) problems.push(`page.calibration[${k}]: unknown image '${cal.image}'`);
+  });
+
+  const projection = new Map(doc.scraps.map((s) => [s.id, s.projection]));
+  doc.scraps.forEach((scrap, si) => {
+    const where = `scraps[${si}]`;
+    noteId(scrap, where);
+    if (scrap.frame.kind === 'image' && !imageIds.has(scrap.frame.image ?? '')) {
+      problems.push(`${where}.frame: unknown image '${scrap.frame.image}'`);
+    }
+    for (const key of ['stations', 'lines', 'areas', 'points', 'cuts'] as const) {
+      ((scrap[key] as { id: string }[] | undefined) ?? []).forEach((item, k) => noteId(item, `${where}.${key}[${k}]`));
+    }
+    const lineIds = new Set((scrap.lines ?? []).map((l) => l.id));
+    (scrap.areas ?? []).forEach((area, k) => {
+      for (const b of area.border) if (!lineIds.has(b)) problems.push(`${where}.areas[${k}]: border '${b}' is not a line in this scrap`);
+    });
+    (scrap.cuts ?? []).forEach((cut, k) => {
+      const target = projection.get(cut.section ?? '');
+      if (target === undefined) problems.push(`${where}.cuts[${k}]: unknown scrap '${cut.section}'`);
+      else if (target !== 'cross-section') problems.push(`${where}.cuts[${k}]: scrap '${cut.section}' is not a cross-section`);
+    });
+  });
+  return problems;
+}

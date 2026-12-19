@@ -1,0 +1,26 @@
+// Tool buttons drawn as samples of what they make, using the same styles as the drawing.
+
+import type { Line, Pt } from './model';
+import { renderLine } from './render';
+import { LINE_KINDS } from './store';
+
+const W = 44;
+const H = 28;
+
+/** A short wavy stroke across the button, like a bit of wall. */
+const SAMPLE_OPEN: Pt[] = [[4, 19], [12, 12], [21, 15], [30, 8], [40, 11]];
+/** A small closed outline, like a breakdown block. */
+const SAMPLE_CLOSED: Pt[] = [[11, 7], [27, 4], [35, 14], [26, 23], [12, 21], [7, 14]];
+
+/** The Select tool: the usual pointer arrow. */
+const ARROW = `<path d="M17 4 L17 22 L21.5 17.5 L25 25 L28 23.6 L24.5 16.3 L30.5 16 Z" fill="#222" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>`;
+
+export function toolIcon(tool: string): string {
+  let body = ARROW;
+  const kind = LINE_KINDS[tool];
+  if (kind) {
+    const line: Line = { id: 'sample', type: kind.type, subtype: kind.subtype, closed: kind.closed, points: kind.closed ? SAMPLE_CLOSED : SAMPLE_OPEN };
+    body = renderLine(line, 1).replace(/<path class="hit"[^>]*\/>/, '');
+  }
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${body}</svg>`;
+}

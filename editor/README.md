@@ -2,7 +2,7 @@
 
 A web app for tracing scanned cave sketches by hand and saving them as [scraps files](../docs/DATA_FORMAT.md). The plan is in [docs/ANNOTATOR.md](../docs/ANNOTATOR.md).
 
-Status: build step 1, the **viewer**. It opens a scan or a scraps file, pans and zooms, and draws every item. Drawing and saving come next.
+Status: build steps 1 and 2. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns) and breakdown blocks and save. Ledges, symbols, labels, cuts and stations come next.
 
 ## Run it
 
@@ -23,6 +23,41 @@ Then open http://localhost:5173/.
 
 Drag to pan, scroll to zoom, `0` to fit. Click a scrap to focus it, or a cross-section cut to jump to its section. Hover an item to see its data.
 
+## Drawing and editing
+
+The tool buttons on the left show a sample of the line each one draws, with its key in the corner; hover for the name. New lines go into the active scrap (click it in the list). **+ Plan** and **+ Cross section** add scraps, and the panel below the list renames them.
+
+| Tool (icon) | Key | Draws |
+|---|---|---|
+| Select | V | Select a line to edit it. |
+| Wall | W | `wall`. Close it for a column. |
+| Presumed | P | `wall`, subtype `presumed` (dashed) |
+| Block | B | Closed `rock-border` (breakdown block) |
+| Ledge | L | `floor-step`. Ticks go on the left of the drawing direction (R flips them). Close it for a pit: the loop is turned so the ticks point inward. |
+| Ceiling | C | `ceiling-step`, dashed with ticks. Same tick rules; closed it is a dome. |
+
+- Click to add points. Enter or a double-click finishes. A click on the first point, or Shift+Enter, closes the line (for a column). Backspace removes the last point, Esc cancels.
+- A drag always pans, in every tool, so a slightly moved click still counts as a click.
+- With a line selected: drag a point to move it, Alt+click the line to add a point, Alt+click a point (or select it and press Delete) to remove it. The side panel changes the type, closes or opens the line, reverses it (R), splits it at the selected point, deletes it (Delete) or marks it confirmed.
+
+### Joining lines with Shift
+
+Hold **Shift** to snap to a join point within 12 screen px: the end of an open line in the same scrap. A green ring marks the point, and the line that will be joined is highlighted.
+
+- **Drawing:** Shift+click on a line end to start or finish the new line there. If both lines are the same type, they become one line, which keeps the existing line's id. Shift+click on the new line's own first point closes it.
+- **Dragging:** Shift-drag the end of a selected line onto another line's end, and the two join when you release. Drag it onto the line's own other end to close it.
+- Ends of a different type (say a presumed wall meeting a solid wall) only snap, shown with a dashed ring. The lines meet there but stay separate. A middle point also only snaps.
+- Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes.
+
+Provenance follows [the plan](../docs/ANNOTATOR.md#provenance): new lines are `manual`, editing a tool's line makes it `manual`, and deleting a tool's line marks it `rejected` instead of removing it.
+
+## Saving
+
+Ctrl+S or **Save** checks the file against the JSON Schema and the same cross checks as `tools/cavemap/validate.py`, and lists any problems before writing. The file is written in the repo's JSON style, so an unchanged file saves byte for byte.
+
+- Opened with **Open folder** or **Open scraps file** in Chrome or Edge: saves in place. A new file started from a scan in a folder is saved next to the scan.
+- Otherwise: asks where to save, or downloads the file in browsers without the File System Access API. Keep it next to its scan, because the scan's path is stored relative to the file.
+
 `examples/symbols-demo.scraps.json` shows every symbol over Book 37 page 10, at made-up positions: open `http://localhost:5173/?file=/@fs/<repo path>/editor/examples/symbols-demo.scraps.json`, or open the repo folder with Open folder.
 
 ## Check
@@ -30,4 +65,5 @@ Drag to pan, scroll to zoom, `0` to fit. Click a scrap to focus it, or a cross-s
 ```
 npm test          # unit tests (Vitest)
 npm run typecheck
+npm run e2e       # browser smoke test: draw, edit, undo, save (Playwright; set PW_CHROMIUM to use another Chromium)
 ```

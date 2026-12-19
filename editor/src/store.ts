@@ -1,0 +1,454 @@
+// The open document: edits, undo and redo, ids and provenance (docs/ANNOTATOR.md, "Provenance").
+
+import { bboxOf } from './geometry';
+import type { Line, Meta, Pt, Scrap, ScrapsDoc } from './model';
+
+export const EDITOR_TOOL = 'editor/0.1';
+const HISTORY_LIMIT = 200;
+
+type ItemKind = 'lines' | 'points' | 'stations' | 'cuts' | 'areas';
+const KINDS: ItemKind[] = ['lines', 'points', 'stations', 'cuts', 'areas'];
+
+export class Store {
+  private undoStack: { snap: string; id: number }[] = [];
+  private redoStack: { snap: string; id: number }[] = [];
+  /** Each state of the document gets a number, so undoing back to the saved state is not "unsaved". */
+  private stateId = 0;
+  private nextStateId = 1;
+  private savedStateId = 0;
+  /** Ids handed out in this session, so a deleted item's id is not given out again. */
+  private usedIds = new Set<string>();
+  /** Scraps whose bbox must be recomputed on save. */
+  touched = new Set<string>();
+  private listeners: (() => void)[] = [];
+
+  constructor(public doc: ScrapsDoc) {}
+
+  onChange(fn: () => void) {
+    this.listeners.push(fn);
+  }
+
+  notify() {
+    for (const fn of this.listeners) fn();
+  }
+
+  /** True when the document differs from the last save (or the file as opened). */
+  get dirty() {
+    return this.stateId !== this.savedStateId;
+  }
+
+  get canUndo() {
+    return this.undoStack.length > 0;
+  }
+  get canRedo() {
+    return this.redoStack.length > 0;
+  }
+
+  /** Save the current state so the next edit can be undone. */
+  checkpoint() {
+    this.undoStack.push({ snap: this.snapshot(), id: this.stateId });
+    if (this.undoStack.length > HISTORY_LIMIT) this.undoStack.shift();
+    this.redoStack = [];
+    this.stateId = this.nextStateId++;
+  }
+
+  /** Drop the last checkpoint, for an edit that turned out to change nothing. */
+  dropCheckpoint() {
+    const prev = this.undoStack.pop();
+    if (prev) this.stateId = prev.id;
+  }
+
+  /** Apply one undoable edit. */
+  change<T>(fn: (doc: ScrapsDoc) => T): T {
+    this.checkpoint();
+    const result = fn(this.doc);
+    this.notify();
+    return result;
+  }
+
+  undo() {
+    const prev = this.undoStack.pop();
+    if (prev === undefined) return;
+    this.redoStack.push({ snap: this.snapshot(), id: this.stateId });
+    this.restore(prev);
+  }
+
+  redo() {
+    const next = this.redoStack.pop();
+    if (next === undefined) return;
+    this.undoStack.push({ snap: this.snapshot(), id: this.stateId });
+    this.restore(next);
+  }
+
+  markSaved() {
+    this.savedStateId = this.stateId;
+    this.touched.clear();
+  }
+
+  private snapshot() {
+    return JSON.stringify({ doc: this.doc, touched: [...this.touched] });
+  }
+
+  private restore({ snap, id }: { snap: string; id: number }) {
+    const { doc, touched } = JSON.parse(snap);
+    this.doc = doc;
+    this.touched = new Set(touched);
+    this.stateId = id;
+    this.notify();
+  }
+
+  // ---- Lookup ----
+
+  scrap(id: string): Scrap | undefined {
+    return this.doc.scraps.find((s) => s.id === id);
+  }
+
+  /** Find an item by id in any scrap. */
+  find(id: string): { scrap: Scrap; kind: ItemKind; item: { id: string; meta?: Meta } } | null {
+    for (const scrap of this.doc.scraps) {
+      for (const kind of KINDS) {
+        const item = (scrap[kind] as { id: string }[] | undefined)?.find((i) => i.id === id);
+        if (item) return { scrap, kind, item };
+      }
+    }
+    return null;
+  }
+
+  line(id: string): { scrap: Scrap; line: Line } | null {
+    const f = this.find(id);
+    return f && f.kind === 'lines' ? { scrap: f.scrap, line: f.item as Line } : null;
+  }
+
+  allIds(): Set<string> {
+    const ids = new Set<string>(this.usedIds);
+    for (const img of this.doc.page?.images ?? []) ids.add(img.id);
+    for (const s of this.doc.scraps) {
+      ids.add(s.id);
+      for (const kind of KINDS) for (const i of (s[kind] as { id: string }[] | undefined) ?? []) ids.add(i.id);
+    }
+    return ids;
+  }
+
+  /** A new id `<prefix><n>` with n past every id already using that prefix. */
+  newId(prefix: string): string {
+    const ids = this.allIds();
+    let max = 0;
+    for (const id of ids) {
+      if (!id.startsWith(prefix)) continue;
+      const n = Number(id.slice(prefix.length));
+      if (Number.isInteger(n) && n > max) max = n;
+    }
+    const id = `${prefix}${max + 1}`;
+    this.usedIds.add(id);
+    return id;
+  }
+}
+
+// ---- Provenance ----
+
+export function newMeta(): Meta {
+  return { origin: 'manual', tool: EDITOR_TOOL };
+}
+
+/** Record that a person changed an item: a tool's item becomes manual, so a re-run keeps the fix. */
+export function touchItem(item: { meta?: Meta }) {
+  const meta = item.meta ?? {};
+  if (meta.origin === 'auto' || meta.origin === undefined || meta.origin === 'imported') {
+    meta.origin = 'manual';
+    delete meta.confidence;
+  }
+  meta.tool = EDITOR_TOOL;
+  item.meta = meta;
+}
+
+/** Delete an item: a tool's item is kept and marked rejected, so a re-run does not bring it back. */
+export function removeItem(scrap: Scrap, kind: ItemKind, id: string) {
+  const list = scrap[kind] as { id: string; meta?: Meta }[] | undefined;
+  if (!list) return;
+  const k = list.findIndex((i) => i.id === id);
+  if (k < 0) return;
+  const item = list[k];
+  if (item.meta?.origin === 'auto') {
+    item.meta.review = 'rejected';
+  } else {
+    list.splice(k, 1);
+    if (list.length === 0) delete scrap[kind];
+  }
+}
+
+export function confirmItem(item: { meta?: Meta }) {
+  item.meta = { ...(item.meta ?? {}), review: 'confirmed' };
+}
+
+// ---- Scraps ----
+
+export function scrapPrefix(projection: string): string {
+  return projection === 'cross-section' ? 'xs-' : `${projection}-`;
+}
+
+export function addScrap(store: Store, projection: 'plan' | 'cross-section', imageId: string | null): Scrap {
+  const scrap: Scrap = {
+    id: store.newId(scrapPrefix(projection)),
+    projection,
+    frame: imageId ? { kind: 'image', image: imageId } : { kind: 'local', unit: 'm' },
+    meta: newMeta(),
+  };
+  store.doc.scraps.push(scrap);
+  store.touched.add(scrap.id);
+  return scrap;
+}
+
+/** Rename a scrap and the cuts that point at it. Returns an error message, or null. */
+export function renameScrap(doc: ScrapsDoc, ids: Set<string>, oldId: string, newId: string): string | null {
+  if (newId === oldId) return null;
+  if (!/^[A-Za-z0-9_.:-]+$/.test(newId)) return 'Use letters, digits and - _ . : only.';
+  if (ids.has(newId)) return `The id ${newId} is already used.`;
+  const scrap = doc.scraps.find((s) => s.id === oldId);
+  if (!scrap) return 'No such scrap.';
+  scrap.id = newId;
+  for (const s of doc.scraps) for (const c of s.cuts ?? []) if (c.section === oldId) c.section = newId;
+  return null;
+}
+
+/**
+ * Bounding box of a scrap's drawing: lines (rejected ones too), stations and symbols.
+ * Labels and cuts are left out, as the format asks for the drawn passage only.
+ */
+export function computeBbox(scrap: Scrap): [number, number, number, number] | null {
+  const pts: Pt[] = [];
+  for (const l of scrap.lines ?? []) pts.push(...l.points);
+  for (const p of scrap.points ?? []) if (p.type !== 'label') pts.push(p.at);
+  for (const st of scrap.stations ?? []) pts.push(st.at);
+  const b = bboxOf(pts);
+  return b && (b.map(Math.round) as [number, number, number, number]);
+}
+
+/**
+ * Before saving: make each edited scrap's bbox cover its drawing. An existing bbox is only
+ * grown, never shrunk, because a fitted or hand-set box can be tighter than the items.
+ */
+export function refreshBboxes(store: Store) {
+  for (const id of store.touched) {
+    const scrap = store.scrap(id);
+    if (!scrap) continue;
+    const b = computeBbox(scrap);
+    if (!b) continue;
+    const old = scrap.bbox;
+    const next: [number, number, number, number] = old
+      ? [Math.min(old[0], b[0]), Math.min(old[1], b[1]), Math.max(old[2], b[2]), Math.max(old[3], b[3])]
+      : b;
+    if (!old || next.some((v, i) => v !== old[i])) scrap.bbox = next;
+  }
+}
+
+// ---- Lines ----
+
+export interface LineKind {
+  label: string;
+  type: string;
+  subtype?: string;
+  closed: boolean;
+  /** Id prefix after the scrap id, as in the Book 37 files (plan-2-w1). */
+  prefix: string;
+}
+
+export const LINE_KINDS: Record<string, LineKind> = {
+  wall: { label: 'Wall', type: 'wall', closed: false, prefix: 'w' },
+  presumed: { label: 'Presumed wall (dashed)', type: 'wall', subtype: 'presumed', closed: false, prefix: 'w' },
+  block: { label: 'Breakdown block', type: 'rock-border', closed: true, prefix: 'b' },
+  ledge: { label: 'Ledge (floor step); closed = pit', type: 'floor-step', closed: false, prefix: 'l' },
+  ceiling: { label: 'Ceiling step; closed = dome', type: 'ceiling-step', closed: false, prefix: 'c' },
+};
+
+/** Which line kind an existing line is, or null for types this version can't retype. */
+export function kindOf(line: Line): string | null {
+  if (line.type === 'wall' && line.subtype === 'presumed') return 'presumed';
+  if (line.type === 'wall' && !line.subtype) return 'wall';
+  if (line.type === 'rock-border' && !line.subtype) return 'block';
+  if (line.type === 'floor-step' && !line.subtype) return 'ledge';
+  if (line.type === 'ceiling-step' && !line.subtype) return 'ceiling';
+  return null;
+}
+
+export function addLine(store: Store, scrap: Scrap, kindKey: string, points: Pt[], closed: boolean): Line {
+  const kind = LINE_KINDS[kindKey];
+  const line = { id: store.newId(`${scrap.id}-${kind.prefix}`), type: kind.type } as Line;
+  if (kind.subtype) line.subtype = kind.subtype;
+  line.closed = closed;
+  line.points = points.map(([x, y]) => [Math.round(x), Math.round(y)]);
+  orientTicksInward(line);
+  line.meta = newMeta();
+  (scrap.lines ??= []).push(line);
+  store.touched.add(scrap.id);
+  return line;
+}
+
+export function setLineKind(line: Line, kindKey: string) {
+  const kind = LINE_KINDS[kindKey];
+  line.type = kind.type;
+  if (kind.subtype) line.subtype = kind.subtype;
+  else delete line.subtype;
+  if (kindKey === 'block' && line.points.length >= 3) line.closed = true;
+  touchItem(line);
+}
+
+export function minPoints(line: Line): number {
+  return line.closed ? 3 : 2;
+}
+
+/** Index of the segment nearest to p, and the closest point on it. */
+export function nearestSegment(line: Line, p: Pt): { index: number; at: Pt; dist: number } | null {
+  const pts = line.points;
+  const n = line.closed ? pts.length : pts.length - 1;
+  let best: { index: number; at: Pt; dist: number } | null = null;
+  for (let i = 0; i < n; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len2 = dx * dx + dy * dy;
+    const t = len2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2)) : 0;
+    const at: Pt = [a[0] + t * dx, a[1] + t * dy];
+    const dist = Math.hypot(p[0] - at[0], p[1] - at[1]);
+    if (!best || dist < best.dist) best = { index: i, at, dist };
+  }
+  return best;
+}
+
+/** Insert a point after segment start `index`. Returns the new point's index. */
+export function insertPoint(line: Line, index: number, p: Pt): number {
+  line.points.splice(index + 1, 0, [Math.round(p[0]), Math.round(p[1])]);
+  touchItem(line);
+  return index + 1;
+}
+
+export function deletePoint(line: Line, index: number): boolean {
+  if (line.points.length <= minPoints(line)) return false;
+  line.points.splice(index, 1);
+  touchItem(line);
+  return true;
+}
+
+export function reverseLine(line: Line) {
+  line.points.reverse();
+  touchItem(line);
+}
+
+export function setClosed(line: Line, closed: boolean): boolean {
+  if (closed && line.points.length < 3) return false;
+  line.closed = closed;
+  orientTicksInward(line);
+  touchItem(line);
+  return true;
+}
+
+/**
+ * Split a line at a point. An open line becomes two lines that share that point; a closed loop
+ * is opened there. Returns the new line, if one was made.
+ */
+export function splitLine(store: Store, scrap: Scrap, line: Line, index: number): Line | null {
+  const pts = line.points;
+  if (line.closed) {
+    line.points = [...pts.slice(index), ...pts.slice(0, index + 1)];
+    line.closed = false;
+    touchItem(line);
+    return null;
+  }
+  if (index <= 0 || index >= pts.length - 1) return null;
+  const prefix = /^(.*?)(\d+)$/.exec(line.id)?.[1] ?? `${line.id}-`;
+  const second: Line = JSON.parse(JSON.stringify(line));
+  second.id = store.newId(prefix);
+  second.points = pts.slice(index);
+  line.points = pts.slice(0, index + 1);
+  touchItem(line);
+  touchItem(second);
+  const list = scrap.lines!;
+  list.splice(list.indexOf(line) + 1, 0, second);
+  return second;
+}
+
+/** Join line b onto line a at their nearest ends. Line a keeps its id and type. */
+export function joinLines(scrap: Scrap, a: Line, b: Line) {
+  const ends = (l: Line) => [l.points[0], l.points[l.points.length - 1]];
+  const [a0, a1] = ends(a);
+  const [b0, b1] = ends(b);
+  const d = (p: Pt, q: Pt) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  const options = [
+    { dist: d(a1, b0), apts: a.points, bpts: b.points },
+    { dist: d(a1, b1), apts: a.points, bpts: [...b.points].reverse() },
+    { dist: d(a0, b1), apts: [...a.points].reverse(), bpts: [...b.points].reverse() },
+    { dist: d(a0, b0), apts: [...a.points].reverse(), bpts: b.points },
+  ];
+  const best = options.reduce((x, y) => (y.dist < x.dist ? y : x));
+  // Drop a duplicated meeting point.
+  const bpts = best.dist < 1 ? best.bpts.slice(1) : best.bpts;
+  const joined = [...best.apts, ...bpts];
+  // Keep a's direction where possible (it matters for ticked lines).
+  a.points = best.apts === a.points ? joined : joined.reverse();
+  a.closed = false;
+  touchItem(a);
+  removeItem(scrap, 'lines', b.id);
+}
+
+/**
+ * After a new line is drawn with Shift-snapped ends: join it to the lines it starts or ends on.
+ * An existing line keeps its id (the new line is merged into it). Starting and ending on the two
+ * ends of the same line closes that line. Returns the line that holds the result.
+ */
+export function joinDrawnLine(
+  store: Store,
+  scrap: Scrap,
+  drawn: Line,
+  startOn: string | null,
+  endOn: string | null,
+): Line {
+  let cur = drawn;
+  const start = startOn ? store.line(startOn)?.line : undefined;
+  if (start && start !== drawn) {
+    joinLines(scrap, start, cur);
+    cur = start;
+  }
+  const end = endOn ? store.line(endOn)?.line : undefined;
+  if (end && end === cur) {
+    closeAtEnds(cur);
+  } else if (end) {
+    // Keep the existing line's id when the new line only touches one existing line.
+    if (cur === drawn) {
+      joinLines(scrap, end, cur);
+      cur = end;
+    } else {
+      joinLines(scrap, cur, end);
+    }
+  }
+  return cur;
+}
+
+/** Close a line whose last point sits on its first point (dropping the duplicate). */
+export function closeAtEnds(line: Line) {
+  const pts = line.points;
+  const [a, b] = [pts[0], pts[pts.length - 1]];
+  if (pts.length > 3 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1) pts.pop();
+  line.closed = pts.length >= 3;
+  orientTicksInward(line);
+  touchItem(line);
+}
+
+/** Line types drawn with ticks on the left of their direction. */
+const TICKED = new Set(['floor-step', 'pit', 'ceiling-step']);
+
+/**
+ * A closed ticked line is a pit (floor step) or a dome (ceiling step): its ticks point inside. Ticks sit on the left of the
+ * direction of travel, so on a y-down page the loop must run counter-clockwise; reverse it if not.
+ */
+export function orientTicksInward(line: Line) {
+  if (!line.closed || !TICKED.has(line.type) || line.points.length < 3) return;
+  let area2 = 0;
+  const pts = line.points;
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[(i + 1) % pts.length];
+    area2 += x0 * y1 - x1 * y0;
+  }
+  // Positive on a y-down page means clockwise as seen.
+  if (area2 > 0) pts.reverse();
+}

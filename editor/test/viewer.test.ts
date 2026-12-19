@@ -4,6 +4,7 @@ import { resolveRelative, mainImage } from '../src/files';
 import { lookDirection, ticksAlong } from '../src/geometry';
 import { pageIdFromFileName, parseScraps } from '../src/model';
 import { esc, renderDoc, scrapBox } from '../src/render';
+import { lineStyle } from '../src/styles';
 
 const excerpt = readFileSync(new URL('../../schema/examples/book37-page10-excerpt.scraps.json', import.meta.url), 'utf8');
 
@@ -21,6 +22,19 @@ describe('ticks', () => {
     for (const [a, b] of ticksAlong(square, true, 15, 8)) {
       const inside = (p: [number, number]) => p[0] > 0 && p[0] < 100 && p[1] > 0 && p[1] < 100;
       expect(inside(b) || (!inside(a) && Math.hypot(b[0] - 50, b[1] - 50) < Math.hypot(a[0] - 50, a[1] - 50))).toBe(true);
+    }
+  });
+
+  it('ceiling-step gaps fall halfway between ticks', () => {
+    const st = lineStyle('ceiling-step', undefined, false);
+    const [on, off] = st.dash!;
+    expect(on + off).toBe(st.ticks!.every);
+    // Pattern position at distance s is s + offset (mod period). Ticks sit at every/2 + k*every.
+    const period = on + off;
+    const phase = (s: number) => (((s + (st.dashOffset ?? 0)) % period) + period) % period;
+    for (let k = 0; k < 5; k++) {
+      expect(phase(st.ticks!.every / 2 + k * period)).toBeLessThan(on); // on a dash
+      expect(phase(k * period)).toBeGreaterThanOrEqual(on); // in a gap, between ticks
     }
   });
 

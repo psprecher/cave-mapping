@@ -14,6 +14,8 @@ export interface RenderOptions {
   active?: string;
   /** Draw a box and title around each scrap. */
   showBoxes?: boolean;
+  /** Selected item ids, drawn highlighted. */
+  selected?: Set<string>;
 }
 
 export function esc(s: string): string {
@@ -46,7 +48,7 @@ export function renderScrap(scrap: Scrap, opts: RenderOptions, faded = false): s
 
   if (opts.showBoxes) out.push(renderBox(scrap, s));
   for (const a of scrap.areas ?? []) if (!isRejected(a)) out.push(renderArea(a, byId, s));
-  for (const l of lines) out.push(renderLine(l, s));
+  for (const l of lines) out.push(renderLine(l, s, opts.selected?.has(l.id)));
   for (const c of scrap.cuts ?? []) if (!isRejected(c)) out.push(renderCut(c, s));
   for (const p of scrap.points ?? []) if (!isRejected(p)) out.push(renderPoint(p, s));
   for (const st of scrap.stations ?? []) if (!isRejected(st)) out.push(renderStation(st, s));
@@ -75,20 +77,22 @@ function renderBox(scrap: Scrap, s: number): string {
   );
 }
 
-export function renderLine(line: Line, s: number): string {
+export function renderLine(line: Line, s: number, selected = false): string {
   const closed = !!line.closed;
   const st = lineStyle(line.type, line.subtype, closed);
   const pts = scalePts(line.points, s);
   const attrs =
     `stroke="${st.stroke}" stroke-width="${st.width}" fill="${st.fill ?? 'none'}"` +
-    (st.dash ? ` stroke-dasharray="${st.dash.join(' ')}"` : '');
+    (st.dash ? ` stroke-dasharray="${st.dash.join(' ')}"` : '') +
+    (st.dashOffset ? ` stroke-dashoffset="${st.dashOffset}"` : '');
   let ticks = '';
   if (st.ticks) {
     const segs = ticksAlong(pts, closed, st.ticks.every, st.ticks.length);
     ticks = `<path d="${segs.map(([a, b]) => `M${xy(a)}L${xy(b)}`).join('')}" stroke="${st.stroke}" stroke-width="${st.width}" fill="none"/>`;
   }
   return (
-    `<g class="item line" data-id="${esc(line.id)}" data-type="${esc(line.type)}">` +
+    `<g class="item line${selected ? ' selected' : ''}" data-id="${esc(line.id)}" data-type="${esc(line.type)}">` +
+    `<path class="hit" d="${pathD(pts, closed)}"/>` +
     `<path d="${pathD(pts, closed)}" ${attrs}/>${ticks}</g>`
   );
 }

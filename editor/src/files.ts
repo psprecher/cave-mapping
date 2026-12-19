@@ -9,7 +9,13 @@ export interface Loaded {
   /** The scan, ready for an <image> element. Null when none was found. */
   image: { url: string; width: number; height: number; id: string } | null;
   warnings: string[];
+  /** Where Save writes. Null means Save asks (or downloads). */
+  target: SaveTarget | null;
 }
+
+export type SaveTarget =
+  | { kind: 'handle'; handle: FileSystemFileHandle }
+  | { kind: 'folder'; root: FileSystemDirectoryHandle; path: string };
 
 export const IMAGE_EXT = /\.(jpe?g|png)$/i;
 export const SCRAPS_EXT = /\.scraps\.json$/i;
@@ -70,6 +76,7 @@ export async function loadImageFile(file: File): Promise<Loaded> {
     name: `${pageId}.scraps.json`,
     image: { url: URL.createObjectURL(file), ...size, id: 'scan' },
     warnings: [],
+    target: null,
   };
 }
 
@@ -95,7 +102,7 @@ export async function loadScraps(
   }
   const local = doc.scraps.filter((s) => s.frame?.kind === 'local').length;
   if (local) warnings.push(`${local} scrap(s) have no scan behind them (local frame) and are not drawn yet.`);
-  return { doc, name, image, warnings };
+  return { doc, name, image, warnings, target: null };
 }
 
 /** Open a scraps file from a URL (used for ?file= and the built-in example). Image paths resolve against it. */
@@ -150,6 +157,74 @@ export async function fileInFolder(root: FileSystemDirectoryHandle, path: string
     for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p);
     const fh = await dir.getFileHandle(parts[parts.length - 1]);
     return await fh.getFile();
+  } catch {
+    return null;
+  }
+}
+
+/** Where a new scraps file goes when its scan came from a folder: next to the scan, with a free name. */
+export async function newFileInFolder(root: FileSystemDirectoryHandle, imagePath: string, pageId: string): Promise<string> {
+  const dir = imagePath.includes('/') ? imagePath.slice(0, imagePath.lastIndexOf('/') + 1) : '';
+  for (let n = 1; ; n++) {
+    const path = `${dir}${pageId}${n > 1 ? `-${n}` : ''}.scraps.json`;
+    if (!(await fileInFolder(root, path))) return path;
+  }
+}
+
+// ---- Saving ----
+
+async function writeHandle(handle: FileSystemFileHandle, text: string) {
+  const h = handle as any;
+  if (h.requestPermission && (await h.queryPermission({ mode: 'readwrite' })) !== 'granted') {
+    if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('No permission to write the file.');
+  }
+  const w = await handle.createWritable();
+  await w.write(text);
+  await w.close();
+}
+
+/**
+ * Write the file. Without a target, asks where to save (Chrome and Edge) or downloads it.
+ * Returns the target used, or null when the file was downloaded.
+ */
+export async function saveText(text: string, name: string, target: SaveTarget | null): Promise<SaveTarget | null> {
+  if (target?.kind === 'handle') {
+    await writeHandle(target.handle, text);
+    return target;
+  }
+  if (target?.kind === 'folder') {
+    const parts = target.path.split('/');
+    let dir = target.root;
+    for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p, { create: true });
+    await writeHandle(await dir.getFileHandle(parts[parts.length - 1], { create: true }), text);
+    return target;
+  }
+  if ('showSaveFilePicker' in window) {
+    const handle: FileSystemFileHandle = await (window as any).showSaveFilePicker({
+      id: 'cavemap',
+      suggestedName: name,
+      types: [{ description: 'Scraps file', accept: { 'application/json': ['.json'] } }],
+    });
+    await writeHandle(handle, text);
+    return { kind: 'handle', handle };
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  return null;
+}
+
+/** Pick a scraps file with a handle that Save can write back to (Chrome and Edge). */
+export async function pickScrapsFile(): Promise<FileSystemFileHandle | null> {
+  if (!('showOpenFilePicker' in window)) return null;
+  try {
+    const [handle] = await (window as any).showOpenFilePicker({
+      id: 'cavemap',
+      types: [{ description: 'Scraps file', accept: { 'application/json': ['.json'] } }],
+    });
+    return handle;
   } catch {
     return null;
   }

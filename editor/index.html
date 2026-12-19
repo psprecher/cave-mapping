@@ -14,6 +14,11 @@
         <button id="openFolder" title="Open a folder with scans and scraps files (Chrome and Edge)">Open folder</button>
         <button id="openExample" hidden title="Load the Book 37 excerpt from this repo">Example</button>
       </span>
+      <span class="group">
+        <button id="save" title="Save (Ctrl+S)" disabled>Save</button>
+        <button id="undo" title="Undo (Ctrl+Z)" disabled>Undo</button>
+        <button id="redo" title="Redo (Ctrl+Y or Ctrl+Shift+Z)" disabled>Redo</button>
+      </span>
       <span id="docName" class="doc-name"></span>
       <span class="spacer"></span>
       <span class="group">
@@ -31,17 +36,30 @@
     <div id="banner" class="banner" hidden></div>
 
     <main class="workspace">
+      <nav class="tools" id="tools">
+        <button data-tool="select" data-key="V" class="on" aria-label="Select" title="Select (V): pick a line to edit it. Drag a point to move it, Alt+click a line to add a point.">Select</button>
+        <button data-tool="wall" data-key="W" aria-label="Wall" title="Wall (W): click points, Enter or double-click to finish. Hold Shift to snap to a line end and join it, or to the first point to close it (a column).">Wall</button>
+        <button data-tool="presumed" data-key="P" aria-label="Presumed wall" title="Presumed wall (P): a dashed wall.">Presumed</button>
+        <button data-tool="ledge" data-key="L" aria-label="Ledge" title="Ledge (L): a floor step. Ticks are drawn on the left of the drawing direction, pointing down the step; R flips them. Close it for a pit, and the ticks turn inward.">Ledge</button>
+        <button data-tool="ceiling" data-key="C" aria-label="Ceiling step" title="Ceiling step (C): a dashed ticked line. Ticks are drawn on the left of the drawing direction; R flips them. Close it for a dome, and the ticks turn inward.">Ceiling</button>
+        <button data-tool="block" data-key="B" aria-label="Breakdown block" title="Breakdown block (B): a closed outline with floor inside.">Block</button>
+      </nav>
+
       <div id="stage" class="stage">
         <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
           <g id="view">
             <image id="scan" preserveAspectRatio="none" />
             <g id="overlay"></g>
+            <g id="handles"></g>
+            <g id="draft"></g>
+            <g id="snap"></g>
           </g>
         </svg>
         <div id="empty" class="empty">
           <p>Open a scanned sketch page to start a new scraps file, or open an existing <code>.scraps.json</code>.</p>
           <p>Drag to pan, scroll to zoom.</p>
         </div>
+        <div id="hint" class="hint-bar" hidden></div>
       </div>
 
       <aside class="panel">
@@ -52,11 +70,44 @@
         <section>
           <h2>Scraps</h2>
           <div class="row">
+            <button id="addPlan" class="small" title="Add a plan view scrap">+ Plan</button>
+            <button id="addSection" class="small" title="Add a cross-section scrap">+ Cross section</button>
             <button id="showAll" class="small">Show all</button>
-            <button id="activeNone" class="small" title="Draw every scrap at full strength">No focus</button>
           </div>
           <ul id="scrapList" class="list"></ul>
-          <p id="noScraps" class="hint">No scraps yet. Drawing tools come in the next step.</p>
+          <p id="noScraps" class="hint">No scraps yet. Add one, or pick a drawing tool to start one.</p>
+        </section>
+        <section id="scrapSection" hidden>
+          <h2>Active scrap</h2>
+          <div class="form">
+            <label>Id <input id="scrapId" /></label>
+            <label>Title <input id="scrapTitle" /></label>
+            <label>View
+              <select id="scrapProjection">
+                <option value="plan">plan</option>
+                <option value="cross-section">cross-section</option>
+                <option value="elevation">elevation</option>
+                <option value="extended">extended</option>
+              </select>
+            </label>
+            <div class="row"><button id="deleteScrap" class="small">Delete scrap</button></div>
+          </div>
+        </section>
+        <section id="lineSection" hidden>
+          <h2>Selected line</h2>
+          <div class="form">
+            <div id="lineId" class="mono"></div>
+            <label>Type <select id="lineKind"></select></label>
+            <label class="check"><input id="lineClosed" type="checkbox" /> Closed</label>
+            <div id="lineMeta" class="mono sub"></div>
+            <div class="row wrap">
+              <button id="reverseLine" class="small" title="Reverse the point order (R)">Reverse</button>
+              <button id="splitLine" class="small" title="Split the line at the selected point">Split here</button>
+              <button id="deletePoint" class="small" title="Delete the selected point">Delete point</button>
+              <button id="deleteLine" class="small" title="Delete the line (Delete)">Delete line</button>
+              <button id="confirmLine" class="small" title="Mark as checked by a person">Confirm</button>
+            </div>
+          </div>
         </section>
         <section>
           <h2>Item</h2>

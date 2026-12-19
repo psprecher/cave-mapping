@@ -1,6 +1,6 @@
 # Annotator web app: plan
 
-Status: plan agreed with Peter (2026-12-19). Build step 1, the viewer, is in [editor/](../editor/README.md).
+Status: plan agreed with Peter (2026-12-19). Build steps 1 (viewer) and 2 (walls and saving) are in [editor/](../editor/README.md).
 
 The annotator is the manual editor from stage 4.3 of the [architecture](ARCHITECTURE.md): a person opens a scanned sketch, traces it by hand over the scan, and saves the result as a [scraps file](DATA_FORMAT.md#scraps-file). Later the same app will review and correct what the automatic extraction tools find. This plan keeps the first version small. Everything not in the v1 list is marked TODO.
 
@@ -67,7 +67,7 @@ The earlier Wall tracer artifact (used for the Book 37 wall ground truth) proved
 - Create, rename (id and title), delete and switch scraps.
 - `projection`: `plan` or `cross-section`. (TODO: `elevation`, `extended`.)
 - `frame` is always the opened scan.
-- `bbox` is computed on save from the scrap's lines, points and stations, with a manual override.
+- `bbox` is updated on save for edited scraps, to cover their lines, stations and symbols (not labels or cuts). An existing box is only grown, never shrunk, because a fitted box can be tighter than the items. (TODO: draw or reset a box by hand.)
 
 ### Walls and feature lines
 
@@ -76,13 +76,15 @@ Lines are polylines, drawn by clicking points and finished with Enter or a doubl
 | Tool | Writes | Notes |
 |---|---|---|
 | Wall | `wall` | Subtype picker: none or `presumed` (dashed). |
-| Column | `wall`, `closed: true` | Empty closed outline. |
+| Column | `wall`, `closed: true` | Drawn with the Wall tool and closed (click the first point, or Shift+Enter). No separate tool (Peter, 2026-12-19). |
 | Breakdown block | `rock-border`, `closed: true` | Closed outline with a floor symbol inside. |
 | Ledge | `floor-step` | Ticks on the left of the drawing direction. |
 | Pit | `floor-step`, `closed: true` | A pit is a closed ledge loop with the ticks pointing in. On the page (y down) that means drawing it counter-clockwise. The app reverses the loop when needed so the ticks end up inside. |
 | Pencil | `cm:pencil` | General annotation line with no cave meaning, for notes, leaders or anything that doesn't fit another type. |
 
-Editing: drag a point, Alt-click a segment to insert a point, Delete to remove a point or line, split at a point, join two line ends, reverse direction, toggle closed, change type.
+Editing: drag a point, Alt-click a segment to insert a point, Delete to remove a point or line, split at a point, reverse direction, toggle closed, change type.
+
+Joining (Peter, 2026-12-19): hold Shift while drawing or while dragging a line end to snap to the nearest join point within 12 screen px. Join points are the ends of open lines in the scrap and, for closing, the line's own start (or other end). A ring marks the point and the line to be joined is highlighted; the join happens on the click or on release. Ends of a different type only snap, so the lines meet but stay separate.
 
 ### Floor and other point features
 
@@ -96,7 +98,7 @@ The Text tool places a `label` point with its `text`, edited in the side panel. 
 
 1. In a plan scrap, the Cut tool takes two clicks across the passage (`from`, then `to`) and a third click on the side the section looks towards, which sets `look` to `left` or `right`. The tick tip can optionally be placed too.
 2. The app then creates a new `cross-section` scrap and links it through `cut.section`, or lets the user pick an existing one.
-3. The user draws the section outline in that scrap with the Wall or Column tool.
+3. The user draws the section outline in that scrap with the Wall tool.
 
 Cuts are drawn as an arrowed line with the cross section's number, and clicking one jumps to its scrap.
 
@@ -128,6 +130,7 @@ Points, lines and areas of types the app doesn't support, `x-` keys, `survey`, `
 | `wall` closed (column) | Red `#d7261e` | Solid loop with a faint red fill |
 | `rock-border` (breakdown block) | Orange `#e67e00` | Closed outline of straight segments |
 | `floor-step` (ledge, pit) | Violet `#8e3fbf` | Line with a tick every 15 px on the left, 8 px long (as TopoDroid) |
+| `ceiling-step` (ceiling ledge, dome) | Violet `#8e3fbf` | Dashed with the same ticks: one 11 px dash per tick, with the 4 px gaps halfway between ticks, as ceiling ledges are drawn on the sketches |
 | `cm:pencil` | Blue `#1f6fd1`, width 1 | Thin solid line |
 | Cut (`cuts[]`) | Teal `#00897b` | Dashed, 5 on, 10 off (as TopoDroid), arrow on the `look` side and the cross section's id |
 | `mud` | Brown `#8d5a2b` | Three short dashes, as on our sketches |
@@ -160,7 +163,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 ## TODO (after v1)
 
 - Areas (`water`, `sump`, `sand`, `clay`, `blocks`) and their `border` lines.
-- More line types: `ceiling-step`, `slope`, `water-flow`, `survey`, underlying and overlying walls.
+- More line types: `slope`, `water-flow`, `survey`, underlying and overlying walls.
 - More point types (formations, `air-draught`, `height`, `water-flow` with direction, `remark`), with `orientation_deg` and `size`.
 - Scale bar and north arrow tool, filling `page.calibration`.
 - Page metadata form (title, cave, date, team).
@@ -178,7 +181,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 ## Build order
 
 1. **Viewer** (done, 2026-12-19): open an image or a scraps file, pan and zoom, draw every item in the file by type, toggle scraps. Check: the Book 37 excerpt shows up over the scan.
-2. **Walls and saving**: wall, column and breakdown block tools, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
+2. **Walls and saving** (done, 2026-12-19): wall (closed for a column), breakdown block ledge (closed for a pit) and ceiling step (closed for a dome) tools, closed ones with ticks turned inward, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
 3. **Features and text**: ledge, pit, pencil, point features, labels, side panel, provenance rules.
 4. **Cross sections**: cut tool, linked cross-section scraps, jumping between them.
 5. **Stations**.
