@@ -104,7 +104,7 @@ All coordinates are `[x, y]` pairs in the scrap's frame.
 { "id": "st-127", "name": "CI127", "at": [2950, 760], "label_at": [2975, 730], "label_text": "127" }
 ```
 
-Where a survey station sits on the drawing. These anchors are what fit the scrap to the survey later. `at` is the station mark itself, which is not always next to its number. `label_text` is the label as written, because the letters of a station name are often left out on the page. `name` is the full name, and can be qualified Therion-style (`CI127@north.crystal`) when it belongs to a survey other than `survey_ref`.
+Where a survey station sits on the drawing. These anchors are what fit the scrap to the survey later. `at` is the station mark itself, which is not always next to its number. `label_at` is the middle of the written label. `label_text` is the label as written, because the letters of a station name are often left out on the page. `name` is the full name, and can be qualified Therion-style (`CI127@north.crystal`) when it belongs to a survey other than `survey_ref`.
 
 ### Lines
 

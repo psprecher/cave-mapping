@@ -1,4 +1,4 @@
-// Browser smoke test: open the Book 37 scraps file, draw walls and a cross-section cut, edit, undo, save.
+// Browser smoke test: open the Book 37 scraps file, draw walls, a cross-section cut and stations, edit, undo, save.
 // Run with `npm run e2e`. Set PW_CHROMIUM to a Chromium binary if Playwright's own isn't installed.
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -187,6 +187,36 @@ try {
   await page.mouse.click(mx2, my2);
   check((await page.locator('#scrapList li.active').textContent()).includes('xs-9'), 'double-clicking a selected cut goes to its section');
 
+  // Stations: click the mark, then the number, then type the label.
+  await page.keyboard.press('Escape');
+  await page.locator('#scrapList li', { hasText: 'plan-2' }).click();
+  await page.waitForTimeout(400);
+  await page.keyboard.press('s');
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx - 300, cy + 100);
+  await page.mouse.click(cx - 280, cy + 80);
+  check(await page.locator('#stationInput').isVisible(), 'the station label box opens at the number');
+  await page.keyboard.type('CI131');
+  await page.keyboard.press('Enter');
+  check((await page.locator('#overlay .station').count()) === 1, 'adds a station');
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx - 200, cy + 100);
+  await page.keyboard.press('Enter'); // no written number
+  check((await page.locator('#stationInput').inputValue()) === 'CI132', 'suggests the next station');
+  await page.keyboard.type('132');
+  await page.keyboard.press('Enter');
+  check((await page.locator('#overlay .station').count()) === 2, 'adds a station without a label position');
+  await page.keyboard.press('v');
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx - 200, cy + 100);
+  check((await page.locator('#stationName').inputValue()) === 'CI132', 'a bare number takes the letters of the last station');
+  const mark = await page.locator('#handles circle').first().boundingBox();
+  await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(mark.x + mark.width / 2 + 20, mark.y + mark.height / 2, { steps: 4 });
+  await page.mouse.up();
+  check(Math.abs((await page.locator('#handles circle').first().boundingBox()).x - mark.x - 20) < 3, 'drags a station mark');
+
   // Save.
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => window.__saved);
@@ -197,6 +227,8 @@ try {
   const cut9 = plan2.cuts?.find((c) => c.id === 'cut-9');
   const xs9 = saved.scraps.find((s) => s.id === 'xs-9');
   check(cut9?.section === 'xs-9' && cut9.look === 'right' && xs9?.projection === 'cross-section' && xs9.lines?.[0]?.closed, 'saved file has the cut and its linked section with the outline');
+  const sts = plan2.stations ?? [];
+  check(sts.length === 2 && sts[0].name === 'CI131' && sts[0].label_at && sts[1].name === 'CI132' && sts[1].label_text === '132' && !sts[1].label_at, 'saved file has both stations');
   check(/Saved/.test(await page.locator('#warnings').textContent()), 'reports the save');
   check(!errors.length, `no page errors ${errors.join(' ')}`);
   if (out) writeFileSync(out, await page.evaluate(() => window.__saved));

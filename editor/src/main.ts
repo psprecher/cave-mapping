@@ -17,9 +17,14 @@ import {
 } from './files';
 import { formatJson } from './format';
 import { pathD, round, scalePts } from './geometry';
-import type { Cut, Line, PageImage, Pt, Scrap } from './model';
-import { drawableScraps, esc, renderCut, renderDoc, scrapBox } from './render';
+import type { Cut, Line, PageImage, Pt, Scrap, Station } from './model';
+import { drawableScraps, esc, renderCut, renderDoc, renderStation, scrapBox } from './render';
 import {
+  addStation,
+  namePrefix,
+  nextLabel,
+  station as findStation,
+  stationName,
   addCut,
   addLine,
   addScrap,
@@ -64,7 +69,7 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut';
+type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station';
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 
@@ -75,7 +80,7 @@ interface State {
   active: string | undefined;
   showBoxes: boolean;
   tool: Tool;
-  /** Selected line or cut ids. The first one shows its points as handles. */
+  /** Selected line, cut or station ids. The first one shows its points as handles. */
   selected: string[];
   vertex: number | null;
   draft: Pt[];
@@ -177,12 +182,26 @@ function primaryCut(): { scrap: Scrap; cut: Cut } | null {
   return id && state.store ? findCut(state.store, id) : null;
 }
 
-function drawHandles() {
+function primaryStation(): { scrap: Scrap; station: Station } | null {
+  const id = state.selected[0];
+  return id && state.store ? findStation(state.store, id) : null;
+}
+
+/** The points of the selected item that can be dragged. */
+function handlePoints(): Pt[] | null {
   const sel = primaryLine();
-  const c = sel ? null : primaryCut();
-  if ((!sel && !c) || state.tool !== 'select') { handlesG.innerHTML = ''; return; }
+  if (sel) return sel.line.points;
+  const c = primaryCut();
+  if (c) return [c.cut.from, c.cut.to];
+  const st = primaryStation();
+  if (st) return st.station.label_at ? [st.station.at, st.station.label_at] : [st.station.at];
+  return null;
+}
+
+function drawHandles() {
+  const pts = handlePoints();
+  if (!pts || state.tool !== 'select') { handlesG.innerHTML = ''; return; }
   const s = viewport.scale;
-  const pts = sel ? sel.line.points : [c!.cut.from, c!.cut.to];
   handlesG.innerHTML = pts
     .map(([x, y], i) => {
       const cls = [i === state.vertex ? 'on' : '', i === 0 ? 'first' : ''].filter(Boolean).join(' ');
@@ -194,6 +213,7 @@ function drawHandles() {
 function drawDraft() {
   if (state.tool === 'select' || state.draft.length === 0) { draftG.innerHTML = ''; return; }
   if (state.tool === 'cut') return drawCutDraft();
+  if (state.tool === 'station') return drawStationDraft();
   const kind = LINE_KINDS[state.tool];
   const st = lineStyle(kind.type, kind.subtype, kind.closed);
   const s = viewport.scale;
@@ -222,6 +242,15 @@ function drawCutDraft() {
   draftG.innerHTML = preview + dot;
 }
 
+/** The station being placed: its mark, and a leader to the pointer for the label. */
+function drawStationDraft() {
+  const s = viewport.scale;
+  const at = state.draft[0];
+  const label = state.draft[1] ?? (stationPending ? null : state.cursor);
+  const preview: Station = { id: '', name: '', at, ...(label ? { label_at: label } : {}), label_text: '' };
+  draftG.innerHTML = renderStation(preview, s).replace(/<circle class="hit"[^>]*\/>/, '');
+}
+
 // ---- Panels ----
 
 function refreshUi() {
@@ -231,7 +260,7 @@ function refreshUi() {
   $<HTMLButtonElement>('redo').disabled = !store?.canRedo;
   $('docName').classList.toggle('dirty', !!store?.dirty);
   // Drop selections that no longer exist (after undo, delete, rename).
-  state.selected = state.selected.filter((id) => store?.line(id) || (store && findCut(store, id)));
+  state.selected = state.selected.filter((id) => store?.line(id) || (store && (findCut(store, id) || findStation(store, id))));
   if (!state.selected.length) state.vertex = null;
   const pl = primaryLine();
   if (pl && state.vertex !== null && state.vertex >= pl.line.points.length) state.vertex = null;
@@ -240,6 +269,7 @@ function refreshUi() {
   renderScrapPanel();
   renderLinePanel();
   renderCutPanel();
+  renderStationPanel();
   redraw();
 }
 
@@ -474,6 +504,51 @@ $('showSection').onclick = () => jumpToSection(primaryCut()?.cut.section);
 $('deleteCut').onclick = () => deleteSelection();
 $('confirmCut').onclick = () => editCut((_, cut) => confirmItem(cut));
 
+function renderStationPanel() {
+  const sel = primaryStation();
+  $('stationSection').hidden = !sel;
+  if (!sel) return;
+  const st = sel.station;
+  $('stationId').textContent = st.id;
+  const nameInput = $<HTMLInputElement>('stationName');
+  const labelInput = $<HTMLInputElement>('stationLabel');
+  if (document.activeElement !== nameInput) nameInput.value = st.name ?? '';
+  if (document.activeElement !== labelInput) labelInput.value = st.label_text ?? '';
+  $<HTMLButtonElement>('stationNoLabel').disabled = !st.label_at;
+  const m = st.meta ?? {};
+  $('stationMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
+  $<HTMLButtonElement>('confirmStation').disabled = m.review === 'confirmed';
+}
+
+function editStation(fn: (st: Station) => void) {
+  const sel = primaryStation();
+  if (!sel || !state.store) return;
+  state.store.touched.add(sel.scrap.id);
+  state.store.change(() => {
+    fn(sel.station);
+    touchItem(sel.station);
+  });
+}
+
+$<HTMLInputElement>('stationName').onchange = (e) => {
+  const value = (e.target as HTMLInputElement).value.trim();
+  if (!value) {
+    warn('A station needs a name.');
+    return renderStationPanel();
+  }
+  editStation((st) => (st.name = value));
+};
+$<HTMLInputElement>('stationLabel').onchange = (e) => {
+  const value = (e.target as HTMLInputElement).value.trim();
+  editStation((st) => {
+    if (value) st.label_text = value;
+    else delete st.label_text;
+  });
+};
+$('stationNoLabel').onclick = () => editStation((st) => delete st.label_at);
+$('deleteStation').onclick = () => deleteSelection();
+$('confirmStation').onclick = () => editStation((st) => confirmItem(st));
+
 /** A cross-section scrap that is empty and that no other cut points at goes with its cut. */
 function orphanedSection(cutId: string, section: string | undefined): Scrap | null {
   const store = state.store;
@@ -490,7 +565,7 @@ function deleteSelection() {
   store.change(() => {
     for (const id of state.selected) {
       const f = store.find(id);
-      if (!f || (f.kind !== 'lines' && f.kind !== 'cuts')) continue;
+      if (!f || (f.kind !== 'lines' && f.kind !== 'cuts' && f.kind !== 'stations')) continue;
       if (f.kind === 'cuts') {
         const orphan = orphanedSection(id, (f.item as Cut).section);
         if (orphan) store.doc.scraps.splice(store.doc.scraps.indexOf(orphan), 1);
@@ -516,7 +591,8 @@ function deleteVertex() {
 // ---- Tools and mouse ----
 
 function setTool(tool: Tool) {
-  if (state.draft.length && state.tool !== 'cut') finishDraft(false);
+  closeStationInput();
+  if (state.draft.length && state.tool !== 'cut' && state.tool !== 'station') finishDraft(false);
   state.tool = tool;
   state.draft = [];
   for (const b of document.querySelectorAll<HTMLButtonElement>('#tools button')) b.classList.toggle('on', b.dataset.tool === tool);
@@ -535,6 +611,10 @@ function showHint() {
   const hint = $('hint');
   if (state.tool === 'select') {
     hint.hidden = !state.selected.length;
+    if (primaryStation()) {
+      hint.textContent = 'Drag the mark or the label to move it. Edit the name in the panel.';
+      return;
+    }
     if (primaryCut()) {
       hint.textContent = 'Drag an end to move the cut. R flips the side it looks towards. Double-click the cut to go to its section.';
       return;
@@ -543,6 +623,14 @@ function showHint() {
     return;
   }
   hint.hidden = false;
+  if (state.tool === 'station') {
+    hint.textContent = stationPending
+      ? 'Type the label as written (a bare number takes the letters of the last station) and press Enter. Esc cancels.'
+      : state.draft.length
+        ? 'Now click the written number, or press Enter if it has none. Esc cancels.'
+        : 'Click the station mark (it is not always next to its number).';
+    return;
+  }
   if (state.tool === 'cut') {
     hint.textContent = [
       'Click one side of the passage where the section is cut, then the other side.',
@@ -620,6 +708,7 @@ function onCanvasClick(e: PointerEvent) {
   if (!store) return;
   const p = viewport.toImage(e.clientX, e.clientY);
   if (state.tool === 'cut') return cutClick(p);
+  if (state.tool === 'station') return stationClick(p);
   if (state.tool !== 'select') {
     if (state.draft.length === 0 && !drawingScrap(p)) return;
     const snap = e.shiftKey ? drawSnapTarget(p) : null;
@@ -640,6 +729,14 @@ function onCanvasClick(e: PointerEvent) {
   const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('#overlay .item') as SVGElement | null;
   const id = hit?.dataset.id;
   const double = isDoubleClick(e);
+  const stHit = id ? findStation(store, id) : null;
+  if (stHit) {
+    state.selected = [id!];
+    state.vertex = null;
+    if (stHit.scrap.id !== state.active) state.active = stHit.scrap.id;
+    showHint();
+    return refreshUi();
+  }
   const cutHit = id ? findCut(store, id) : null;
   if (cutHit) {
     // A click selects the cut; a second click on it goes to its section.
@@ -667,6 +764,85 @@ function onCanvasClick(e: PointerEvent) {
   }
   showHint();
   refreshUi();
+}
+
+// ---- Station tool: click the mark, then the number, then type the label ----
+
+/** Set while the label input is open for a placed mark. */
+let stationPending = false;
+const stationInput = $<HTMLInputElement>('stationInput');
+
+function stationClick(p: Pt) {
+  if (stationPending) return; // the label input is open
+  if (state.draft.length === 0) {
+    if (!drawingScrap(p)) return;
+    state.draft = [p];
+    showHint();
+    return drawDraft();
+  }
+  state.draft.push(p);
+  openStationInput();
+}
+
+/** The label to suggest: one up from the last station placed, or the last in the file. */
+let lastStation: { label: string; prefix: string } | null = null;
+function suggestion(): { label: string; prefix: string } {
+  if (lastStation) return { label: nextLabel(lastStation.label), prefix: lastStation.prefix };
+  const all = state.store?.doc.scraps.flatMap((s) => s.stations ?? []) ?? [];
+  const last = all[all.length - 1];
+  if (!last) return { label: '', prefix: '' };
+  const prefix = namePrefix(last.name);
+  return { label: nextLabel(last.label_text ?? last.name?.slice(prefix.length)), prefix };
+}
+
+function openStationInput() {
+  stationPending = true;
+  const s = viewport.scale;
+  const [x, y] = state.draft[1] ?? state.draft[0];
+  stationInput.style.left = `${Math.round(viewport.tx + x * s + 10)}px`;
+  stationInput.style.top = `${Math.round(viewport.ty + y * s - 12)}px`;
+  stationInput.value = suggestion().label;
+  stationInput.hidden = false;
+  stationInput.focus();
+  stationInput.select();
+  state.cursor = null;
+  showHint();
+  drawDraft();
+}
+
+function closeStationInput() {
+  if (!stationPending) return;
+  stationPending = false;
+  stationInput.hidden = true;
+  state.draft = [];
+  drawDraft();
+}
+
+stationInput.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Escape') {
+    closeStationInput();
+    showHint();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    finishStation();
+  }
+});
+stationInput.addEventListener('blur', () => setTimeout(() => { if (stationPending && document.activeElement !== stationInput) closeStationInput(); }, 0));
+
+function finishStation() {
+  const store = state.store;
+  const label = stationInput.value.trim();
+  const [at, labelAt] = state.draft;
+  const scrap = state.active ? store?.scrap(state.active) : undefined;
+  if (!label) return flashHint('Type the station label, or press Esc to cancel.');
+  if (!store || !scrap || !at) return closeStationInput();
+  const prefix = /^\d+[A-Za-z]?$/.test(label) ? suggestion().prefix : namePrefix(label);
+  const name = stationName(label, prefix);
+  store.change(() => addStation(store, scrap, at, labelAt ?? null, label, name));
+  lastStation = { label, prefix };
+  closeStationInput();
+  flashHint(`Added station ${name}. Click the next station mark.`);
 }
 
 /** The plan scrap a new cut goes into: the active one, else the one under the first click. */
@@ -747,6 +923,7 @@ function drawSnapTarget(p: Pt): SnapTarget | null {
 
 function finishDraft(closedByClick: boolean, endOn: SnapTarget | null = null) {
   if (state.tool === 'cut') return;
+  if (state.tool === 'station') return state.draft.length === 1 ? openStationInput() : undefined;
   const store = state.store;
   const startOn = state.draftStart;
   state.draftStart = null;
@@ -791,6 +968,15 @@ handlesG.addEventListener('pointerdown', (e) => {
 });
 handlesG.addEventListener('pointermove', (e) => {
   if (!pointDrag || e.pointerId !== pointDrag.id) return;
+  const stSel = primaryStation();
+  if (stSel && state.store) {
+    if (!pointDrag.moved) state.store.touched.add(stSel.scrap.id);
+    pointDrag.moved = true;
+    const [x, y] = viewport.toImage(e.clientX, e.clientY);
+    stSel.station[pointDrag.index === 0 ? 'at' : 'label_at'] = [Math.round(x), Math.round(y)];
+    touchItem(stSel.station);
+    return scheduleRedraw();
+  }
   const c = primaryCut();
   if (c && state.store) {
     if (!pointDrag.moved) state.store.touched.add(c.scrap.id);
@@ -1119,7 +1305,7 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
   redraw();
 };
 
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling', x: 'cut' };
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling', x: 'cut', s: 'station' };
 
 window.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement).tagName;
@@ -1133,6 +1319,7 @@ window.addEventListener('keydown', (e) => {
   if (state.tool !== 'select' && state.draft.length) {
     if (e.key === 'Enter') return finishDraft(e.shiftKey);
     if (e.key === 'Escape') { state.draft = []; showHint(); return drawDraft(); }
+    if (state.tool === 'station') return;
     if (e.key === 'Backspace') { e.preventDefault(); state.draft.pop(); showHint(); return drawDraft(); }
   }
   if (e.key === 'Escape') {

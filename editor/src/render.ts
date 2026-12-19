@@ -58,7 +58,7 @@ export function renderScrap(scrap: Scrap, opts: RenderOptions, faded = false): s
   for (const l of lines) out.push(renderLine(l, s, opts.selected?.has(l.id)));
   for (const c of scrap.cuts ?? []) if (!isRejected(c) && !(faded && c.section === opts.active)) out.push(renderCut(c, s, opts.selected?.has(c.id)));
   for (const p of scrap.points ?? []) if (!isRejected(p)) out.push(renderPoint(p, s));
-  for (const st of scrap.stations ?? []) if (!isRejected(st)) out.push(renderStation(st, s));
+  for (const st of scrap.stations ?? []) if (!isRejected(st)) out.push(renderStation(st, s, opts.selected?.has(st.id)));
   out.push('</g>');
   return out.join('');
 }
@@ -175,16 +175,17 @@ export function renderPoint(p: Point, s: number): string {
   return `<g class="item point" data-id="${esc(p.id)}" data-type="${esc(p.type)}" transform="translate(${round(x)} ${round(y)})${rot}">${title}${pointGlyph(p)}</g>`;
 }
 
-export function renderStation(st: Station, s: number): string {
+export function renderStation(st: Station, s: number, selected = false): string {
   const [x, y] = pt(st.at, s);
   const text = st.label_text ?? st.name ?? '';
   const [lx, ly] = st.label_at ? pt(st.label_at, s) : [x + 8, y - 8];
   const leader = st.label_at ? `<path d="M${xy([x, y])}L${xy([lx, ly])}" stroke="${COLORS.stationName}" stroke-width="0.5" stroke-dasharray="2 2" fill="none"/>` : '';
   return (
-    `<g class="item station" data-id="${esc(st.id)}">` +
+    `<g class="item station${selected ? ' selected' : ''}" data-id="${esc(st.id)}">` +
     `<title>${esc(st.name ?? text)}</title>${leader}` +
+    `<circle class="hit" cx="${round(x)}" cy="${round(y)}" r="7"/>` +
     `<path d="M${round(x)} ${round(y - 5)}l4.5 8h-9z" stroke="${COLORS.station}" stroke-width="1.5" fill="#fff"/>` +
-    `<text class="halo" x="${round(lx)}" y="${round(ly)}" fill="${COLORS.stationName}" dominant-baseline="central">${esc(text)}</text>` +
+    `<text class="halo" x="${round(lx)}" y="${round(ly)}" fill="${COLORS.stationName}" dominant-baseline="central"${st.label_at ? ' text-anchor="middle"' : ''}>${esc(text)}</text>` +
     `</g>`
   );
 }

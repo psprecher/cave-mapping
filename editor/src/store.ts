@@ -1,7 +1,7 @@
 // The open document: edits, undo and redo, ids and provenance (docs/ANNOTATOR.md, "Provenance").
 
 import { bboxOf, lookDirection } from './geometry';
-import type { Cut, Line, Meta, Pt, Scrap, ScrapsDoc } from './model';
+import type { Cut, Line, Meta, Pt, Scrap, ScrapsDoc, Station } from './model';
 
 export const EDITOR_TOOL = 'editor/0.1';
 const HISTORY_LIMIT = 200;
@@ -519,4 +519,44 @@ export function moveCutEnd(c: Cut, end: 'from' | 'to', p: Pt) {
 /** The cross-section scraps a cut can point at. */
 export function sectionScraps(doc: ScrapsDoc): Scrap[] {
   return doc.scraps.filter((s) => s.projection === 'cross-section');
+}
+
+// ---- Stations ----
+
+export function station(store: Store, id: string): { scrap: Scrap; station: Station } | null {
+  const f = store.find(id);
+  return f && f.kind === 'stations' ? { scrap: f.scrap, station: f.item as Station } : null;
+}
+
+/** The letters in front of a station number ('CI' in 'CI127'), or '' if there are none. */
+export function namePrefix(name: string | undefined): string {
+  return /^(.*?[^\d])?\d+[A-Za-z]?$/.exec(name ?? '')?.[1] ?? '';
+}
+
+/**
+ * The full name for a label as written. The letters of a station name are often left out on
+ * the page, so a bare number takes the prefix of the last station placed ('127' -> 'CI127').
+ */
+export function stationName(labelText: string, prefix: string): string {
+  return /^\d+[A-Za-z]?$/.test(labelText) ? prefix + labelText : labelText;
+}
+
+/** The next label to suggest after a station: one up when it ends in a number ('127' -> '128'). */
+export function nextLabel(labelText: string | undefined): string {
+  const m = /^(.*?)(\d+)$/.exec(labelText ?? '');
+  return m ? m[1] + String(Number(m[2]) + 1) : '';
+}
+
+export function addStation(store: Store, scrap: Scrap, at: Pt, labelAt: Pt | null, labelText: string, name: string): Station {
+  const st = { id: store.newId(`${scrap.id}-st`), name, at: roundPt(at) } as Station;
+  if (labelAt) st.label_at = roundPt(labelAt);
+  if (labelText) st.label_text = labelText;
+  st.meta = newMeta();
+  (scrap.stations ??= []).push(st);
+  store.touched.add(scrap.id);
+  return st;
+}
+
+function roundPt(p: Pt): Pt {
+  return [Math.round(p[0]), Math.round(p[1])];
 }

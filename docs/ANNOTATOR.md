@@ -1,6 +1,6 @@
 # Annotator web app: plan
 
-Status: plan agreed with Peter (2026-12-19). Build steps 1 (viewer), 2 (walls and saving) and 4 (cross sections) are in [editor/](../editor/README.md).
+Status: plan agreed with Peter (2026-12-19). Build steps 1 (viewer), 2 (walls and saving), 4 (cross sections) and 5 (stations) are in [editor/](../editor/README.md).
 
 The annotator is the manual editor from stage 4.3 of the [architecture](ARCHITECTURE.md): a person opens a scanned sketch, traces it by hand over the scan, and saves the result as a [scraps file](DATA_FORMAT.md#scraps-file). Later the same app will review and correct what the automatic extraction tools find. This plan keeps the first version small. Everything not in the v1 list is marked TODO.
 
@@ -184,7 +184,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 2. **Walls and saving** (done, 2026-12-19): wall (closed for a column), breakdown block ledge (closed for a pit) and ceiling step (closed for a dome) tools, closed ones with ticks turned inward, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
 3. **Features and text**: ledge, pit, pencil, point features, labels, side panel, provenance rules.
 4. **Cross sections** (done, 2026-12-19): cut tool, linked cross-section scraps, jumping between them. A new cut and its section share a number (`cut-9`, `xs-9`), and the app goes straight on to the outline with the Wall tool. Clicking a cut selects it (ends, look, linked section); a double-click jumps to the section.
-5. **Stations**.
+5. **Stations** (done, 2026-12-19): click the mark, then the middle of the written number (Enter if none), then type the label. The next number is suggested, and a bare number takes the letters of the last station (`132` after `CI131` is `CI132`). `label_at` is the middle of the label.
 
 Tests: Vitest for the document model (id allocation, provenance rules, round trip) and a Playwright smoke test that draws a wall and saves.
 
