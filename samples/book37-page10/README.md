@@ -8,15 +8,14 @@ All 8 cross sections, with their cut lines, viewing directions and open-passage 
 
 The 3 plan view passage sections are boxed and their open passage is filled in [book37-page10-plan-sections.jpg](book37-page10-plan-sections.jpg). Each box fits the drawn passage only (walls and interior features), without cross sections, labels or leaders. Columns are left unshaded, the red lines are the wall lines found (centre of each pencil wall and column outline, also stored as `walls` polylines in the JSON), the orange lines are hand-placed closures across open passage ends, and the blue lines are dashed walls traced by hand. The data is in [plan-sections.json](plan-sections.json), made from [plan-sections.spec.json](plan-sections.spec.json) by [tools/plan_sections](../../tools/plan_sections/).
 
-The whole page as one [scraps file](../../docs/DATA_FORMAT.md) is [book37-page10.scraps.json](book37-page10.scraps.json). It is built by [tools/cavemap/build_scraps.py](../../tools/cavemap/build_scraps.py) from the files above, the ledges in [ledges.json](ledges.json) and the hand-read extras in [scraps.spec.json](scraps.spec.json):
+The plan sections and cross sections together as one [scraps file](../../docs/DATA_FORMAT.md) are in [book37-page10.scraps.json](book37-page10.scraps.json), built by [tools/cavemap/build_scraps.py](../../tools/cavemap/build_scraps.py) from `plan-sections.json` and `cross-sections.json`:
 
-- 3 plan scraps with their wall lines from `plan-sections.json` (dashed walls as `wall` subtype `presumed`; the closures used only for the fill are left out).
+- 3 plan scraps with their wall lines (dashed walls as `wall` subtype `presumed`; the closures used only for the fill are left out).
 - 8 cross-section scraps, each outline region as a closed wall, linked to its cut in the plan scrap.
-- 15 ledges as `floor-step` lines, found by the prototype [tools/ledges](../../tools/ledges/) (overlay: [book37-page10-ledges.jpg](book37-page10-ledges.jpg), arrows point to the tick side). It misses several ledges (the oval by 125, the 131 ledge, "Too Low") and some lines are walls or hatching, so they are all `unreviewed`.
-- Stations, floor symbols, notes, leads and the sump, read by eye from the annotated image and the scan. Positions are rough and `unreviewed`. Station 123 and 124 share one dot (vertical shot). Dots for 129, 138 and 143 were not found, so those sit on their labels.
+
+Stations, ledges, floor symbols, notes and the scale are not in it yet.
 
 ```
-python tools/ledges/extract_ledges.py samples/book37-page10/book37-page10.jpg 1540 200 2800 2050 samples/book37-page10/ledges.json samples/book37-page10/book37-page10-ledges.jpg
 python tools/cavemap/build_scraps.py samples/book37-page10
 python tools/cavemap/validate.py samples/book37-page10/book37-page10.scraps.json
 ```

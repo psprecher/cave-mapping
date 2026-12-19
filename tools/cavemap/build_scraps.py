@@ -1,16 +1,15 @@
-"""Build a scraps file from the annotation files of one sample page.
+"""Build a scraps file from the plan-section and cross-section JSON of one sample page.
 
 Usage: python tools/cavemap/build_scraps.py <sample dir> [out.scraps.json]
 
-Reads <sample dir>/scraps.spec.json, which names the inputs and holds the hand-read extras:
-- plan sections (tools/plan_sections output): one plan scrap per section, with its wall lines;
-- cross sections (tools/cross_sections output): one cross-section scrap per section, its outline(s) as closed
-  walls, and its cut, placed in the plan scrap that contains it;
-- ledges (tools/ledges output): floor-step lines, placed in the plan scrap they fall in;
-- stations, points and areas from the spec, placed in the scrap the spec names.
+Reads <sample dir>/plan-sections.json (tools/plan_sections) and <sample dir>/cross-sections.json
+(tools/cross_sections), which must both name the same scan:
+- one plan scrap per plan section, with its wall lines;
+- one cross-section scrap per cross section, its outline(s) as closed walls, and its cut, placed in the
+  plan scrap nearest to it.
 
-The default output is <sample dir>/<page id>.scraps.json. Run tools/cavemap/validate.py on it afterwards.
-Re-running replaces the whole file, so make hand edits in the editor on a copy, or in the inputs.
+The default output is <sample dir>/<page id>.scraps.json, where the page id is the scan's file name without
+its extension. Run tools/cavemap/validate.py on it afterwards. Re-running replaces the whole file.
 """
 import hashlib, json, os, sys
 
@@ -57,18 +56,17 @@ def meta(origin, tool=None, review=None, note=None, confidence=None):
 
 
 def build(sample_dir):
-    spec = json.load(open(os.path.join(sample_dir, "scraps.spec.json")))
-    inp = {k: json.load(open(os.path.join(sample_dir, v))) for k, v in spec["inputs"].items()}
-    img_path = os.path.join(sample_dir, spec["image"])
+    inp = {k: json.load(open(os.path.join(sample_dir, f))) for k, f in
+           (("plan_sections", "plan-sections.json"), ("cross_sections", "cross-sections.json"))}
+    image = inp["plan_sections"]["image"]
+    if inp["cross_sections"]["image"] != image:
+        sys.exit("plan-sections.json and cross-sections.json are for different scans")
+    img_path = os.path.join(sample_dir, image)
     data = open(img_path, "rb").read()
     h, w = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE).shape
     frame = {"kind": "image", "image": "scan"}
-    page = dict(spec["page"])
-    page["images"] = [{"id": "scan", "path": spec["image"], "sha256": hashlib.sha256(data).hexdigest(),
-                       "width": w, "height": h}]
-    cal = dict(spec["calibration"])
-    cal_note = cal.pop("note", None)
-    page["calibration"] = [{"image": "scan", **cal, "meta": meta("manual", review="unreviewed", note=cal_note)}]
+    page = {"id": os.path.splitext(image)[0],
+            "images": [{"id": "scan", "path": image, "sha256": hashlib.sha256(data).hexdigest(), "width": w, "height": h}]}
 
     # plan scraps
     plans = []
@@ -87,8 +85,7 @@ def build(sample_dir):
             line["meta"] = meta(origin, "tools/plan_sections", "confirmed" if origin == "auto" else None, note)
             lines.append(line)
         plans.append({"id": sid, "title": s["name"], "projection": "plan", "frame": frame, "bbox": s["box"],
-                      "stations": [], "lines": lines, "areas": [], "points": [], "cuts": []})
-    by_id = {p["id"]: p for p in plans}
+                      "lines": lines, "cuts": []})
 
     # cross sections, and their cuts in the plan scraps
     sections = []
@@ -105,50 +102,11 @@ def build(sample_dir):
             "id": f"cut-{s['id']}", "from": c["from"], "to": c["to"], "look": c["tick_side"], "section": sid,
             "tick": c["tick"], "meta": meta("manual", "tools/cross_sections", "confirmed")})
 
-    # ledges (prototype extraction: unreviewed)
-    for l in inp["ledges"]["ledges"]:
-        pts = l["points"]
-        mid = pts[len(pts) // 2]
-        nearest_scrap(plans, mid)["lines"].append({
-            "id": l["id"], "type": "floor-step", "closed": False, "points": pts,
-            "meta": meta("auto", "tools/ledges", "unreviewed", f"{l['ticks']} ticks found. Prototype: check the line and tick side.", 0.5)})
-
-    # hand-read stations, points and areas
-    def hand_meta(item):
-        if item.get("annotated"):
-            return meta("manual", "samples annotation", "unreviewed",
-                        "From the boxes on book37-page10-annotated.jpg; position rough. " + item.get("note", ""))
-        return meta("manual", "read by eye", "unreviewed", "Not in the annotated image; position rough. " + item.get("note", ""))
-
-    counts = {}
-    def next_id(scrap, kind):
-        counts[(scrap, kind)] = counts.get((scrap, kind), 0) + 1
-        return f"{scrap}-{kind}{counts[(scrap, kind)]}"
-
-    for st in spec["stations"]:
-        sc = by_id[st["scrap"]]
-        sc["stations"].append({"id": f"{st['scrap']}-st-{st['name']}", "name": st["name"], "at": st["at"],
-                               "label_at": st["label_at"], "label_text": st["label_text"],
-                               "meta": {k: v.strip() if isinstance(v, str) else v for k, v in hand_meta(st).items()}})
-    for p in spec["points"]:
-        item = {"id": next_id(p["scrap"], "p"), "type": p["type"], "at": p["at"]}
-        if "text" in p: item["text"] = p["text"]
-        item["meta"] = {k: v.strip() if isinstance(v, str) else v for k, v in hand_meta(p).items()}
-        by_id[p["scrap"]]["points"].append(item)
-    for a in spec["areas"]:
-        sc = by_id[a["scrap"]]
-        bid = next_id(a["scrap"], "b")
-        m = {k: v.strip() if isinstance(v, str) else v for k, v in hand_meta(a).items()}
-        sc["lines"].append({"id": bid, "type": "border", "subtype": "invisible", "closed": True,
-                            "points": a["border"], "meta": m})
-        sc["areas"].append({"id": next_id(a["scrap"], "a"), "type": a["type"], "border": [bid], "meta": m})
-
     return {
-        "format": "cavemap-scraps", "version": "0.1", "survey_ref": spec["survey_ref"], "page": page,
-        "scraps": plans + sections, "survey": None,
+        "format": "cavemap-scraps", "version": "0.1", "page": page, "scraps": plans + sections, "survey": None,
         "meta": {"tool": "tools/cavemap/build_scraps.py",
-                 "note": "Built from the sample's annotation files (plan sections, cross sections, ledges) and scraps.spec.json. "
-                         "Walls and cross sections are reviewed; ledges, stations, symbols and notes are rough and unreviewed."},
+                 "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts) only. "
+                         "Stations, ledges, floor symbols, notes and calibration are not added yet."},
     }
 
 
@@ -168,5 +126,5 @@ if __name__ == "__main__":
     doc = build(sample)
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(sample, f"{doc['page']['id']}.scraps.json")
     open(out, "w", encoding="utf-8").write(dump(doc))
-    n = {k: sum(len(s.get(k, [])) for s in doc["scraps"]) for k in ("lines", "stations", "points", "areas", "cuts")}
+    n = {k: sum(len(s.get(k, [])) for s in doc["scraps"]) for k in ("lines", "cuts")}
     print(f"{out}: {len(doc['scraps'])} scraps,", ", ".join(f"{v} {k}" for k, v in n.items()))
