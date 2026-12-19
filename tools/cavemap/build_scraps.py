@@ -1,0 +1,130 @@
+"""Build a scraps file from the plan-section and cross-section JSON of one sample page.
+
+Usage: python tools/cavemap/build_scraps.py <sample dir> [out.scraps.json]
+
+Reads <sample dir>/plan-sections.json (tools/plan_sections) and <sample dir>/cross-sections.json
+(tools/cross_sections), which must both name the same scan:
+- one plan scrap per plan section, with its wall lines;
+- one cross-section scrap per cross section, its outline(s) as closed walls, and its cut, placed in the
+  plan scrap nearest to it.
+
+The default output is <sample dir>/<page id>.scraps.json, where the page id is the scan's file name without
+its extension. Run tools/cavemap/validate.py on it afterwards. Re-running replaces the whole file.
+"""
+import hashlib, json, os, sys
+
+import cv2
+import numpy as np
+
+WALL_TYPES = {  # plan_sections wall piece type -> (cavemap type, subtype, origin)
+    "wall": ("wall", None, "auto"),
+    "column": ("wall", None, "auto"),
+    "dashed_wall": ("wall", "presumed", "manual"),
+}
+
+
+def thin(pts, eps=1.0, closed=False):
+    """Drop points that lie within eps px of the line through their neighbours."""
+    if len(pts) <= 3:
+        return [list(map(int, p)) for p in pts]
+    out = cv2.approxPolyDP(np.array(pts, np.int32).reshape(-1, 1, 2), eps, closed).reshape(-1, 2)
+    return [[int(x), int(y)] for x, y in out]
+
+
+def bbox_of(points):
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    return [min(xs), min(ys), max(xs), max(ys)]
+
+
+def box_dist(box, p):
+    dx = max(box[0] - p[0], 0, p[0] - box[2])
+    dy = max(box[1] - p[1], 0, p[1] - box[3])
+    return (dx * dx + dy * dy) ** 0.5
+
+
+def nearest_scrap(scraps, p):
+    return min(scraps, key=lambda s: box_dist(s["bbox"], p))
+
+
+def meta(origin, tool=None, review=None, note=None, confidence=None):
+    m = {"origin": origin}
+    if tool: m["tool"] = tool
+    if confidence is not None: m["confidence"] = confidence
+    if review: m["review"] = review
+    if note: m["note"] = note
+    return m
+
+
+def build(sample_dir):
+    inp = {k: json.load(open(os.path.join(sample_dir, f))) for k, f in
+           (("plan_sections", "plan-sections.json"), ("cross_sections", "cross-sections.json"))}
+    image = inp["plan_sections"]["image"]
+    if inp["cross_sections"]["image"] != image:
+        sys.exit("plan-sections.json and cross-sections.json are for different scans")
+    img_path = os.path.join(sample_dir, image)
+    data = open(img_path, "rb").read()
+    h, w = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE).shape
+    frame = {"kind": "image", "image": "scan"}
+    page = {"id": os.path.splitext(image)[0],
+            "images": [{"id": "scan", "path": image, "sha256": hashlib.sha256(data).hexdigest(), "width": w, "height": h}]}
+
+    # plan scraps
+    plans = []
+    for s in inp["plan_sections"]["sections"]:
+        sid = f"plan-{s['id']}"
+        lines = []
+        for wpiece in s["walls"]:
+            if wpiece["type"] not in WALL_TYPES:  # closures only seal open ends for the fill; not drawn on the sketch
+                continue
+            typ, sub, origin = WALL_TYPES[wpiece["type"]]
+            line = {"id": f"{sid}-{wpiece['id'].split('-', 1)[1]}", "type": typ}
+            if sub: line["subtype"] = sub
+            line["closed"] = bool(wpiece["closed"])
+            line["points"] = thin(wpiece["pts"], closed=wpiece["closed"])
+            note = {"column": "Column outline.", "dashed_wall": "Dashed wall on the sketch, traced by hand."}.get(wpiece["type"])
+            line["meta"] = meta(origin, "tools/plan_sections", "confirmed" if origin == "auto" else None, note)
+            lines.append(line)
+        plans.append({"id": sid, "title": s["name"], "projection": "plan", "frame": frame, "bbox": s["box"],
+                      "lines": lines, "cuts": []})
+
+    # cross sections, and their cuts in the plan scraps
+    sections = []
+    for s in inp["cross_sections"]["sections"]:
+        sid = f"xs-{s['id']}"
+        lines = [{"id": f"{sid}-w{i + 1}", "type": "wall", "closed": True, "points": thin(r["polygon"], closed=True),
+                  "meta": meta("auto", "tools/cross_sections", "confirmed")} for i, r in enumerate(s["regions"])]
+        sections.append({"id": sid, "title": f"Cross section {s['id']}", "projection": "cross-section",
+                         "frame": frame, "bbox": s["section_box"], "lines": lines,
+                         "meta": meta("auto", "tools/cross_sections", note=s.get("note"))})
+        c = s["cut"]
+        mid = [(c["from"][0] + c["to"][0]) / 2, (c["from"][1] + c["to"][1]) / 2]
+        nearest_scrap(plans, mid)["cuts"].append({
+            "id": f"cut-{s['id']}", "from": c["from"], "to": c["to"], "look": c["tick_side"], "section": sid,
+            "tick": c["tick"], "meta": meta("manual", "tools/cross_sections", "confirmed")})
+
+    return {
+        "format": "cavemap-scraps", "version": "0.1", "page": page, "scraps": plans + sections, "survey": None,
+        "meta": {"tool": "tools/cavemap/build_scraps.py",
+                 "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts) only. "
+                         "Stations, ledges, floor symbols, notes and calibration are not added yet."},
+    }
+
+
+def dump(doc):
+    """JSON with each coordinate pair on one line, so diffs stay readable."""
+    text = json.dumps(doc, indent=2, ensure_ascii=False)
+    import re
+    text = re.sub(r"\[\s+(-?\d+(?:\.\d+)?),\s+(-?\d+(?:\.\d+)?)\s+\]", r"[\1, \2]", text)
+    text = re.sub(r"\[\s+(-?\d+),\s+(-?\d+),\s+(-?\d+),\s+(-?\d+)\s+\]", r"[\1, \2, \3, \4]", text)
+    text = re.sub(r"\[\s+(\[-?\d+, -?\d+\](?:,\s+\[-?\d+, -?\d+\])*)\s+\]",
+                  lambda m: "[" + re.sub(r",\s+", ", ", m.group(1)) + "]", text)
+    return text + "\n"
+
+
+if __name__ == "__main__":
+    sample = sys.argv[1]
+    doc = build(sample)
+    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(sample, f"{doc['page']['id']}.scraps.json")
+    open(out, "w", encoding="utf-8").write(dump(doc))
+    n = {k: sum(len(s.get(k, [])) for s in doc["scraps"]) for k in ("lines", "cuts")}
+    print(f"{out}: {len(doc['scraps'])} scraps,", ", ".join(f"{v} {k}" for k, v in n.items()))

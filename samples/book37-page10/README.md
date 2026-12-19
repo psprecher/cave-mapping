@@ -8,6 +8,18 @@ All 8 cross sections, with their cut lines, viewing directions and open-passage 
 
 The 3 plan view passage sections are boxed and their open passage is filled in [book37-page10-plan-sections.jpg](book37-page10-plan-sections.jpg). Each box fits the drawn passage only (walls and interior features), without cross sections, labels or leaders. Columns are left unshaded, the red lines are the wall lines found (centre of each pencil wall and column outline, also stored as `walls` polylines in the JSON), the orange lines are hand-placed closures across open passage ends, and the blue lines are dashed walls traced by hand. The data is in [plan-sections.json](plan-sections.json), made from [plan-sections.spec.json](plan-sections.spec.json) by [tools/plan_sections](../../tools/plan_sections/).
 
+The plan sections and cross sections together as one [scraps file](../../docs/DATA_FORMAT.md) are in [book37-page10.scraps.json](book37-page10.scraps.json), built by [tools/cavemap/build_scraps.py](../../tools/cavemap/build_scraps.py) from `plan-sections.json` and `cross-sections.json`:
+
+- 3 plan scraps with their wall lines (dashed walls as `wall` subtype `presumed`; the closures used only for the fill are left out).
+- 8 cross-section scraps, each outline region as a closed wall, linked to its cut in the plan scrap.
+
+Stations, ledges, floor symbols, notes and the scale are not in it yet.
+
+```
+python tools/cavemap/build_scraps.py samples/book37-page10
+python tools/cavemap/validate.py samples/book37-page10/book37-page10.scraps.json
+```
+
 Source: PEP survey book 37, page 10 of the scanned PDF (300 dpi greyscale scan of a two-page spread). This is the reference sample for the extraction stages described in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
 
 ## Left page: survey notes
