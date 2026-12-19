@@ -847,9 +847,22 @@ function jumpToSection(target: string | undefined) {
   zoomToScrap(scrap);
 }
 
+/** Focusing a scrap zooms in no further than this (200%), so a small cross section keeps its surroundings. */
+const FOCUS_MAX_SCALE = 2;
+/** A cross section's view takes in its cut too, unless that needs zooming out below this. */
+const FOCUS_WITH_CUT_MIN_SCALE = 0.8;
+
 function zoomToScrap(s: Scrap) {
   const b = scrapBox(s);
-  if (b) viewport.fitRect(b, 60);
+  if (!b) return;
+  const cuts = state.store!.doc.scraps.flatMap((p) => (p.cuts ?? []).filter((c) => c.section === s.id));
+  if (cuts.length) {
+    const xs = [b[0], b[2], ...cuts.flatMap((c) => [c.from[0], c.to[0]])];
+    const ys = [b[1], b[3], ...cuts.flatMap((c) => [c.from[1], c.to[1]])];
+    const both: [number, number, number, number] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+    if (viewport.fitScale(both, 60) >= FOCUS_WITH_CUT_MIN_SCALE) return viewport.fitRect(both, 60, FOCUS_MAX_SCALE);
+  }
+  viewport.fitRect(b, 60, FOCUS_MAX_SCALE);
 }
 
 $('showAll').onclick = () => {

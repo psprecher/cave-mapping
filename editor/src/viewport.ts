@@ -41,16 +41,22 @@ export class Viewport {
     if (size) this.fitRect([0, 0, size.width, size.height], 10);
   }
 
-  /** Fit an image-space rectangle [x0, y0, x1, y1] into the view, with a margin in screen px. */
-  fitRect([x0, y0, x1, y1]: [number, number, number, number], margin: number) {
+  /** Fit an image-space rectangle [x0, y0, x1, y1] into the view, with a margin in screen px, zooming in no further than maxScale. */
+  fitRect([x0, y0, x1, y1]: [number, number, number, number], margin: number, maxScale = MAX_SCALE) {
     const r = this.svg.getBoundingClientRect();
     const w = Math.max(1, x1 - x0);
     const h = Math.max(1, y1 - y0);
-    const s = clamp(Math.min((r.width - 2 * margin) / w, (r.height - 2 * margin) / h), MIN_SCALE, MAX_SCALE);
+    const s = clamp(Math.min((r.width - 2 * margin) / w, (r.height - 2 * margin) / h), MIN_SCALE, Math.min(maxScale, MAX_SCALE));
     this.setScale(s);
     this.tx = r.width / 2 - ((x0 + x1) / 2) * s;
     this.ty = r.height / 2 - ((y0 + y1) / 2) * s;
     this.apply(true);
+  }
+
+  /** The scale fitRect would pick for a rectangle, before the max. */
+  fitScale([x0, y0, x1, y1]: [number, number, number, number], margin: number): number {
+    const r = this.svg.getBoundingClientRect();
+    return Math.min((r.width - 2 * margin) / Math.max(1, x1 - x0), (r.height - 2 * margin) / Math.max(1, y1 - y0));
   }
 
   /** Zoom around a screen point (client coords), by default the centre of the view. */
