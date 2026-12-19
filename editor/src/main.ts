@@ -429,8 +429,8 @@ function showHint() {
   hint.hidden = false;
   const closed = LINE_KINDS[state.tool].closed;
   hint.textContent = closed
-    ? 'Click around the outline. Enter, double-click, Shift+click or a click on the first point closes it. Esc cancels.'
-    : 'Click along the wall. Enter or double-click finishes. Shift+click (or Shift+Enter, or a click on the first point) closes it, as for a column. Backspace removes the last point, Esc cancels.';
+    ? 'Click around the outline. Enter, a double-click or a click on the first point closes it. Esc cancels.'
+    : 'Click along the wall. Enter or a double-click finishes. A click on the first point (or Shift+Enter) closes it, as for a column. Backspace removes the last point, Esc cancels.';
 }
 
 /**
@@ -489,9 +489,9 @@ function onCanvasClick(e: PointerEvent) {
   if (state.tool !== 'select') {
     if (state.draft.length === 0 && !drawingScrap(p)) return;
     if (state.draft.length >= 3 && screenDist(p, state.draft[0]) <= SNAP) return finishDraft(true);
+    // A second click on the same spot finishes the line (the first click already placed the point).
+    if (isDoubleClick(e) && state.draft.length) return finishDraft(false);
     state.draft.push(p);
-    // Shift+click places the last point and closes the outline.
-    if (e.shiftKey && state.draft.length >= 3) return finishDraft(true);
     drawDraft();
     return;
   }
@@ -519,12 +519,18 @@ function onCanvasClick(e: PointerEvent) {
   refreshUi();
 }
 
-svg.addEventListener('dblclick', (e) => {
-  if (state.tool !== 'select' && state.draft.length) {
-    e.preventDefault();
-    finishDraft(false);
-  }
-});
+/**
+ * Double-clicks are detected here, not with the dblclick event: the browser doesn't send
+ * dblclick (or the second click) while the canvas holds pointer capture for panning.
+ */
+const DOUBLE_CLICK_MS = 500;
+let lastClick = { t: 0, x: 0, y: 0 };
+function isDoubleClick(e: PointerEvent): boolean {
+  const double = e.timeStamp - lastClick.t < DOUBLE_CLICK_MS && Math.hypot(e.clientX - lastClick.x, e.clientY - lastClick.y) < 6;
+  // A third quick click starts over rather than counting as another double-click.
+  lastClick = double ? { t: 0, x: 0, y: 0 } : { t: e.timeStamp, x: e.clientX, y: e.clientY };
+  return double;
+}
 
 function finishDraft(closedByClick: boolean) {
   const store = state.store;

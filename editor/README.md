@@ -34,7 +34,7 @@ New lines go into the active scrap (click it in the list). **+ Plan** and **+ Cr
 | Presumed | P | `wall`, subtype `presumed` (dashed) |
 | Block | B | Closed `rock-border` (breakdown block) |
 
-- Click to add points. Enter or a double-click finishes. Shift+click places the last point and closes the line, as do Shift+Enter and a click on the first point. Backspace removes the last point, Esc cancels.
+- Click to add points. Enter or a double-click finishes. A click on the first point, or Shift+Enter, closes the line (for a column). Backspace removes the last point, Esc cancels.
 - A drag always pans, in every tool, so a slightly moved click still counts as a click.
 - With a line selected: drag a point to move it, Alt+click the line to add a point, Alt+click a point (or select it and press Delete) to remove it. The side panel changes the type, closes or opens the line, reverses it (R), splits it at the selected point, joins two lines, deletes it (Delete) or marks it confirmed.
 - Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes.

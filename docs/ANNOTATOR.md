@@ -76,7 +76,7 @@ Lines are polylines, drawn by clicking points and finished with Enter or a doubl
 | Tool | Writes | Notes |
 |---|---|---|
 | Wall | `wall` | Subtype picker: none or `presumed` (dashed). |
-| Column | `wall`, `closed: true` | Drawn with the Wall tool and closed (Shift+click). No separate tool (Peter, 2026-12-19). |
+| Column | `wall`, `closed: true` | Drawn with the Wall tool and closed (click the first point, or Shift+Enter). No separate tool (Peter, 2026-12-19). |
 | Breakdown block | `rock-border`, `closed: true` | Closed outline with a floor symbol inside. |
 | Ledge | `floor-step` | Ticks on the left of the drawing direction. |
 | Pit | `floor-step`, `closed: true` | A pit is a closed ledge loop with the ticks pointing in. On the page (y down) that means drawing it counter-clockwise. The app reverses the loop when needed so the ticks end up inside. |

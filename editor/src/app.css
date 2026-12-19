@@ -103,5 +103,6 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 #handles circle { fill: #fff; stroke: #1a237e; stroke-width: 1.5; cursor: move; }
 #handles circle.first { fill: #ffd600; }
 #handles circle.on { fill: #1a237e; }
+#draft { pointer-events: none; }
 #draft path { fill: none; stroke-width: 1.5; }
 #draft circle { fill: #ffd600; stroke: #333; }

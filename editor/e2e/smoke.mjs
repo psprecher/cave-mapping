@@ -47,12 +47,18 @@ try {
   const newId = await page.locator('#lineId').textContent();
   check(/plan-2-w\d+ · 3 points/.test(newId), `selects the new wall (${newId})`);
 
-  // A column: a wall closed with Shift+click on its last point.
-  for (const [dx, dy] of [[100, 60], [140, 60], [140, 100]]) await page.mouse.click(cx + dx, cy + dy);
-  await page.keyboard.down('Shift');
-  await page.mouse.click(cx + 100, cy + 100);
-  await page.keyboard.up('Shift');
-  check((await page.locator('#overlay .line').count()) === lines0 + 2, 'Shift+click closes a wall (a column)');
+  // A column: a wall closed by clicking its first point again.
+  for (const [dx, dy] of [[100, 60], [140, 60], [140, 100], [100, 100], [100, 60]]) await page.mouse.click(cx + dx, cy + dy);
+  check((await page.locator('#overlay .line').count()) === lines0 + 2, 'clicking the first point closes a wall (a column)');
+
+  // A double-click finishes an open wall, without an extra point.
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx - 200, cy + 150);
+  await page.waitForTimeout(600);
+  await page.mouse.dblclick(cx - 120, cy + 170);
+  check((await page.locator('#overlay .line').count()) === lines0 + 3, 'a double-click finishes a wall');
+  check(/· 2 points/.test(await page.locator('#lineId').textContent()), 'the double-click adds just one point');
+  await page.keyboard.press('Control+z');
 
   // Edit the wall: select it, drag its middle point.
   await page.keyboard.press('v');
