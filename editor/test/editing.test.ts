@@ -178,6 +178,18 @@ describe('line edits', () => {
     expect(scrap.lines!.map((x) => x.id)).toEqual(['plan-2-w1']);
   });
 
+  it('a closed ledge (a pit) is turned so its ticks point inward', () => {
+    const store = new Store(parseScraps(files.excerpt));
+    const scrap = store.scrap('plan-2')!;
+    // Clockwise as seen on the page: ticks (on the left) would point out, so it gets reversed.
+    const cw: [number, number][] = [[0, 0], [10, 0], [10, 10], [0, 10]];
+    const pit = addLine(store, scrap, 'ledge', cw, true);
+    expect(pit).toMatchObject({ id: 'plan-2-l1', type: 'floor-step', closed: true, points: [[0, 10], [10, 10], [10, 0], [0, 0]] });
+    const open = addLine(store, scrap, 'ledge', cw, false);
+    expect(open.points).toEqual(cw);
+    expect(kindOf(open)).toBe('ledge');
+  });
+
   it('switches between wall kinds', () => {
     const l = line([[0, 0], [10, 0], [10, 10]]);
     setLineKind(l, 'presumed');

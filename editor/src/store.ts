@@ -256,6 +256,7 @@ export const LINE_KINDS: Record<string, LineKind> = {
   wall: { label: 'Wall', type: 'wall', closed: false, prefix: 'w' },
   presumed: { label: 'Presumed wall (dashed)', type: 'wall', subtype: 'presumed', closed: false, prefix: 'w' },
   block: { label: 'Breakdown block', type: 'rock-border', closed: true, prefix: 'b' },
+  ledge: { label: 'Ledge (floor step); closed = pit', type: 'floor-step', closed: false, prefix: 'l' },
 };
 
 /** Which line kind an existing line is, or null for types this version can't retype. */
@@ -263,6 +264,7 @@ export function kindOf(line: Line): string | null {
   if (line.type === 'wall' && line.subtype === 'presumed') return 'presumed';
   if (line.type === 'wall' && !line.subtype) return 'wall';
   if (line.type === 'rock-border' && !line.subtype) return 'block';
+  if (line.type === 'floor-step' && !line.subtype) return 'ledge';
   return null;
 }
 
@@ -272,6 +274,7 @@ export function addLine(store: Store, scrap: Scrap, kindKey: string, points: Pt[
   if (kind.subtype) line.subtype = kind.subtype;
   line.closed = closed;
   line.points = points.map(([x, y]) => [Math.round(x), Math.round(y)]);
+  orientTicksInward(line);
   line.meta = newMeta();
   (scrap.lines ??= []).push(line);
   store.touched.add(scrap.id);
@@ -332,6 +335,7 @@ export function reverseLine(line: Line) {
 export function setClosed(line: Line, closed: boolean): boolean {
   if (closed && line.points.length < 3) return false;
   line.closed = closed;
+  orientTicksInward(line);
   touchItem(line);
   return true;
 }
@@ -423,5 +427,26 @@ export function closeAtEnds(line: Line) {
   const [a, b] = [pts[0], pts[pts.length - 1]];
   if (pts.length > 3 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1) pts.pop();
   line.closed = pts.length >= 3;
+  orientTicksInward(line);
   touchItem(line);
+}
+
+/** Line types drawn with ticks on the left of their direction. */
+const TICKED = new Set(['floor-step', 'pit', 'ceiling-step']);
+
+/**
+ * A closed ticked line is a pit (or a dome): its ticks point inside. Ticks sit on the left of the
+ * direction of travel, so on a y-down page the loop must run counter-clockwise; reverse it if not.
+ */
+export function orientTicksInward(line: Line) {
+  if (!line.closed || !TICKED.has(line.type) || line.points.length < 3) return;
+  let area2 = 0;
+  const pts = line.points;
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[(i + 1) % pts.length];
+    area2 += x0 * y1 - x1 * y0;
+  }
+  // Positive on a y-down page means clockwise as seen.
+  if (area2 > 0) pts.reverse();
 }

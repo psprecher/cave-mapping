@@ -58,7 +58,7 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'wall' | 'presumed' | 'block';
+type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge';
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 
@@ -443,6 +443,11 @@ function showHint() {
   }
   hint.hidden = false;
   const closed = LINE_KINDS[state.tool].closed;
+  if (state.tool === 'ledge') {
+    hint.textContent =
+      'Click along the ledge with the low side on your left, so the ticks point down. R flips a finished ledge. Close it (Shift on the first point) for a pit: its ticks turn inward.';
+    return;
+  }
   hint.textContent = closed
     ? 'Click around the outline. Enter, a double-click or a click on the first point closes it. Esc cancels.'
     : 'Click along the wall. Enter or a double-click finishes. Hold Shift to snap to a line end and join it, or to the first point to close the line. Backspace removes the last point, Esc cancels.';
@@ -915,7 +920,7 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
   redraw();
 };
 
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block' };
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge' };
 
 window.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement).tagName;

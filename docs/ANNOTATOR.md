@@ -180,7 +180,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 ## Build order
 
 1. **Viewer** (done, 2026-12-19): open an image or a scraps file, pan and zoom, draw every item in the file by type, toggle scraps. Check: the Book 37 excerpt shows up over the scan.
-2. **Walls and saving** (done, 2026-12-19): wall (closed for a column) and breakdown block tools, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
+2. **Walls and saving** (done, 2026-12-19): wall (closed for a column), breakdown block and ledge (closed for a pit, ticks turned inward) tools, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
 3. **Features and text**: ledge, pit, pencil, point features, labels, side panel, provenance rules.
 4. **Cross sections**: cut tool, linked cross-section scraps, jumping between them.
 5. **Stations**.
