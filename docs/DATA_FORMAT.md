@@ -199,7 +199,7 @@ Types use Therion's names. The schema lists every Therion point, line and area t
 | Breakdown block (closed outline with floor symbol inside) | line | `rock-border`, `closed: true` | |
 | Breakdown / boulders | point or area | `blocks` | |
 | Ledge or small drop (ticks pointing down) | line | `floor-step` | Ticks on the left of the line direction. |
-| Pit or larger drop | line | `pit` | Closed for a pit outline. |
+| Pit or larger drop | line | `floor-step`, `closed: true` | Peter (2026-12-19): a pit is a closed ledge loop, drawn counter-clockwise on the page so the ticks point in. Therion's `pit` type stays valid for imports. |
 | Ceiling step / ceiling ledge | line | `ceiling-step` | |
 | Slope | line | `slope` | |
 | Water (hatched pool, lake) | area | `water` | Bounded by its edge lines. |
@@ -219,6 +219,7 @@ Types use Therion's names. The schema lists every Therion point, line and area t
 | Entrance | point | `entrance` | |
 | Lead, "goes", "?" | point | `continuation` | |
 | Text note | point | `label` or `remark` | |
+| General pencil annotation | line | `cm:pencil` | Notes, leaders and marks with no cave meaning. |
 | Survey station | station anchor | `stations[]` | Not a point, so the label position can be kept. |
 | Survey shot drawn on the sketch | line | `survey` | |
 | Cross-section cut | cut | `cuts[]` | Exported as Therion `line section`. |
