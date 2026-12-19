@@ -1,6 +1,6 @@
 # Annotator web app: plan
 
-Status: plan agreed with Peter (2026-12-19). Build step 1, the viewer, is in [editor/](../editor/README.md).
+Status: plan agreed with Peter (2026-12-19). Build steps 1 (viewer) and 2 (walls and saving) are in [editor/](../editor/README.md).
 
 The annotator is the manual editor from stage 4.3 of the [architecture](ARCHITECTURE.md): a person opens a scanned sketch, traces it by hand over the scan, and saves the result as a [scraps file](DATA_FORMAT.md#scraps-file). Later the same app will review and correct what the automatic extraction tools find. This plan keeps the first version small. Everything not in the v1 list is marked TODO.
 
@@ -67,7 +67,7 @@ The earlier Wall tracer artifact (used for the Book 37 wall ground truth) proved
 - Create, rename (id and title), delete and switch scraps.
 - `projection`: `plan` or `cross-section`. (TODO: `elevation`, `extended`.)
 - `frame` is always the opened scan.
-- `bbox` is computed on save from the scrap's lines, points and stations, with a manual override.
+- `bbox` is updated on save for edited scraps, to cover their lines, stations and symbols (not labels or cuts). An existing box is only grown, never shrunk, because a fitted box can be tighter than the items. (TODO: draw or reset a box by hand.)
 
 ### Walls and feature lines
 
@@ -178,7 +178,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 ## Build order
 
 1. **Viewer** (done, 2026-12-19): open an image or a scraps file, pan and zoom, draw every item in the file by type, toggle scraps. Check: the Book 37 excerpt shows up over the scan.
-2. **Walls and saving**: wall, column and breakdown block tools, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
+2. **Walls and saving** (done, 2026-12-19): wall, column and breakdown block tools, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
 3. **Features and text**: ledge, pit, pencil, point features, labels, side panel, provenance rules.
 4. **Cross sections**: cut tool, linked cross-section scraps, jumping between them.
 5. **Stations**.

@@ -1,4 +1,4 @@
-// Annotator viewer (build step 1 of docs/ANNOTATOR.md): open a scan or scraps file, pan, zoom, and draw every item.
+// Cave sketch annotator: open a scan or scraps file, draw and edit walls, save (docs/ANNOTATOR.md, steps 1 and 2).
 
 import './app.css';
 import {
@@ -9,11 +9,39 @@ import {
   loadImageFile,
   loadScraps,
   loadScrapsFromUrl,
+  newFileInFolder,
+  pickScrapsFile,
   resolveRelative,
+  saveText,
   type Loaded,
 } from './files';
-import type { PageImage, Scrap } from './model';
+import { formatJson } from './format';
+import { pathD, round, scalePts } from './geometry';
+import type { Line, PageImage, Pt, Scrap } from './model';
 import { drawableScraps, esc, renderDoc, scrapBox } from './render';
+import {
+  addLine,
+  addScrap,
+  confirmItem,
+  deletePoint,
+  insertPoint,
+  joinLines,
+  kindOf,
+  LINE_KINDS,
+  minPoints,
+  nearestSegment,
+  refreshBboxes,
+  removeItem,
+  renameScrap,
+  reverseLine,
+  setClosed,
+  setLineKind,
+  splitLine,
+  Store,
+  touchItem,
+} from './store';
+import { lineStyle } from './styles';
+import { validateDoc } from './validate';
 import { Viewport } from './viewport';
 
 const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
@@ -22,164 +50,144 @@ const svg = $<SVGSVGElement>('canvas');
 const viewG = $<SVGGElement>('view');
 const scanEl = $<SVGImageElement>('scan');
 const overlay = $<SVGGElement>('overlay');
+const handlesG = $<SVGGElement>('handles');
+const draftG = $<SVGGElement>('draft');
+
+type Tool = 'select' | 'wall' | 'presumed' | 'column' | 'block';
+/** Screen px within which a click counts as hitting a point. */
+const SNAP = 8;
 
 interface State {
+  store: Store | null;
   loaded: Loaded | null;
   visible: Set<string>;
   active: string | undefined;
   showBoxes: boolean;
+  tool: Tool;
+  /** Selected line ids. The first one shows its points as handles. */
+  selected: string[];
+  vertex: number | null;
+  draft: Pt[];
+  cursor: Pt | null;
 }
-const state: State = { loaded: null, visible: new Set(), active: undefined, showBoxes: true };
+const state: State = {
+  store: null,
+  loaded: null,
+  visible: new Set(),
+  active: undefined,
+  showBoxes: true,
+  tool: 'select',
+  selected: [],
+  vertex: null,
+  draft: [],
+  cursor: null,
+};
 
-const viewport = new Viewport(svg, viewG, () => contentSize(), onViewChange);
+const viewport = new Viewport(svg, viewG, () => contentSize(), onViewChange, onCanvasClick);
 
 // ---- Drawing ----
 
 function contentSize(): { width: number; height: number } | null {
   const l = state.loaded;
-  if (!l) return null;
+  if (!l || !state.store) return null;
   if (l.image) return { width: l.image.width, height: l.image.height };
-  // No scan: fit around the drawing instead.
   let w = 0, h = 0;
-  for (const s of drawableScraps(l.doc)) {
+  for (const s of drawableScraps(state.store.doc)) {
     const b = scrapBox(s);
     if (b) { w = Math.max(w, b[2] + 50); h = Math.max(h, b[3] + 50); }
   }
   return w && h ? { width: w, height: h } : null;
 }
 
-let lastScale = -1;
 function onViewChange(scaleChanged: boolean) {
   $('zoomLevel').textContent = `${Math.round(viewport.scale * 100)}%`;
-  if (scaleChanged || lastScale !== viewport.scale) redraw();
+  // Panning only moves the view group; a new scale needs the drawing redone.
+  if (scaleChanged) redraw();
+}
+
+let pendingRedraw = false;
+function scheduleRedraw() {
+  if (pendingRedraw) return;
+  pendingRedraw = true;
+  requestAnimationFrame(() => {
+    pendingRedraw = false;
+    redraw();
+  });
 }
 
 function redraw() {
+  const store = state.store;
   const l = state.loaded;
-  lastScale = viewport.scale;
-  if (!l) { overlay.innerHTML = ''; return; }
+  if (!store || !l) {
+    overlay.innerHTML = handlesG.innerHTML = draftG.innerHTML = '';
+    return;
+  }
   const s = viewport.scale;
   if (l.image) {
     scanEl.setAttribute('width', String(l.image.width * s));
     scanEl.setAttribute('height', String(l.image.height * s));
   }
-  overlay.innerHTML = renderDoc(l.doc, { scale: s, visible: state.visible, active: state.active, showBoxes: state.showBoxes });
+  overlay.innerHTML = renderDoc(store.doc, {
+    scale: s,
+    visible: state.visible,
+    active: state.active,
+    showBoxes: state.showBoxes,
+    selected: new Set(state.selected),
+  });
+  drawHandles();
+  drawDraft();
 }
 
-// ---- Loading ----
+function primaryLine(): { scrap: Scrap; line: Line } | null {
+  const id = state.selected[0];
+  return id && state.store ? state.store.line(id) : null;
+}
 
-function show(loaded: Loaded) {
-  const old = state.loaded?.image?.url;
-  if (old && old !== loaded.image?.url) URL.revokeObjectURL(old);
-  state.loaded = loaded;
-  state.visible = new Set(loaded.doc.scraps.map((s) => s.id));
-  state.active = undefined;
-  if (loaded.image) {
-    scanEl.setAttribute('href', loaded.image.url);
-    scanEl.style.display = '';
-  } else {
-    scanEl.removeAttribute('href');
-    scanEl.style.display = 'none';
-  }
-  $('docName').textContent = loaded.name;
-  $('empty').hidden = true;
-  $('warnings').textContent = loaded.warnings.join(' ');
-  document.title = `${loaded.name} – Cave sketch annotator`;
+function drawHandles() {
+  const sel = primaryLine();
+  if (!sel || state.tool !== 'select') { handlesG.innerHTML = ''; return; }
+  const s = viewport.scale;
+  handlesG.innerHTML = sel.line.points
+    .map(([x, y], i) => {
+      const cls = [i === state.vertex ? 'on' : '', i === 0 ? 'first' : ''].filter(Boolean).join(' ');
+      return `<circle data-index="${i}" class="${cls}" cx="${round(x * s)}" cy="${round(y * s)}" r="4"/>`;
+    })
+    .join('');
+}
+
+function drawDraft() {
+  if (state.tool === 'select' || state.draft.length === 0) { draftG.innerHTML = ''; return; }
+  const kind = LINE_KINDS[state.tool];
+  const st = lineStyle(kind.type, kind.subtype, kind.closed);
+  const s = viewport.scale;
+  const pts = scalePts(state.cursor ? [...state.draft, state.cursor] : state.draft, s);
+  const dash = st.dash ? ` stroke-dasharray="${st.dash.join(' ')}"` : '';
+  const closing = kind.closed && state.draft.length > 2 ? `<path d="${pathD([pts[pts.length - 1], pts[0]], false)}" stroke="${st.stroke}" stroke-dasharray="2 3"/>` : '';
+  const dots = scalePts(state.draft, s)
+    .map(([x, y], i) => `<circle cx="${round(x)}" cy="${round(y)}" r="${i === 0 ? 4.5 : 2.5}"/>`)
+    .join('');
+  draftG.innerHTML = `<path d="${pathD(pts, false)}" stroke="${st.stroke}"${dash}/>${closing}${dots}`;
+}
+
+// ---- Panels ----
+
+function refreshUi() {
+  const store = state.store;
+  $<HTMLButtonElement>('save').disabled = !store;
+  $<HTMLButtonElement>('undo').disabled = !store?.canUndo;
+  $<HTMLButtonElement>('redo').disabled = !store?.canRedo;
+  $('docName').classList.toggle('dirty', !!store?.dirty);
+  // Drop selections that no longer exist (after undo, delete, rename).
+  state.selected = state.selected.filter((id) => store?.line(id));
+  if (!state.selected.length) state.vertex = null;
+  const pl = primaryLine();
+  if (pl && state.vertex !== null && state.vertex >= pl.line.points.length) state.vertex = null;
+  if (state.active && !store?.scrap(state.active)) state.active = undefined;
   renderScrapList();
-  viewport.fit();
+  renderScrapPanel();
+  renderLinePanel();
   redraw();
 }
-
-function fail(err: unknown) {
-  console.error(err);
-  hideBanner();
-  $('warnings').textContent = err instanceof Error ? err.message : String(err);
-}
-
-/** Ask for the scan with a banner button: a file picker can only open from a click. */
-function pickImage(expected: PageImage): Promise<Blob | null> {
-  return new Promise((resolve) => {
-    const banner = $('banner');
-    banner.innerHTML =
-      `<span>The scan <b>${esc(expected.path)}</b> could not be opened from here. Pick it to draw the scraps over it.</span>` +
-      `<button id="bannerPick">Pick scan…</button><button id="bannerSkip">Continue without it</button>`;
-    banner.hidden = false;
-    const input = $<HTMLInputElement>('pickInput');
-    input.value = '';
-    input.onchange = () => { hideBanner(); resolve(input.files?.[0] ?? null); };
-    $('bannerPick').onclick = () => input.click();
-    $('bannerSkip').onclick = () => { hideBanner(); resolve(null); };
-  });
-}
-
-function hideBanner() {
-  $('banner').hidden = true;
-  $('banner').innerHTML = '';
-}
-
-$('openImage').onclick = () => $<HTMLInputElement>('imageInput').click();
-$<HTMLInputElement>('imageInput').onchange = async (e) => {
-  const input = e.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (file) loadImageFile(file).then(show, fail);
-};
-
-$('openScraps').onclick = () => $<HTMLInputElement>('scrapsInput').click();
-$<HTMLInputElement>('scrapsInput').onchange = async (e) => {
-  const input = e.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (!file) return;
-  // A single picked file gives no access to its folder, so the scan is always picked by hand.
-  loadScraps(await file.text(), file.name, async () => null, pickImage).then(show, fail);
-};
-
-let folder: FileSystemDirectoryHandle | null = null;
-if (!canOpenFolders()) {
-  const b = $<HTMLButtonElement>('openFolder');
-  b.disabled = true;
-  b.title = 'Opening folders needs Chrome or Edge.';
-}
-$('openFolder').onclick = async () => {
-  try {
-    folder = await (window as any).showDirectoryPicker({ id: 'cavemap', mode: 'read' });
-  } catch {
-    return; // cancelled
-  }
-  const entries = await listFolder(folder!);
-  const list = $('folderList');
-  list.innerHTML = '';
-  for (const entry of entries) {
-    const li = document.createElement('li');
-    li.innerHTML = `<span class="grow" title="${esc(entry.path)}">${esc(entry.path)}</span><span class="sub">${IMAGE_EXT.test(entry.path) ? 'scan' : 'scraps'}</span>`;
-    li.onclick = () => openFromFolder(entry.path).catch(fail);
-    list.appendChild(li);
-  }
-  if (!entries.length) list.innerHTML = '<li class="hint">No scans or .scraps.json files here.</li>';
-  $('folderSection').hidden = false;
-};
-
-async function openFromFolder(path: string) {
-  if (!folder) return;
-  const file = await fileInFolder(folder, path);
-  if (!file) throw new Error(`Could not read ${path}.`);
-  if (IMAGE_EXT.test(path)) return show(await loadImageFile(file));
-  const root = folder;
-  show(
-    await loadScraps(
-      await file.text(),
-      file.name,
-      async (rel) => {
-        const p = resolveRelative(path, rel);
-        return p ? fileInFolder(root, p) : null;
-      },
-      pickImage,
-    ),
-  );
-}
-
-// ---- Scrap list ----
 
 function counts(s: Scrap): string {
   const n = (a?: unknown[]) => a?.length ?? 0;
@@ -196,8 +204,8 @@ function counts(s: Scrap): string {
 function renderScrapList() {
   const list = $('scrapList');
   list.innerHTML = '';
-  const scraps = state.loaded?.doc.scraps ?? [];
-  $('noScraps').hidden = scraps.length > 0;
+  const scraps = state.store?.doc.scraps ?? [];
+  $('noScraps').hidden = scraps.length > 0 || !state.store;
   for (const s of scraps) {
     const li = document.createElement('li');
     const local = s.frame?.kind === 'local';
@@ -215,14 +223,349 @@ function renderScrapList() {
       redraw();
     };
     li.onclick = () => {
-      state.active = state.active === s.id ? undefined : s.id;
-      state.visible.add(s.id);
-      renderScrapList();
-      redraw();
-      if (state.active) zoomToScrap(s);
+      const was = state.active === s.id;
+      setActive(was ? undefined : s.id);
+      if (!was) zoomToScrap(s);
     };
     list.appendChild(li);
   }
+}
+
+function setActive(id: string | undefined) {
+  state.active = id;
+  if (id) state.visible.add(id);
+  refreshUi();
+}
+
+function renderScrapPanel() {
+  const scrap = state.active ? state.store?.scrap(state.active) : undefined;
+  $('scrapSection').hidden = !scrap;
+  if (!scrap) return;
+  const idInput = $<HTMLInputElement>('scrapId');
+  const titleInput = $<HTMLInputElement>('scrapTitle');
+  if (document.activeElement !== idInput) idInput.value = scrap.id;
+  if (document.activeElement !== titleInput) titleInput.value = scrap.title ?? '';
+  $<HTMLSelectElement>('scrapProjection').value = scrap.projection;
+}
+
+$<HTMLInputElement>('scrapId').onchange = (e) => {
+  const store = state.store;
+  const old = state.active;
+  if (!store || !old) return;
+  const value = (e.target as HTMLInputElement).value.trim();
+  const err = store.change((doc) => renameScrap(doc, store.allIds(), old, value));
+  if (err) {
+    store.undo();
+    warn(err);
+    (e.target as HTMLInputElement).value = old;
+    return;
+  }
+  if (store.touched.delete(old)) store.touched.add(value);
+  if (state.visible.delete(old)) state.visible.add(value);
+  state.active = value;
+  refreshUi();
+};
+
+$<HTMLInputElement>('scrapTitle').onchange = (e) => {
+  const scrap = state.active ? state.store?.scrap(state.active) : undefined;
+  if (!scrap) return;
+  const value = (e.target as HTMLInputElement).value.trim();
+  state.store!.change(() => {
+    if (value) scrap.title = value;
+    else delete scrap.title;
+    touchItem(scrap);
+  });
+};
+
+$<HTMLSelectElement>('scrapProjection').onchange = (e) => {
+  const scrap = state.active ? state.store?.scrap(state.active) : undefined;
+  if (!scrap) return;
+  state.store!.change(() => {
+    scrap.projection = (e.target as HTMLSelectElement).value;
+    touchItem(scrap);
+  });
+};
+
+$('deleteScrap').onclick = () => {
+  const store = state.store;
+  const scrap = state.active ? store?.scrap(state.active) : undefined;
+  if (!store || !scrap) return;
+  const auto = ['lines', 'points', 'stations', 'cuts', 'areas'].some((k) =>
+    ((scrap as any)[k] as { meta?: { origin?: string } }[] | undefined)?.some((i) => i.meta?.origin === 'auto'),
+  );
+  if (auto) return warn('This scrap has items found by a tool. Delete those first, so they are kept as rejected.');
+  const linked = store.doc.scraps.some((s) => s.cuts?.some((c) => c.section === scrap.id));
+  if (linked) return warn('A cross-section cut points at this scrap. Delete or move the cut first.');
+  store.change((doc) => doc.scraps.splice(doc.scraps.indexOf(scrap), 1));
+  state.active = undefined;
+  refreshUi();
+};
+
+function addScrapOf(projection: 'plan' | 'cross-section') {
+  const store = state.store;
+  if (!store) return;
+  const scrap = store.change(() => addScrap(store, projection, state.loaded?.image?.id ?? null));
+  setActive(scrap.id);
+}
+$('addPlan').onclick = () => addScrapOf('plan');
+$('addSection').onclick = () => addScrapOf('cross-section');
+
+function renderLinePanel() {
+  const sel = primaryLine();
+  $('lineSection').hidden = !sel;
+  if (!sel) return;
+  const { line } = sel;
+  const kind = kindOf(line);
+  $('lineId').textContent = `${line.id} · ${line.points.length} points${state.selected.length > 1 ? ` · +${state.selected.length - 1} more selected` : ''}`;
+  const select = $<HTMLSelectElement>('lineKind');
+  select.innerHTML = Object.entries(LINE_KINDS)
+    .map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`)
+    .join('');
+  if (!kind) select.insertAdjacentHTML('afterbegin', `<option value="">${esc(line.type)}${line.subtype ? ':' + esc(line.subtype) : ''}</option>`);
+  select.value = kind ?? '';
+  select.disabled = !kind;
+  const closed = $<HTMLInputElement>('lineClosed');
+  closed.checked = !!line.closed;
+  closed.disabled = kind === 'column' || kind === 'block';
+  const m = line.meta ?? {};
+  $('lineMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
+  $<HTMLButtonElement>('splitLine').disabled = state.vertex === null;
+  $<HTMLButtonElement>('deletePoint').disabled = state.vertex === null || line.points.length <= minPoints(line);
+  $<HTMLButtonElement>('joinLines').disabled = state.selected.length !== 2 || !!line.closed || !!state.store?.line(state.selected[1])?.line.closed;
+  $<HTMLButtonElement>('confirmLine').disabled = m.review === 'confirmed';
+}
+
+function editLine(fn: (scrap: Scrap, line: Line) => void) {
+  const sel = primaryLine();
+  if (!sel || !state.store) return;
+  state.store.touched.add(sel.scrap.id);
+  state.store.change(() => fn(sel.scrap, sel.line));
+}
+
+$<HTMLSelectElement>('lineKind').onchange = (e) => {
+  const value = (e.target as HTMLSelectElement).value;
+  if (value) editLine((_, line) => setLineKind(line, value));
+};
+$<HTMLInputElement>('lineClosed').onchange = (e) => {
+  const want = (e.target as HTMLInputElement).checked;
+  editLine((_, line) => {
+    if (!setClosed(line, want)) warn('A closed line needs at least 3 points.');
+  });
+};
+$('reverseLine').onclick = () => editLine((_, line) => reverseLine(line));
+$('confirmLine').onclick = () => editLine((_, line) => confirmItem(line));
+$('deleteLine').onclick = () => deleteSelection();
+$('deletePoint').onclick = () => deleteVertex();
+$('splitLine').onclick = () => {
+  const v = state.vertex;
+  if (v === null) return;
+  editLine((scrap, line) => {
+    const second = splitLine(state.store!, scrap, line, v);
+    if (!second && !line.closed && (v === 0 || v === line.points.length - 1)) warn('Pick a point in the middle of the line to split it.');
+  });
+  state.vertex = null;
+  refreshUi();
+};
+$('joinLines').onclick = () => {
+  const b = state.store?.line(state.selected[1]);
+  if (!b) return;
+  editLine((scrap, line) => {
+    if (b.scrap !== scrap) return warn('Both lines must be in the same scrap.');
+    joinLines(scrap, line, b.line);
+  });
+  state.selected = state.selected.slice(0, 1);
+  refreshUi();
+};
+
+function deleteSelection() {
+  const store = state.store;
+  if (!store || !state.selected.length) return;
+  store.change(() => {
+    for (const id of state.selected) {
+      const f = store.line(id);
+      if (f) {
+        removeItem(f.scrap, 'lines', id);
+        store.touched.add(f.scrap.id);
+      }
+    }
+  });
+  state.selected = [];
+  refreshUi();
+}
+
+function deleteVertex() {
+  const v = state.vertex;
+  const sel = primaryLine();
+  if (v === null || !sel) return;
+  if (sel.line.points.length <= minPoints(sel.line)) return warn('A line needs at least two points (three when closed). Delete the line instead.');
+  editLine((_, line) => deletePoint(line, v));
+  state.vertex = null;
+  refreshUi();
+}
+
+// ---- Tools and mouse ----
+
+function setTool(tool: Tool) {
+  if (state.draft.length) finishDraft(false);
+  state.tool = tool;
+  state.draft = [];
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#tools button')) b.classList.toggle('on', b.dataset.tool === tool);
+  $('stage').classList.toggle('drawing', tool !== 'select');
+  showHint();
+  redraw();
+}
+
+for (const b of document.querySelectorAll<HTMLButtonElement>('#tools button')) {
+  b.onclick = () => setTool(b.dataset.tool as Tool);
+}
+
+function showHint() {
+  const hint = $('hint');
+  if (state.tool === 'select') {
+    hint.hidden = !state.selected.length;
+    hint.textContent = 'Drag a point to move it. Alt+click the line to add a point. Shift+click a second line to join.';
+    return;
+  }
+  hint.hidden = false;
+  const closed = LINE_KINDS[state.tool].closed;
+  hint.textContent = closed
+    ? 'Click around the outline. Enter, double-click or a click on the first point closes it. Esc cancels.'
+    : 'Click along the wall. Enter or double-click finishes, a click on the first point closes it. Backspace removes the last point, Esc cancels.';
+}
+
+/** The scrap new lines go into. Starts one if the file has none. */
+function drawingScrap(): Scrap | null {
+  const store = state.store;
+  if (!store) return null;
+  const active = state.active ? store.scrap(state.active) : undefined;
+  if (active && active.frame.kind === 'image') return active;
+  const drawable = drawableScraps(store.doc);
+  if (drawable.length === 1) {
+    setActive(drawable[0].id);
+    return drawable[0];
+  }
+  if (drawable.length === 0 && state.loaded?.image) {
+    const scrap = store.change(() => addScrap(store, 'plan', state.loaded!.image!.id));
+    setActive(scrap.id);
+    return scrap;
+  }
+  warn('Pick the scrap to draw in from the list on the right first.');
+  return null;
+}
+
+function screenDist(a: Pt, b: Pt) {
+  return Math.hypot(a[0] - b[0], a[1] - b[1]) * viewport.scale;
+}
+
+function onCanvasClick(e: PointerEvent) {
+  const store = state.store;
+  if (!store) return;
+  const p = viewport.toImage(e.clientX, e.clientY);
+  if (state.tool !== 'select') {
+    if (state.draft.length === 0 && !drawingScrap()) return;
+    if (state.draft.length >= 3 && screenDist(p, state.draft[0]) <= SNAP) return finishDraft(true);
+    state.draft.push(p);
+    drawDraft();
+    return;
+  }
+  const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('#overlay .item') as SVGElement | null;
+  const id = hit?.dataset.id;
+  if (hit?.classList.contains('cut')) return jumpToSection(hit.dataset.section);
+  const found = id ? store.line(id) : null;
+  if (!found) {
+    state.selected = [];
+    state.vertex = null;
+  } else if (e.altKey && state.selected[0] === id) {
+    const seg = nearestSegment(found.line, p);
+    if (seg) {
+      store.touched.add(found.scrap.id);
+      state.vertex = store.change(() => insertPoint(found.line, seg.index, seg.at));
+    }
+  } else if (e.shiftKey && state.selected.length) {
+    state.selected = state.selected.includes(id!) ? state.selected.filter((x) => x !== id) : [...state.selected, id!];
+  } else {
+    state.selected = [id!];
+    state.vertex = null;
+    if (found.scrap.id !== state.active) state.active = found.scrap.id;
+  }
+  showHint();
+  refreshUi();
+}
+
+svg.addEventListener('dblclick', (e) => {
+  if (state.tool !== 'select' && state.draft.length) {
+    e.preventDefault();
+    finishDraft(false);
+  }
+});
+
+function finishDraft(closedByClick: boolean) {
+  const store = state.store;
+  const kind = LINE_KINDS[state.tool];
+  // A double-click also adds its two clicks as points: drop points that land on the previous one.
+  const pts = state.draft.filter((p, i, a) => i === 0 || screenDist(p, a[i - 1]) > 2);
+  state.draft = [];
+  state.cursor = null;
+  const closed = kind ? kind.closed || closedByClick : false;
+  const scrap = state.active ? store?.scrap(state.active) : undefined;
+  if (!store || !kind || !scrap || pts.length < (closed ? 3 : 2)) {
+    drawDraft();
+    if (pts.length > 0) warn(closed ? 'An outline needs at least 3 points.' : 'A line needs at least 2 points.');
+    return;
+  }
+  const line = store.change(() => addLine(store, scrap, state.tool, pts, closed));
+  state.selected = [line.id];
+  refreshUi();
+}
+
+// Dragging a handle moves that point.
+let pointDrag: { id: number; index: number; moved: boolean } | null = null;
+handlesG.addEventListener('pointerdown', (e) => {
+  const c = (e.target as Element).closest('circle');
+  if (!c || e.button !== 0 || !state.store) return;
+  e.stopPropagation();
+  const index = Number(c.getAttribute('data-index'));
+  if (e.altKey) {
+    state.vertex = index;
+    return deleteVertex();
+  }
+  state.store.checkpoint();
+  pointDrag = { id: e.pointerId, index, moved: false };
+  state.vertex = index;
+  handlesG.setPointerCapture(e.pointerId);
+  renderLinePanel();
+  drawHandles();
+});
+handlesG.addEventListener('pointermove', (e) => {
+  if (!pointDrag || e.pointerId !== pointDrag.id) return;
+  const sel = primaryLine();
+  if (!sel || !state.store) return;
+  const [x, y] = viewport.toImage(e.clientX, e.clientY);
+  if (!pointDrag.moved) {
+    touchItem(sel.line);
+    state.store.touched.add(sel.scrap.id);
+    state.store.dirty = true;
+    pointDrag.moved = true;
+  }
+  sel.line.points[pointDrag.index] = [Math.round(x), Math.round(y)];
+  scheduleRedraw();
+});
+const endPointDrag = (e: PointerEvent) => {
+  if (!pointDrag || e.pointerId !== pointDrag.id) return;
+  if (!pointDrag.moved) state.store?.dropCheckpoint();
+  pointDrag = null;
+  refreshUi();
+};
+handlesG.addEventListener('pointerup', endPointDrag);
+handlesG.addEventListener('pointercancel', endPointDrag);
+
+// ---- Cut links: click a cut to jump to its cross section ----
+
+function jumpToSection(target: string | undefined) {
+  const scrap = target ? state.store?.scrap(target) : undefined;
+  if (!scrap) return;
+  setActive(scrap.id);
+  zoomToScrap(scrap);
 }
 
 function zoomToScrap(s: Scrap) {
@@ -231,46 +574,16 @@ function zoomToScrap(s: Scrap) {
 }
 
 $('showAll').onclick = () => {
-  state.visible = new Set(state.loaded?.doc.scraps.map((s) => s.id) ?? []);
-  renderScrapList();
-  redraw();
+  state.visible = new Set(state.store?.doc.scraps.map((s) => s.id) ?? []);
+  refreshUi();
 };
-$('activeNone').onclick = () => {
-  state.active = undefined;
-  renderScrapList();
-  redraw();
-};
-
-// ---- Cut links: click a cut to jump to its cross section ----
-
-overlay.addEventListener('click', (e) => {
-  const cut = (e.target as Element).closest('.cut') as SVGGElement | null;
-  const target = cut?.dataset.section;
-  const scrap = target && state.loaded?.doc.scraps.find((s) => s.id === target);
-  if (!scrap) return;
-  state.active = scrap.id;
-  state.visible.add(scrap.id);
-  renderScrapList();
-  redraw();
-  zoomToScrap(scrap);
-});
 
 // ---- Hover info and cursor position ----
-
-function findItem(id: string): { scrap: Scrap; kind: string; item: unknown } | null {
-  for (const scrap of state.loaded?.doc.scraps ?? []) {
-    for (const kind of ['lines', 'points', 'stations', 'cuts', 'areas'] as const) {
-      const item = (scrap[kind] as { id: string }[] | undefined)?.find((i) => i.id === id);
-      if (item) return { scrap, kind, item };
-    }
-  }
-  return null;
-}
 
 overlay.addEventListener('pointerover', (e) => {
   const el = (e.target as Element).closest('.item') as SVGElement | null;
   const id = el?.dataset.id;
-  const found = id ? findItem(id) : null;
+  const found = id ? state.store?.find(id) : null;
   if (!found) return;
   const item = { ...(found.item as Record<string, unknown>) };
   if (Array.isArray(item.points) && item.points.length > 4) item.points = `${item.points.length} points`;
@@ -278,11 +591,212 @@ overlay.addEventListener('pointerover', (e) => {
 });
 
 svg.addEventListener('pointermove', (e) => {
-  const [x, y] = viewport.toImage(e.clientX, e.clientY);
-  $('coords').textContent = state.loaded ? `x ${Math.round(x)}  y ${Math.round(y)} px` : '–';
+  const p = viewport.toImage(e.clientX, e.clientY);
+  $('coords').textContent = state.store ? `x ${Math.round(p[0])}  y ${Math.round(p[1])} px` : '–';
+  if (state.tool !== 'select' && state.draft.length) {
+    state.cursor = p;
+    drawDraft();
+  }
 });
 
-// ---- Toolbar ----
+// ---- Loading ----
+
+function show(loaded: Loaded) {
+  const old = state.loaded?.image?.url;
+  if (old && old !== loaded.image?.url) URL.revokeObjectURL(old);
+  const store = new Store(loaded.doc);
+  store.onChange(() => refreshUi());
+  Object.assign(state, { store, loaded, visible: new Set(loaded.doc.scraps.map((s) => s.id)), active: undefined, selected: [], vertex: null, draft: [] });
+  if (loaded.image) {
+    scanEl.setAttribute('href', loaded.image.url);
+    scanEl.style.display = '';
+  } else {
+    scanEl.removeAttribute('href');
+    scanEl.style.display = 'none';
+  }
+  $('docName').textContent = loaded.name;
+  $('empty').hidden = true;
+  $('warnings').textContent = loaded.warnings.join(' ');
+  document.title = `${loaded.name} – Cave sketch annotator`;
+  setTool('select');
+  refreshUi();
+  viewport.fit();
+}
+
+function warn(msg: string) {
+  $('warnings').textContent = msg;
+}
+
+function fail(err: unknown) {
+  if (err instanceof DOMException && err.name === 'AbortError') return; // a picker was cancelled
+  console.error(err);
+  hideBanner();
+  warn(err instanceof Error ? err.message : String(err));
+}
+
+/** Ask a question in the banner. Resolves with the index of the button pressed. */
+function ask(html: string, buttons: string[]): Promise<number> {
+  return new Promise((resolve) => {
+    const banner = $('banner');
+    banner.innerHTML = `<span>${html}</span>` + buttons.map((b, i) => `<button data-i="${i}">${esc(b)}</button>`).join('');
+    banner.hidden = false;
+    banner.querySelectorAll('button').forEach((btn) => {
+      btn.onclick = () => {
+        hideBanner();
+        resolve(Number(btn.dataset.i));
+      };
+    });
+  });
+}
+
+function hideBanner() {
+  $('banner').hidden = true;
+  $('banner').innerHTML = '';
+}
+
+/** Ask for the scan with a banner button: a file picker can only open from a click. */
+function pickImage(expected: PageImage): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    const input = $<HTMLInputElement>('pickInput');
+    input.value = '';
+    input.onchange = () => {
+      hideBanner();
+      resolve(input.files?.[0] ?? null);
+    };
+    ask(`The scan <b>${esc(expected.path)}</b> could not be opened from here. Pick it to draw the scraps over it.`, ['Pick scan…', 'Continue without it']).then((i) => {
+      if (i === 0) input.click();
+      else resolve(null);
+    });
+  });
+}
+
+async function okToDiscard(): Promise<boolean> {
+  if (!state.store?.dirty) return true;
+  return (await ask('There are unsaved changes.', ['Discard them', 'Cancel'])) === 0;
+}
+
+$('openImage').onclick = async () => {
+  if (await okToDiscard()) $<HTMLInputElement>('imageInput').click();
+};
+$<HTMLInputElement>('imageInput').onchange = async (e) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (file) loadImageFile(file).then(show, fail);
+};
+
+$('openScraps').onclick = async () => {
+  if (!(await okToDiscard())) return;
+  if (!('showOpenFilePicker' in window)) return $<HTMLInputElement>('scrapsInput').click();
+  const handle = await pickScrapsFile();
+  if (!handle) return;
+  try {
+    const file = await handle.getFile();
+    // A picked file gives no access to its folder, so the scan is picked by hand. Open folder avoids that.
+    const loaded = await loadScraps(await file.text(), file.name, async () => null, pickImage);
+    loaded.target = { kind: 'handle', handle };
+    show(loaded);
+  } catch (err) {
+    fail(err);
+  }
+};
+$<HTMLInputElement>('scrapsInput').onchange = async (e) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  loadScraps(await file.text(), file.name, async () => null, pickImage).then(show, fail);
+};
+
+let folder: FileSystemDirectoryHandle | null = null;
+if (!canOpenFolders()) {
+  const b = $<HTMLButtonElement>('openFolder');
+  b.disabled = true;
+  b.title = 'Opening folders needs Chrome or Edge.';
+}
+$('openFolder').onclick = async () => {
+  try {
+    folder = await (window as any).showDirectoryPicker({ id: 'cavemap', mode: 'readwrite' });
+  } catch {
+    return; // cancelled
+  }
+  const entries = await listFolder(folder!);
+  const list = $('folderList');
+  list.innerHTML = '';
+  for (const entry of entries) {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="grow" title="${esc(entry.path)}">${esc(entry.path)}</span><span class="sub">${IMAGE_EXT.test(entry.path) ? 'scan' : 'scraps'}</span>`;
+    li.onclick = async () => {
+      if (await okToDiscard()) openFromFolder(entry.path).catch(fail);
+    };
+    list.appendChild(li);
+  }
+  if (!entries.length) list.innerHTML = '<li class="hint">No scans or .scraps.json files here.</li>';
+  $('folderSection').hidden = false;
+};
+
+async function openFromFolder(path: string) {
+  if (!folder) return;
+  const root = folder;
+  const file = await fileInFolder(root, path);
+  if (!file) throw new Error(`Could not read ${path}.`);
+  if (IMAGE_EXT.test(path)) {
+    const loaded = await loadImageFile(file);
+    const target = await newFileInFolder(root, path, loaded.doc.page!.id!);
+    loaded.target = { kind: 'folder', root, path: target };
+    loaded.name = target.split('/').pop()!;
+    return show(loaded);
+  }
+  const loaded = await loadScraps(
+    await file.text(),
+    file.name,
+    async (rel) => {
+      const p = resolveRelative(path, rel);
+      return p ? fileInFolder(root, p) : null;
+    },
+    pickImage,
+  );
+  loaded.target = { kind: 'folder', root, path };
+  show(loaded);
+}
+
+// ---- Saving ----
+
+async function save() {
+  const store = state.store;
+  const loaded = state.loaded;
+  if (!store || !loaded) return;
+  if (state.draft.length) finishDraft(false);
+  refreshBboxes(store);
+  const problems = validateDoc(store.doc);
+  if (problems.length) {
+    const list = problems.slice(0, 6).map(esc).join('<br>') + (problems.length > 6 ? `<br>…and ${problems.length - 6} more` : '');
+    const choice = await ask(`<b>${problems.length} problem(s) found:</b><br>${list}`, ['Save anyway', 'Cancel']);
+    if (choice !== 0) return;
+  }
+  try {
+    const target = await saveText(formatJson(store.doc), loaded.name, loaded.target);
+    loaded.target = target;
+    if (target?.kind === 'handle') loaded.name = target.handle.name;
+    if (target?.kind === 'folder') loaded.name = target.path.split('/').pop()!;
+    store.markSaved();
+    $('docName').textContent = loaded.name;
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    warn(target ? `Saved ${loaded.name} at ${time}.` : `Downloaded ${loaded.name} at ${time}. Move it next to the scan.`);
+    refreshUi();
+  } catch (err) {
+    fail(err);
+  }
+}
+$('save').onclick = () => save();
+$('undo').onclick = () => state.store?.undo();
+$('redo').onclick = () => state.store?.redo();
+
+window.addEventListener('beforeunload', (e) => {
+  if (state.store?.dirty) e.preventDefault();
+});
+
+// ---- Toolbar and keys ----
 
 $('zoomIn').onclick = () => viewport.zoomBy(1.25);
 $('zoomOut').onclick = () => viewport.zoomBy(0.8);
@@ -296,8 +810,34 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
   redraw();
 };
 
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', c: 'column', b: 'block' };
+
 window.addEventListener('keydown', (e) => {
-  if ((e.target as HTMLElement).tagName === 'INPUT') return;
+  const tag = (e.target as HTMLElement).tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  const mod = e.ctrlKey || e.metaKey;
+  const key = e.key.toLowerCase();
+  if (mod && key === 's') { e.preventDefault(); save(); return; }
+  if (mod && key === 'z') { e.preventDefault(); if (e.shiftKey) state.store?.redo(); else state.store?.undo(); return; }
+  if (mod && key === 'y') { e.preventDefault(); state.store?.redo(); return; }
+  if (mod) return;
+  if (state.tool !== 'select' && state.draft.length) {
+    if (e.key === 'Enter') return finishDraft(false);
+    if (e.key === 'Escape') { state.draft = []; return drawDraft(); }
+    if (e.key === 'Backspace') { e.preventDefault(); state.draft.pop(); return drawDraft(); }
+  }
+  if (e.key === 'Escape') {
+    if (state.tool !== 'select') return setTool('select');
+    state.selected = [];
+    showHint();
+    return refreshUi();
+  }
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    e.preventDefault();
+    return state.vertex !== null ? deleteVertex() : deleteSelection();
+  }
+  if (key === 'r' && state.selected.length) return editLine((_, line) => reverseLine(line));
+  if (TOOL_KEYS[key]) return setTool(TOOL_KEYS[key]);
   if (e.key === '+' || e.key === '=') viewport.zoomBy(1.25);
   else if (e.key === '-') viewport.zoomBy(0.8);
   else if (e.key === '0') viewport.fit();
@@ -309,8 +849,11 @@ const exampleUrl = import.meta.env.DEV ? `/@fs${__REPO_ROOT__}/schema/examples/b
 if (exampleUrl) {
   const b = $('openExample');
   b.hidden = false;
-  b.onclick = () => loadScrapsFromUrl(exampleUrl, pickImage).then(show, fail);
+  b.onclick = async () => {
+    if (await okToDiscard()) loadScrapsFromUrl(exampleUrl, pickImage).then(show, fail);
+  };
 }
-const fileParam = new URLSearchParams(location.search).get('file');
+const params = new URLSearchParams(location.search);
+const fileParam = params.get('file');
 if (fileParam) loadScrapsFromUrl(fileParam, pickImage).then(show, fail);
-else if (new URLSearchParams(location.search).has('example') && exampleUrl) loadScrapsFromUrl(exampleUrl, pickImage).then(show, fail);
+else if (params.has('example') && exampleUrl) loadScrapsFromUrl(exampleUrl, pickImage).then(show, fail);

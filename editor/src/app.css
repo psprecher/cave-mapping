@@ -43,7 +43,7 @@ button.small { padding: 1px 7px; font-size: 12px; }
   align-items: center;
 }
 
-.workspace { flex: 1; display: grid; grid-template-columns: 1fr 270px; min-height: 0; }
+.workspace { flex: 1; display: grid; grid-template-columns: auto 1fr 280px; min-height: 0; }
 .stage { position: relative; overflow: hidden; background: #8a8a86; }
 .stage.dragging { cursor: grabbing; }
 #canvas { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; }
@@ -79,3 +79,29 @@ button.small { padding: 1px 7px; font-size: 12px; }
 #overlay .scrap-box { fill: none; stroke: #555; stroke-width: 1; stroke-dasharray: 3 3; }
 #overlay .scrap-title { font-size: 11px; fill: #333; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 #overlay .item:hover { filter: drop-shadow(0 0 2px #ffd600) drop-shadow(0 0 2px #ffd600); }
+
+button:disabled { opacity: 0.45; cursor: default; background: #fff; }
+.tools { display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; background: #fff; border-right: 1px solid #ddd; }
+.tools button { text-align: left; min-width: 84px; }
+.tools button.on { background: #dfe8ff; border-color: #6b8fe0; font-weight: 600; }
+.form { display: flex; flex-direction: column; gap: 6px; }
+.form label { display: flex; align-items: center; gap: 6px; }
+.form label input:not([type]), .form label select { flex: 1; min-width: 0; font: inherit; padding: 2px 4px; }
+.form .check { gap: 4px; }
+.row.wrap { flex-wrap: wrap; }
+.mono { font: 11px/1.4 ui-monospace, Consolas, monospace; }
+.sub { color: #777; }
+.hint-bar {
+  position: absolute; left: 10px; bottom: 10px; padding: 4px 10px; border-radius: 4px;
+  background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 3px rgba(0,0,0,.2); pointer-events: none;
+}
+.hint-bar[hidden] { display: none; }
+.stage.drawing #canvas { cursor: crosshair; }
+.doc-name.dirty::after { content: " •"; color: #d7261e; }
+#overlay .hit { stroke: transparent; stroke-width: 10px; fill: none; }
+#overlay .item.selected { filter: drop-shadow(0 0 2px #ffd600) drop-shadow(0 0 3px #ffd600); }
+#handles circle { fill: #fff; stroke: #1a237e; stroke-width: 1.5; cursor: move; }
+#handles circle.first { fill: #ffd600; }
+#handles circle.on { fill: #1a237e; }
+#draft path { fill: none; stroke-width: 1.5; }
+#draft circle { fill: #ffd600; stroke: #333; }
