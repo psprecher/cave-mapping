@@ -133,12 +133,14 @@ Points, lines and areas of types the app doesn't support, `x-` keys, `survey`, `
 | `mud` | Brown `#8d5a2b` | Three short dashes, as on our sketches |
 | `sand` | Ochre `#c79a00` | A small cluster of dots |
 | `bedrock` | Slate `#37474f` | `+` |
-| `blocks` | Orange `#e67e00` | Small angular block outline |
+| `blocks` | Orange `#e67e00` | Two or three small angular rock outlines, as on the symbol sheet |
 | `continuation` | Magenta `#d81b60` | `?` |
 | `label` | Navy `#1a237e` | The text, with a white halo |
 | Station | Black dot, navy name | Dot at `at`, name at `label_at` |
 | Unsupported types | Grey `#9e9e9e` | Thin line or dot |
 | Selection | Yellow `#ffd600` glow | Under the selected item, with its points as handles |
+
+The symbol sheet agrees with these shapes: ledges and pits have ticks on the low side, with a pit drawn as a closed loop with ticks pointing in, mud is dashes, sediment is dots, a lead is `?`, and breakdown is angular outlines. It draws survey stations as triangles, but our sketches use dots, so the annotator does too.
 
 Line widths and symbol sizes are in screen pixels (SVG `vector-effect: non-scaling-stroke`), so they stay the same size when zooming.
 
