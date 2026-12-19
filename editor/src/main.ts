@@ -44,6 +44,7 @@ import {
 } from './store';
 import { nearestJoin, SNAP_RADIUS, type SnapQuery, type SnapTarget } from './snap';
 import { lineStyle } from './styles';
+import { toolIcon } from './toolIcons';
 import { validateDoc } from './validate';
 import { Viewport } from './viewport';
 
@@ -428,6 +429,8 @@ function setTool(tool: Tool) {
 }
 
 for (const b of document.querySelectorAll<HTMLButtonElement>('#tools button')) {
+  // Show a sample of what the tool draws; the name is in the tooltip and for screen readers.
+  b.innerHTML = toolIcon(b.dataset.tool!) + `<span class="key">${b.dataset.key ?? ''}</span>`;
   b.onclick = () => setTool(b.dataset.tool as Tool);
 }
 

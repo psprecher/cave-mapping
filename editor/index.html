@@ -37,10 +37,10 @@
 
     <main class="workspace">
       <nav class="tools" id="tools">
-        <button data-tool="select" class="on" title="Select and edit lines (V). Drag a point to move it, Alt+click a line to add a point.">Select</button>
-        <button data-tool="wall" title="Draw a wall (W). Click points, Enter or double-click to finish. Hold Shift to snap to a line end and join it, or to the first point to close it (a column).">Wall</button>
-        <button data-tool="presumed" title="Draw a presumed (dashed) wall (P)">Presumed</button>
-        <button data-tool="block" title="Draw a breakdown block, a closed outline with floor inside (B)">Block</button>
+        <button data-tool="select" data-key="V" class="on" aria-label="Select" title="Select (V): pick a line to edit it. Drag a point to move it, Alt+click a line to add a point.">Select</button>
+        <button data-tool="wall" data-key="W" aria-label="Wall" title="Wall (W): click points, Enter or double-click to finish. Hold Shift to snap to a line end and join it, or to the first point to close it (a column).">Wall</button>
+        <button data-tool="presumed" data-key="P" aria-label="Presumed wall" title="Presumed wall (P): a dashed wall.">Presumed</button>
+        <button data-tool="block" data-key="B" aria-label="Breakdown block" title="Breakdown block (B): a closed outline with floor inside.">Block</button>
       </nav>
 
       <div id="stage" class="stage">

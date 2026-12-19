@@ -25,9 +25,9 @@ Drag to pan, scroll to zoom, `0` to fit. Click a scrap to focus it, or a cross-s
 
 ## Drawing and editing
 
-New lines go into the active scrap (click it in the list). **+ Plan** and **+ Cross section** add scraps, and the panel below the list renames them.
+The tool buttons on the left show a sample of the line each one draws, with its key in the corner; hover for the name. New lines go into the active scrap (click it in the list). **+ Plan** and **+ Cross section** add scraps, and the panel below the list renames them.
 
-| Tool | Key | Draws |
+| Tool (icon) | Key | Draws |
 |---|---|---|
 | Select | V | Select a line to edit it. |
 | Wall | W | `wall`. Close it for a column. |
