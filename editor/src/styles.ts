@@ -24,6 +24,8 @@ export interface LineStyle {
   stroke: string;
   width: number;
   dash?: number[];
+  /** Shifts where the dash pattern starts along the line (SVG stroke-dashoffset). */
+  dashOffset?: number;
   fill?: string;
   /** Ticks on the left of the line direction: spacing and length in screen px. */
   ticks?: { every: number; length: number };
@@ -46,7 +48,9 @@ export function lineStyle(type: string, subtype: string | undefined, closed: boo
       return { stroke: COLORS.floorStep, width: 1.5, ticks: TICKS };
     case 'ceiling-step':
       // Dashed with ticks, as ceiling ledges are drawn on sketches (SACS, Derek Bristol's sheet).
-      return { stroke: COLORS.floorStep, width: 1.5, dash: [6, 4], ticks: TICKS };
+      // One dash per tick: the pattern repeats with the ticks, and each gap falls halfway
+      // between two ticks, so a tick always stands on a dash.
+      return { stroke: COLORS.floorStep, width: 1.5, dash: [TICKS.every - 4, 4], dashOffset: -2, ticks: TICKS };
     case 'cm:pencil':
       return { stroke: COLORS.pencil, width: 1 };
     case 'border':

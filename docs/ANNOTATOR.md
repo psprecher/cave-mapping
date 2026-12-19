@@ -130,7 +130,7 @@ Points, lines and areas of types the app doesn't support, `x-` keys, `survey`, `
 | `wall` closed (column) | Red `#d7261e` | Solid loop with a faint red fill |
 | `rock-border` (breakdown block) | Orange `#e67e00` | Closed outline of straight segments |
 | `floor-step` (ledge, pit) | Violet `#8e3fbf` | Line with a tick every 15 px on the left, 8 px long (as TopoDroid) |
-| `ceiling-step` (ceiling ledge, dome) | Violet `#8e3fbf` | Dashed (6 on, 4 off) with the same ticks, as ceiling ledges are drawn on the sketches |
+| `ceiling-step` (ceiling ledge, dome) | Violet `#8e3fbf` | Dashed with the same ticks: one 11 px dash per tick, with the 4 px gaps halfway between ticks, as ceiling ledges are drawn on the sketches |
 | `cm:pencil` | Blue `#1f6fd1`, width 1 | Thin solid line |
 | Cut (`cuts[]`) | Teal `#00897b` | Dashed, 5 on, 10 off (as TopoDroid), arrow on the `look` side and the cross section's id |
 | `mud` | Brown `#8d5a2b` | Three short dashes, as on our sketches |

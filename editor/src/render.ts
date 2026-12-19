@@ -83,7 +83,8 @@ export function renderLine(line: Line, s: number, selected = false): string {
   const pts = scalePts(line.points, s);
   const attrs =
     `stroke="${st.stroke}" stroke-width="${st.width}" fill="${st.fill ?? 'none'}"` +
-    (st.dash ? ` stroke-dasharray="${st.dash.join(' ')}"` : '');
+    (st.dash ? ` stroke-dasharray="${st.dash.join(' ')}"` : '') +
+    (st.dashOffset ? ` stroke-dashoffset="${st.dashOffset}"` : '');
   let ticks = '';
   if (st.ticks) {
     const segs = ticksAlong(pts, closed, st.ticks.every, st.ticks.length);
