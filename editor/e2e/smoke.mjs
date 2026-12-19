@@ -1,4 +1,4 @@
-// Browser smoke test: open the Book 37 scraps file, draw walls and a cross-section cut, edit, undo, save.
+// Browser smoke test: open the Book 37 scraps file, draw walls, a cross-section cut and stations, edit, undo, save.
 // Run with `npm run e2e`. Set PW_CHROMIUM to a Chromium binary if Playwright's own isn't installed.
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -187,6 +187,49 @@ try {
   await page.mouse.click(mx2, my2);
   check((await page.locator('#scrapList li.active').textContent()).includes('xs-9'), 'double-clicking a selected cut goes to its section');
 
+  // Stations: click the mark, then the number, then type the label.
+  await page.keyboard.press('Escape');
+  await page.locator('#scrapList li', { hasText: 'plan-2' }).click();
+  await page.waitForTimeout(400);
+  await page.keyboard.press('s');
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx - 300, cy + 100);
+  check(await page.locator('#stationInput').isVisible(), 'one click on the mark opens the label box');
+  await page.keyboard.type('CI131');
+  await page.keyboard.press('Enter');
+  check((await page.locator('#overlay .station').count()) === 1, 'adds a station');
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx - 200, cy + 100);
+  check((await page.locator('#stationInput').inputValue()) === 'CI132', 'suggests the next station');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('132');
+  await page.keyboard.press('Enter');
+  check((await page.locator('#overlay .station').count()) === 2, 'adds a second station');
+  await page.keyboard.press('v');
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx - 200, cy + 100);
+  check((await page.locator('#stationName').inputValue()) === 'CI132', 'a bare number takes the letters of the last station');
+  check((await page.locator('#handles circle.unset').count()) === 1, 'a station without a label position shows a dashed label handle');
+  // Drag the label handle onto the number.
+  const lh = await page.locator('#handles circle.unset').boundingBox();
+  await page.mouse.move(lh.x + lh.width / 2, lh.y + lh.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(cx - 170, cy + 70, { steps: 4 });
+  await page.mouse.up();
+  check((await page.locator('#handles circle.unset').count()) === 0 && (await page.locator('#stationPlaceLabel').textContent()) === 'Move label', 'dragging the label handle sets the label position');
+  const mark = await page.locator('#handles circle').first().boundingBox();
+  await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(mark.x + mark.width / 2 + 20, mark.y + mark.height / 2, { steps: 4 });
+  await page.mouse.up();
+  check(Math.abs((await page.locator('#handles circle').first().boundingBox()).x - mark.x - 20) < 3, 'drags a station mark');
+  // Place label: the next click sets it, for the first station.
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx - 300, cy + 100);
+  await page.locator('#stationPlaceLabel').click();
+  await page.mouse.click(cx - 330, cy + 70);
+  check((await page.locator('#handles circle.unset').count()) === 0, 'Place label then a click sets the label position');
+
   // Save.
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => window.__saved);
@@ -197,6 +240,8 @@ try {
   const cut9 = plan2.cuts?.find((c) => c.id === 'cut-9');
   const xs9 = saved.scraps.find((s) => s.id === 'xs-9');
   check(cut9?.section === 'xs-9' && cut9.look === 'right' && xs9?.projection === 'cross-section' && xs9.lines?.[0]?.closed, 'saved file has the cut and its linked section with the outline');
+  const sts = plan2.stations ?? [];
+  check(sts.length === 2 && sts[0].name === 'CI131' && sts[0].label_at?.length === 2 && sts[1].name === 'CI132' && sts[1].label_text === '132' && sts[1].label_at?.length === 2, 'saved file has both stations with their label positions');
   check(/Saved/.test(await page.locator('#warnings').textContent()), 'reports the save');
   check(!errors.length, `no page errors ${errors.join(' ')}`);
   if (out) writeFileSync(out, await page.evaluate(() => window.__saved));

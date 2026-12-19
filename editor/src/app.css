@@ -108,6 +108,7 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 #handles circle { fill: #fff; stroke: #1a237e; stroke-width: 1.5; cursor: move; }
 #handles circle.first { fill: #ffd600; }
 #handles circle.on { fill: #1a237e; }
+#handles circle.unset { fill: rgba(255, 255, 255, 0.6); stroke-dasharray: 2 2; r: 6px; }
 #draft { pointer-events: none; }
 #draft path { fill: none; stroke-width: 1.5; }
 #draft circle { fill: #ffd600; stroke: #333; }
@@ -116,3 +117,5 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 #snap circle { fill: none; stroke-width: 2.5px; }
 #snap circle.join { stroke: #00a651; }
 #snap circle.touch { stroke: #555; stroke-dasharray: 3 3; }
+.float-input { position: absolute; z-index: 5; width: 7em; font: 13px system-ui, sans-serif; padding: 2px 4px; border: 2px solid #1a237e; border-radius: 3px; }
+[hidden] { display: none !important; }

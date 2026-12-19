@@ -44,6 +44,7 @@
         <button data-tool="ceiling" data-key="C" aria-label="Ceiling step" title="Ceiling step (C): a dashed ticked line. Ticks are drawn on the left of the drawing direction; R flips them. Close it for a dome, and the ticks turn inward.">Ceiling</button>
         <button data-tool="block" data-key="B" aria-label="Breakdown block" title="Breakdown block (B): a closed outline with floor inside.">Block</button>
         <button data-tool="cut" data-key="X" aria-label="Cross-section cut" title="Cross-section cut (X): click across the passage, then on the side the section looks towards. This adds a cross-section scrap to draw the outline in.">Cut</button>
+        <button data-tool="station" data-key="S" aria-label="Survey station" title="Survey station (S): click the station mark and type the label. A bare number takes the letters of the last station. Select it later to place the label on the written number.">Station</button>
       </nav>
 
       <div id="stage" class="stage">
@@ -56,6 +57,7 @@
             <g id="snap"></g>
           </g>
         </svg>
+        <input id="stationInput" class="float-input" hidden autocomplete="off" spellcheck="false" aria-label="Station label" />
         <div id="empty" class="empty">
           <p>Open a scanned sketch page to start a new scraps file, or open an existing <code>.scraps.json</code>.</p>
           <p>Drag to pan, scroll to zoom.</p>
@@ -122,6 +124,21 @@
               <button id="showSection" class="small" title="Go to the cross section (or double-click the cut)">Show section</button>
               <button id="deleteCut" class="small" title="Delete the cut (Delete). An empty section made for it goes too.">Delete cut</button>
               <button id="confirmCut" class="small" title="Mark as checked by a person">Confirm</button>
+            </div>
+          </div>
+        </section>
+        <section id="stationSection" hidden>
+          <h2>Selected station</h2>
+          <div class="form">
+            <div id="stationId" class="mono"></div>
+            <label>Name <input id="stationName" title="Full survey station name, e.g. CI127 or CI127@north.crystal" /></label>
+            <label>Label <input id="stationLabel" title="The label as written on the page, e.g. 127" /></label>
+            <div id="stationMeta" class="mono sub"></div>
+            <div class="row wrap">
+              <button id="stationPlaceLabel" class="small" title="Click the written number next, or drag the dashed label handle onto it">Place label</button>
+              <button id="stationNoLabel" class="small" title="Forget where the label is written">No label position</button>
+              <button id="deleteStation" class="small" title="Delete the station (Delete)">Delete station</button>
+              <button id="confirmStation" class="small" title="Mark as checked by a person">Confirm</button>
             </div>
           </div>
         </section>

@@ -2,7 +2,7 @@
 
 A web app for tracing scanned cave sketches by hand and saving them as [scraps files](../docs/DATA_FORMAT.md). The plan is in [docs/ANNOTATOR.md](../docs/ANNOTATOR.md).
 
-Status: build steps 1, 2 and 4. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns), breakdown blocks, ledges, ceiling steps and cross-section cuts, and save. Pencil, symbols, labels and stations come next.
+Status: build steps 1, 2, 4 and 5. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns), breakdown blocks, ledges, ceiling steps, cross-section cuts and survey stations, and save. Pencil, symbols and labels come next.
 
 ## Run it
 
@@ -35,6 +35,7 @@ The tool buttons on the left show a sample of the line each one draws, with its 
 | Block | B | Closed `rock-border` (breakdown block) |
 | Ledge | L | `floor-step`. Ticks go on the left of the drawing direction (R flips them). Close it for a pit: the loop is turned so the ticks point inward. |
 | Ceiling | C | `ceiling-step`, dashed with ticks. Same tick rules; closed it is a dome. |
+| Station | S | A survey station (see below). |
 | Cut | X | A cross-section cut, with a new cross-section scrap linked to it (see below). |
 
 - Click to add points. Enter or a double-click finishes. A click on the first point, or Shift+Enter, closes the line (for a column). Backspace removes the last point, Esc cancels.
@@ -48,6 +49,13 @@ The tool buttons on the left show a sample of the line each one draws, with its 
 While a cross section is active, its cut stays at full strength on the faded plan, with a glow, and the scrap panel names it (click to select it).
 3. Click a cut to select it. Drag its ends to move them, R (or **Flip view**) turns it to look the other way, and the panel can point it at another cross-section scrap. Double-click it, or press **Show section**, to go to its section.
 4. Deleting a cut also deletes its section if that is still empty and nothing else points at it. Moving or flipping a cut drops its traced `tick`, which no longer matches.
+
+### Stations
+
+1. Press **S** and click the station mark. It is not always next to its number.
+2. Type the label as written in the box that opens and press Enter. The box suggests the next number after the last station. A bare number takes the letters of the last station, so `132` after `CI131` is named `CI132`.
+3. New stations have no label position; the label is drawn next to the mark. To record where the number is written, select the station and drag its dashed label handle onto the number, or press **Place label** and click the number.
+4. With a station selected you can also drag the mark, edit the full name (Therion style, such as `CI127@north.crystal`) and the label in the panel, forget the label position, or delete it.
 
 ### Joining lines with Shift
 
