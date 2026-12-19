@@ -433,24 +433,49 @@ function showHint() {
     : 'Click along the wall. Enter or double-click finishes, a click on the first point closes it. Backspace removes the last point, Esc cancels.';
 }
 
-/** The scrap new lines go into. Starts one if the file has none. */
-function drawingScrap(): Scrap | null {
+/**
+ * The scrap new lines go into: the active one, else the scrap under the first click
+ * (the smallest box containing it, or the nearest box), else a new plan scrap.
+ */
+function drawingScrap(p: Pt): Scrap | null {
   const store = state.store;
   if (!store) return null;
   const active = state.active ? store.scrap(state.active) : undefined;
   if (active && active.frame.kind === 'image') return active;
-  const drawable = drawableScraps(store.doc);
-  if (drawable.length === 1) {
-    setActive(drawable[0].id);
-    return drawable[0];
+  const candidates = drawableScraps(store.doc).filter((s) => state.visible.has(s.id));
+  let best: Scrap | null = null;
+  let bestScore = Infinity;
+  for (const s of candidates) {
+    const b = scrapBox(s);
+    if (!b) continue;
+    const dx = Math.max(b[0] - p[0], 0, p[0] - b[2]);
+    const dy = Math.max(b[1] - p[1], 0, p[1] - b[3]);
+    const outside = Math.hypot(dx, dy);
+    // Inside a box beats outside; among boxes containing the point, the smallest wins.
+    const score = outside > 0 ? 1e12 + outside : (b[2] - b[0]) * (b[3] - b[1]);
+    if (score < bestScore) { bestScore = score; best = s; }
   }
-  if (drawable.length === 0 && state.loaded?.image) {
-    const scrap = store.change(() => addScrap(store, 'plan', state.loaded!.image!.id));
-    setActive(scrap.id);
-    return scrap;
+  if (!best && candidates.length) best = candidates[0];
+  if (!best && state.loaded?.image) {
+    best = store.change(() => addScrap(store, 'plan', state.loaded!.image!.id));
   }
-  warn('Pick the scrap to draw in from the list on the right first.');
-  return null;
+  if (!best) {
+    flashHint('Pick the scrap to draw in from the list on the right first.');
+    return null;
+  }
+  setActive(best.id);
+  flashHint(`Drawing in ${best.id}. Click another scrap in the list to draw there instead.`);
+  return best;
+}
+
+/** Show a short message in the hint bar over the drawing, where it gets noticed. */
+let hintTimer = 0;
+function flashHint(msg: string) {
+  const hint = $('hint');
+  hint.textContent = msg;
+  hint.hidden = false;
+  clearTimeout(hintTimer);
+  hintTimer = window.setTimeout(showHint, 4000);
 }
 
 function screenDist(a: Pt, b: Pt) {
@@ -462,7 +487,7 @@ function onCanvasClick(e: PointerEvent) {
   if (!store) return;
   const p = viewport.toImage(e.clientX, e.clientY);
   if (state.tool !== 'select') {
-    if (state.draft.length === 0 && !drawingScrap()) return;
+    if (state.draft.length === 0 && !drawingScrap(p)) return;
     if (state.draft.length >= 3 && screenDist(p, state.draft[0]) <= SNAP) return finishDraft(true);
     state.draft.push(p);
     drawDraft();
@@ -624,6 +649,7 @@ function show(loaded: Loaded) {
 
 function warn(msg: string) {
   $('warnings').textContent = msg;
+  if (state.store) flashHint(msg);
 }
 
 function fail(err: unknown) {
