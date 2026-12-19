@@ -1,0 +1,81 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  display: flex;
+  flex-direction: column;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #222;
+  background: #f3f3f1;
+}
+button {
+  font: inherit;
+  padding: 3px 10px;
+  border: 1px solid #b9b9b4;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+}
+button:hover { background: #f0f4ff; }
+button.small { padding: 1px 7px; font-size: 12px; }
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 10px;
+  background: #fff;
+  border-bottom: 1px solid #ddd;
+  flex-wrap: wrap;
+}
+.app-name { font-size: 14px; }
+.group { display: inline-flex; align-items: center; gap: 5px; }
+.spacer { flex: 1; }
+.doc-name { color: #555; }
+.zoom-level { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.banner[hidden] { display: none; }
+.banner {
+  padding: 6px 12px;
+  background: #fff4d6;
+  border-bottom: 1px solid #e8d49a;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.workspace { flex: 1; display: grid; grid-template-columns: 1fr 270px; min-height: 0; }
+.stage { position: relative; overflow: hidden; background: #8a8a86; }
+.stage.dragging { cursor: grabbing; }
+#canvas { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; }
+.empty {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; color: #fff; text-align: center; pointer-events: none;
+}
+.empty[hidden] { display: none; }
+
+.panel { background: #fff; border-left: 1px solid #ddd; overflow-y: auto; padding: 4px 10px 10px; }
+.panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #666; margin: 12px 0 6px; }
+.row { display: flex; gap: 6px; margin-bottom: 6px; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 4px; cursor: pointer; }
+.list li:hover { background: #f0f4ff; }
+.list li.active { background: #dfe8ff; font-weight: 600; }
+.list li .sub { color: #777; font-weight: 400; font-size: 11px; }
+.list li .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hint { color: #777; margin: 4px 0; }
+.item-info { margin: 0; font: 11px/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; color: #333; }
+
+.status {
+  display: flex; gap: 16px; padding: 3px 10px; background: #fff; border-top: 1px solid #ddd;
+  font-variant-numeric: tabular-nums; color: #444;
+}
+.warnings { color: #a35a00; }
+
+/* Drawing */
+#overlay text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; }
+#overlay text.glyph { font-weight: 700; font-size: 16px; }
+#overlay text.halo { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+#overlay .scrap.faded { opacity: 0.35; }
+#overlay .scrap-box { fill: none; stroke: #555; stroke-width: 1; stroke-dasharray: 3 3; }
+#overlay .scrap-title { font-size: 11px; fill: #333; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+#overlay .item:hover { filter: drop-shadow(0 0 2px #ffd600) drop-shadow(0 0 2px #ffd600); }

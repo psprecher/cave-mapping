@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cave sketch annotator</title>
+  </head>
+  <body>
+    <header class="toolbar">
+      <strong class="app-name">Cave sketch annotator</strong>
+      <span class="group">
+        <button id="openImage" title="Start a new scraps file from a scanned page (JPEG or PNG)">Open image</button>
+        <button id="openScraps" title="Open a .scraps.json file">Open scraps file</button>
+        <button id="openFolder" title="Open a folder with scans and scraps files (Chrome and Edge)">Open folder</button>
+        <button id="openExample" hidden title="Load the Book 37 excerpt from this repo">Example</button>
+      </span>
+      <span id="docName" class="doc-name"></span>
+      <span class="spacer"></span>
+      <span class="group">
+        <button id="zoomOut" title="Zoom out (−)">−</button>
+        <span id="zoomLevel" class="zoom-level">100%</span>
+        <button id="zoomIn" title="Zoom in (+)">+</button>
+        <button id="zoomFit" title="Fit the page (0)">Fit</button>
+      </span>
+      <label class="group" title="How strongly the scan shows under the drawing">
+        Scan <input id="scanOpacity" type="range" min="0" max="100" value="70" />
+      </label>
+      <label class="group"><input id="showBoxes" type="checkbox" checked /> Scrap boxes</label>
+    </header>
+
+    <div id="banner" class="banner" hidden></div>
+
+    <main class="workspace">
+      <div id="stage" class="stage">
+        <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
+          <g id="view">
+            <image id="scan" preserveAspectRatio="none" />
+            <g id="overlay"></g>
+          </g>
+        </svg>
+        <div id="empty" class="empty">
+          <p>Open a scanned sketch page to start a new scraps file, or open an existing <code>.scraps.json</code>.</p>
+          <p>Drag to pan, scroll to zoom.</p>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <section id="folderSection" hidden>
+          <h2>Folder</h2>
+          <ul id="folderList" class="list"></ul>
+        </section>
+        <section>
+          <h2>Scraps</h2>
+          <div class="row">
+            <button id="showAll" class="small">Show all</button>
+            <button id="activeNone" class="small" title="Draw every scrap at full strength">No focus</button>
+          </div>
+          <ul id="scrapList" class="list"></ul>
+          <p id="noScraps" class="hint">No scraps yet. Drawing tools come in the next step.</p>
+        </section>
+        <section>
+          <h2>Item</h2>
+          <pre id="itemInfo" class="item-info">Hover over an item to see it here.</pre>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="status">
+      <span id="coords">–</span>
+      <span id="warnings" class="warnings"></span>
+    </footer>
+
+    <input id="imageInput" type="file" accept="image/jpeg,image/png" hidden />
+    <input id="scrapsInput" type="file" accept=".json,application/json" hidden />
+    <input id="pickInput" type="file" accept="image/jpeg,image/png" hidden />
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

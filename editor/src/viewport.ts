@@ -1,0 +1,114 @@
+// Pan and zoom. The scan and drawing are drawn at `scale` screen px per image px,
+// and the view group is translated by (tx, ty).
+
+const MIN_SCALE = 0.05;
+const MAX_SCALE = 16;
+
+export class Viewport {
+  scale = 1;
+  tx = 0;
+  ty = 0;
+  private drag: { x: number; y: number; tx: number; ty: number; id: number } | null = null;
+  private pending = false;
+  private scaleChanged = false;
+
+  constructor(
+    private svg: SVGSVGElement,
+    private group: SVGGElement,
+    private contentSize: () => { width: number; height: number } | null,
+    private onChange: (scaleChanged: boolean) => void,
+  ) {
+    svg.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
+    svg.addEventListener('pointerdown', (e) => this.onDown(e));
+    svg.addEventListener('pointermove', (e) => this.onMove(e));
+    svg.addEventListener('pointerup', (e) => this.onUp(e));
+    svg.addEventListener('pointercancel', (e) => this.onUp(e));
+    new ResizeObserver(() => this.apply(false)).observe(svg);
+  }
+
+  /** Image coordinates under a screen (client) position. */
+  toImage(clientX: number, clientY: number): [number, number] {
+    const r = this.svg.getBoundingClientRect();
+    return [(clientX - r.left - this.tx) / this.scale, (clientY - r.top - this.ty) / this.scale];
+  }
+
+  fit() {
+    const size = this.contentSize();
+    if (size) this.fitRect([0, 0, size.width, size.height], 10);
+  }
+
+  /** Fit an image-space rectangle [x0, y0, x1, y1] into the view, with a margin in screen px. */
+  fitRect([x0, y0, x1, y1]: [number, number, number, number], margin: number) {
+    const r = this.svg.getBoundingClientRect();
+    const w = Math.max(1, x1 - x0);
+    const h = Math.max(1, y1 - y0);
+    const s = clamp(Math.min((r.width - 2 * margin) / w, (r.height - 2 * margin) / h), MIN_SCALE, MAX_SCALE);
+    this.setScale(s);
+    this.tx = r.width / 2 - ((x0 + x1) / 2) * s;
+    this.ty = r.height / 2 - ((y0 + y1) / 2) * s;
+    this.apply(true);
+  }
+
+  /** Zoom around a screen point (client coords), by default the centre of the view. */
+  zoomBy(factor: number, clientX?: number, clientY?: number) {
+    const r = this.svg.getBoundingClientRect();
+    const mx = (clientX ?? r.left + r.width / 2) - r.left;
+    const my = (clientY ?? r.top + r.height / 2) - r.top;
+    const old = this.scale;
+    const s = clamp(old * factor, MIN_SCALE, MAX_SCALE);
+    if (s === old) return;
+    this.tx = mx - ((mx - this.tx) * s) / old;
+    this.ty = my - ((my - this.ty) * s) / old;
+    this.setScale(s);
+    this.apply(true);
+  }
+
+  private setScale(s: number) {
+    if (s !== this.scale) this.scaleChanged = true;
+    this.scale = s;
+  }
+
+  private onWheel(e: WheelEvent) {
+    e.preventDefault();
+    const step = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    this.zoomBy(Math.exp(-step * 0.0015), e.clientX, e.clientY);
+  }
+
+  private onDown(e: PointerEvent) {
+    if (e.button !== 0 && e.button !== 1) return;
+    this.drag = { x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty, id: e.pointerId };
+    this.svg.setPointerCapture(e.pointerId);
+    this.svg.parentElement?.classList.add('dragging');
+  }
+
+  private onMove(e: PointerEvent) {
+    if (!this.drag || e.pointerId !== this.drag.id) return;
+    this.tx = this.drag.tx + e.clientX - this.drag.x;
+    this.ty = this.drag.ty + e.clientY - this.drag.y;
+    this.apply(false);
+  }
+
+  private onUp(e: PointerEvent) {
+    if (!this.drag || e.pointerId !== this.drag.id) return;
+    this.drag = null;
+    this.svg.parentElement?.classList.remove('dragging');
+  }
+
+  /** Move the group now; re-render (for a new scale) once per frame. */
+  private apply(scaleChanged: boolean) {
+    this.group.setAttribute('transform', `translate(${this.tx} ${this.ty})`);
+    if (scaleChanged) this.scaleChanged = true;
+    if (this.pending) return;
+    this.pending = true;
+    requestAnimationFrame(() => {
+      this.pending = false;
+      const changed = this.scaleChanged;
+      this.scaleChanged = false;
+      this.onChange(changed);
+    });
+  }
+}
+
+function clamp(v: number, lo: number, hi: number) {
+  return Math.min(hi, Math.max(lo, v));
+}

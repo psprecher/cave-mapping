@@ -1,0 +1,178 @@
+// Draws a scraps file as SVG markup, in screen pixels at a given zoom scale.
+// Coordinates are only scaled here; panning is a transform on the parent group.
+
+import { bboxOf, lookDirection, pathD, round, scalePts, ticksAlong } from './geometry';
+import { isRejected, type Area, type Cut, type Line, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
+import { AREA_FILLS, COLORS, CUT_STYLE, POINT_COLORS, lineStyle } from './styles';
+
+export interface RenderOptions {
+  /** Screen pixels per image pixel. */
+  scale: number;
+  /** Scrap ids to draw. Undefined draws all. */
+  visible?: Set<string>;
+  /** Active scrap: drawn at full strength, others faded. Undefined draws all at full strength. */
+  active?: string;
+  /** Draw a box and title around each scrap. */
+  showBoxes?: boolean;
+}
+
+export function esc(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}
+
+const pt = ([x, y]: Pt, s: number): Pt => [x * s, y * s];
+const xy = ([x, y]: Pt) => `${round(x)} ${round(y)}`;
+
+/** Scraps that can be drawn over the scan (image frame). Local-frame scraps have no scan position. */
+export function drawableScraps(doc: ScrapsDoc): Scrap[] {
+  return doc.scraps.filter((s) => s.frame?.kind !== 'local');
+}
+
+export function renderDoc(doc: ScrapsDoc, opts: RenderOptions): string {
+  const parts: string[] = [];
+  for (const scrap of drawableScraps(doc)) {
+    if (opts.visible && !opts.visible.has(scrap.id)) continue;
+    const faded = opts.active !== undefined && opts.active !== scrap.id;
+    parts.push(renderScrap(scrap, opts, faded));
+  }
+  return parts.join('');
+}
+
+export function renderScrap(scrap: Scrap, opts: RenderOptions, faded = false): string {
+  const s = opts.scale;
+  const out: string[] = [`<g class="scrap${faded ? ' faded' : ''}" data-scrap="${esc(scrap.id)}">`];
+  const lines = (scrap.lines ?? []).filter((l) => !isRejected(l));
+  const byId = new Map(lines.map((l) => [l.id, l]));
+
+  if (opts.showBoxes) out.push(renderBox(scrap, s));
+  for (const a of scrap.areas ?? []) if (!isRejected(a)) out.push(renderArea(a, byId, s));
+  for (const l of lines) out.push(renderLine(l, s));
+  for (const c of scrap.cuts ?? []) if (!isRejected(c)) out.push(renderCut(c, s));
+  for (const p of scrap.points ?? []) if (!isRejected(p)) out.push(renderPoint(p, s));
+  for (const st of scrap.stations ?? []) if (!isRejected(st)) out.push(renderStation(st, s));
+  out.push('</g>');
+  return out.join('');
+}
+
+export function scrapBox(scrap: Scrap): [number, number, number, number] | null {
+  if (scrap.bbox) return scrap.bbox;
+  const pts: Pt[] = [];
+  for (const l of scrap.lines ?? []) pts.push(...l.points);
+  for (const p of scrap.points ?? []) pts.push(p.at);
+  for (const st of scrap.stations ?? []) pts.push(st.at);
+  for (const c of scrap.cuts ?? []) pts.push(c.from, c.to);
+  return bboxOf(pts);
+}
+
+function renderBox(scrap: Scrap, s: number): string {
+  const b = scrapBox(scrap);
+  if (!b) return '';
+  const [x0, y0, x1, y1] = b.map((v) => v * s);
+  const title = scrap.title ? `${scrap.id}: ${scrap.title}` : scrap.id;
+  return (
+    `<rect class="scrap-box" x="${round(x0 - 4)}" y="${round(y0 - 4)}" width="${round(x1 - x0 + 8)}" height="${round(y1 - y0 + 8)}"/>` +
+    `<text class="scrap-title" x="${round(x0 - 4)}" y="${round(y0 - 8)}">${esc(title)}</text>`
+  );
+}
+
+export function renderLine(line: Line, s: number): string {
+  const closed = !!line.closed;
+  const st = lineStyle(line.type, line.subtype, closed);
+  const pts = scalePts(line.points, s);
+  const attrs =
+    `stroke="${st.stroke}" stroke-width="${st.width}" fill="${st.fill ?? 'none'}"` +
+    (st.dash ? ` stroke-dasharray="${st.dash.join(' ')}"` : '');
+  let ticks = '';
+  if (st.ticks) {
+    const segs = ticksAlong(pts, closed, st.ticks.every, st.ticks.length);
+    ticks = `<path d="${segs.map(([a, b]) => `M${xy(a)}L${xy(b)}`).join('')}" stroke="${st.stroke}" stroke-width="${st.width}" fill="none"/>`;
+  }
+  return (
+    `<g class="item line" data-id="${esc(line.id)}" data-type="${esc(line.type)}">` +
+    `<path d="${pathD(pts, closed)}" ${attrs}/>${ticks}</g>`
+  );
+}
+
+export function renderArea(area: Area, lines: Map<string, Line>, s: number): string {
+  // Border lines are joined in the order listed. Good enough for a tint; Therion does the same.
+  const pts: Pt[] = [];
+  for (const id of area.border) {
+    const l = lines.get(id);
+    if (l) pts.push(...scalePts(l.points, s));
+  }
+  if (pts.length < 3) return '';
+  const fill = AREA_FILLS[area.type] ?? 'rgba(158, 158, 158, 0.2)';
+  return `<path class="item area" data-id="${esc(area.id)}" data-type="${esc(area.type)}" d="${pathD(pts, true)}" fill="${fill}" stroke="none"/>`;
+}
+
+export function renderCut(cut: Cut, s: number): string {
+  const a = pt(cut.from, s);
+  const b = pt(cut.to, s);
+  const [lx, ly] = lookDirection(cut.from, cut.to, cut.look);
+  const arm = 14;
+  const head = 5;
+  // An arrow at each end pointing to the side the section looks towards.
+  const arrow = (p: Pt) => {
+    const tip: Pt = [p[0] + lx * arm, p[1] + ly * arm];
+    const back: Pt = [tip[0] - lx * head, tip[1] - ly * head];
+    const side: Pt = [-ly * head * 0.6, lx * head * 0.6];
+    return `M${xy(p)}L${xy(tip)}M${xy([back[0] + side[0], back[1] + side[1]])}L${xy(tip)}L${xy([back[0] - side[0], back[1] - side[1]])}`;
+  };
+  const label = cut.section ?? cut.id;
+  const lp: Pt = [b[0] + lx * (arm + 10), b[1] + ly * (arm + 10)];
+  return (
+    `<g class="item cut" data-id="${esc(cut.id)}"${cut.section ? ` data-section="${esc(cut.section)}"` : ''}>` +
+    `<path d="M${xy(a)}L${xy(b)}" stroke="${CUT_STYLE.stroke}" stroke-width="${CUT_STYLE.width}" stroke-dasharray="${CUT_STYLE.dash.join(' ')}" fill="none"/>` +
+    `<path d="${arrow(a)}${arrow(b)}" stroke="${CUT_STYLE.stroke}" stroke-width="${CUT_STYLE.width}" fill="none"/>` +
+    `<text class="halo" x="${round(lp[0])}" y="${round(lp[1])}" fill="${CUT_STYLE.stroke}" text-anchor="middle" dominant-baseline="middle">${esc(label)}</text>` +
+    `</g>`
+  );
+}
+
+/** Symbol for a point type, drawn around (0, 0) in screen px. */
+export function pointGlyph(p: Point): string {
+  const c = POINT_COLORS[p.type] ?? COLORS.unknown;
+  switch (p.type) {
+    case 'mud':
+      return `<path d="M-7 -3h5M1 -3h5M-4 3h5M3 3h4" stroke="${c}" stroke-width="1.5" fill="none"/>`;
+    case 'sand':
+      return [[-4, 2], [0, -3], [4, 2], [1, 4], [-2, -1]]
+        .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.1" fill="${c}"/>`)
+        .join('');
+    case 'bedrock':
+      return `<path d="M-5 0h10M0 -5v10" stroke="${c}" stroke-width="1.5" fill="none"/>`;
+    case 'blocks':
+      return `<path d="M-8 -2l3 -4l4 1l1 4l-4 3zM2 1l4 -2l3 3l-2 4l-4 -1z" stroke="${c}" stroke-width="1.2" fill="none" stroke-linejoin="round"/>`;
+    case 'continuation':
+      return `<text class="halo glyph" fill="${c}" text-anchor="middle" dominant-baseline="central">?</text>`;
+    case 'label':
+      return `<text class="halo label" fill="${c}" dominant-baseline="central">${esc(p.text ?? '')}</text>`;
+    default:
+      return `<circle r="3" fill="${c}"/>`;
+  }
+}
+
+/** Point symbols are drawn on a 16 px grid and scaled up a little to read well over the scan. */
+export const POINT_SCALE = 1.4;
+
+export function renderPoint(p: Point, s: number): string {
+  const [x, y] = pt(p.at, s);
+  const sym = p.type !== 'label';
+  const rot = (p.orientation_deg && sym ? ` rotate(${p.orientation_deg})` : '') + (sym ? ` scale(${POINT_SCALE})` : '');
+  const title = p.text && p.type !== 'label' ? `<title>${esc(p.type)}: ${esc(p.text)}</title>` : `<title>${esc(p.type)}</title>`;
+  return `<g class="item point" data-id="${esc(p.id)}" data-type="${esc(p.type)}" transform="translate(${round(x)} ${round(y)})${rot}">${title}${pointGlyph(p)}</g>`;
+}
+
+export function renderStation(st: Station, s: number): string {
+  const [x, y] = pt(st.at, s);
+  const text = st.label_text ?? st.name ?? '';
+  const [lx, ly] = st.label_at ? pt(st.label_at, s) : [x + 8, y - 8];
+  const leader = st.label_at ? `<path d="M${xy([x, y])}L${xy([lx, ly])}" stroke="${COLORS.stationName}" stroke-width="0.5" stroke-dasharray="2 2" fill="none"/>` : '';
+  return (
+    `<g class="item station" data-id="${esc(st.id)}">` +
+    `<title>${esc(st.name ?? text)}</title>${leader}` +
+    `<path d="M${round(x)} ${round(y - 5)}l4.5 8h-9z" stroke="${COLORS.station}" stroke-width="1.5" fill="#fff"/>` +
+    `<text class="halo" x="${round(lx)}" y="${round(ly)}" fill="${COLORS.stationName}" dominant-baseline="central">${esc(text)}</text>` +
+    `</g>`
+  );
+}

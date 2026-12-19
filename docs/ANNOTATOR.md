@@ -1,6 +1,6 @@
 # Annotator web app: plan
 
-Status: second draft, with Peter's answers to the first round (2026-12-19). Nothing is built yet.
+Status: plan agreed with Peter (2026-12-19). Build step 1, the viewer, is in [editor/](../editor/README.md).
 
 The annotator is the manual editor from stage 4.3 of the [architecture](ARCHITECTURE.md): a person opens a scanned sketch, traces it by hand over the scan, and saves the result as a [scraps file](DATA_FORMAT.md#scraps-file). Later the same app will review and correct what the automatic extraction tools find. This plan keeps the first version small. Everything not in the v1 list is marked TODO.
 
@@ -136,11 +136,11 @@ Points, lines and areas of types the app doesn't support, `x-` keys, `survey`, `
 | `blocks` | Orange `#e67e00` | Two or three small angular rock outlines, as on the symbol sheet |
 | `continuation` | Magenta `#d81b60` | `?` |
 | `label` | Navy `#1a237e` | The text, with a white halo |
-| Station | Black dot, navy name | Dot at `at`, name at `label_at` |
+| Station | Black, navy name | Small triangle at `at` (as on the symbol sheet), name at `label_at` |
 | Unsupported types | Grey `#9e9e9e` | Thin line or dot |
 | Selection | Yellow `#ffd600` glow | Under the selected item, with its points as handles |
 
-The symbol sheet agrees with these shapes: ledges and pits have ticks on the low side, with a pit drawn as a closed loop with ticks pointing in, mud is dashes, sediment is dots, a lead is `?`, and breakdown is angular outlines. It draws survey stations as triangles, but our sketches use dots, so the annotator does too.
+The symbol sheet agrees with these shapes: ledges and pits have ticks on the low side, with a pit drawn as a closed loop with ticks pointing in, mud is dashes, sediment is dots, a lead is `?`, and breakdown is angular outlines. Survey stations are small triangles, as on the sheet (Peter, 2026-12-19), although our sketches use dots.
 
 Line widths and symbol sizes are in screen pixels (SVG `vector-effect: non-scaling-stroke`), so they stay the same size when zooming.
 
@@ -177,7 +177,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 
 ## Build order
 
-1. **Viewer**: open an image or a scraps file, pan and zoom, draw every item in the file by type, toggle scraps. Check: the Book 37 excerpt shows up over the scan.
+1. **Viewer** (done, 2026-12-19): open an image or a scraps file, pan and zoom, draw every item in the file by type, toggle scraps. Check: the Book 37 excerpt shows up over the scan.
 2. **Walls and saving**: wall, column and breakdown block tools, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
 3. **Features and text**: ledge, pit, pencil, point features, labels, side panel, provenance rules.
 4. **Cross sections**: cut tool, linked cross-section scraps, jumping between them.
