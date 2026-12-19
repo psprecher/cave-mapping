@@ -182,9 +182,11 @@ describe('line edits', () => {
     const l = line([[0, 0], [10, 0], [10, 10]]);
     setLineKind(l, 'presumed');
     expect(kindOf(l)).toBe('presumed');
-    setLineKind(l, 'column');
+    l.closed = true;
+    setLineKind(l, 'wall');
     expect(l).toMatchObject({ type: 'wall', closed: true });
     expect(l.subtype).toBeUndefined();
+    expect(kindOf(l)).toBe('wall');
     setLineKind(l, 'block');
     expect(kindOf(l)).toBe('block');
   });

@@ -1,4 +1,4 @@
-// Browser smoke test: open the Book 37 scraps file, draw a wall and a column, edit, undo, save.
+// Browser smoke test: open the Book 37 scraps file, draw a wall and a closed wall, edit, undo, save.
 // Run with `npm run e2e`. Set PW_CHROMIUM to a Chromium binary if Playwright's own isn't installed.
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -47,10 +47,12 @@ try {
   const newId = await page.locator('#lineId').textContent();
   check(/plan-2-w\d+ · 3 points/.test(newId), `selects the new wall (${newId})`);
 
-  // A column: click around and back on the first point.
-  await page.keyboard.press('c');
-  for (const [dx, dy] of [[100, 60], [140, 60], [140, 100], [100, 100], [100, 60]]) await page.mouse.click(cx + dx, cy + dy);
-  check((await page.locator('#overlay .line').count()) === lines0 + 2, 'draws a closed column');
+  // A column: a wall closed with Shift+click on its last point.
+  for (const [dx, dy] of [[100, 60], [140, 60], [140, 100]]) await page.mouse.click(cx + dx, cy + dy);
+  await page.keyboard.down('Shift');
+  await page.mouse.click(cx + 100, cy + 100);
+  await page.keyboard.up('Shift');
+  check((await page.locator('#overlay .line').count()) === lines0 + 2, 'Shift+click closes a wall (a column)');
 
   // Edit the wall: select it, drag its middle point.
   await page.keyboard.press('v');
@@ -86,7 +88,7 @@ try {
   const saved = JSON.parse(await page.evaluate(() => window.__saved));
   const plan2 = saved.scraps.find((s) => s.id === 'plan-2');
   const added = plan2.lines.filter((l) => l.meta?.tool?.startsWith('editor/'));
-  check(added.length === 2 && added.some((l) => l.closed), 'saved file has the wall and the column, marked manual');
+  check(added.length === 2 && added.some((l) => l.closed), 'saved file has the open and the closed wall, marked manual');
   check(/Saved/.test(await page.locator('#warnings').textContent()), 'reports the save');
   check(!errors.length, `no page errors ${errors.join(' ')}`);
   if (out) writeFileSync(out, await page.evaluate(() => window.__saved));

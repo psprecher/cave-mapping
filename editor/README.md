@@ -2,7 +2,7 @@
 
 A web app for tracing scanned cave sketches by hand and saving them as [scraps files](../docs/DATA_FORMAT.md). The plan is in [docs/ANNOTATOR.md](../docs/ANNOTATOR.md).
 
-Status: build steps 1 and 2. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls, columns and breakdown blocks and save. Ledges, symbols, labels, cuts and stations come next.
+Status: build steps 1 and 2. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns) and breakdown blocks and save. Ledges, symbols, labels, cuts and stations come next.
 
 ## Run it
 
@@ -30,12 +30,11 @@ New lines go into the active scrap (click it in the list). **+ Plan** and **+ Cr
 | Tool | Key | Draws |
 |---|---|---|
 | Select | V | Select a line. Shift+click adds a second line (for Join). |
-| Wall | W | `wall` |
+| Wall | W | `wall`. Close it for a column. |
 | Presumed | P | `wall`, subtype `presumed` (dashed) |
-| Column | C | Closed `wall` |
 | Block | B | Closed `rock-border` (breakdown block) |
 
-- Click to add points. Enter or a double-click finishes, and a click on the first point closes the line. Backspace removes the last point, Esc cancels.
+- Click to add points. Enter or a double-click finishes. Shift+click places the last point and closes the line, as do Shift+Enter and a click on the first point. Backspace removes the last point, Esc cancels.
 - A drag always pans, in every tool, so a slightly moved click still counts as a click.
 - With a line selected: drag a point to move it, Alt+click the line to add a point, Alt+click a point (or select it and press Delete) to remove it. The side panel changes the type, closes or opens the line, reverses it (R), splits it at the selected point, joins two lines, deletes it (Delete) or marks it confirmed.
 - Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes.

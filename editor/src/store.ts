@@ -255,14 +255,13 @@ export interface LineKind {
 export const LINE_KINDS: Record<string, LineKind> = {
   wall: { label: 'Wall', type: 'wall', closed: false, prefix: 'w' },
   presumed: { label: 'Presumed wall (dashed)', type: 'wall', subtype: 'presumed', closed: false, prefix: 'w' },
-  column: { label: 'Column', type: 'wall', closed: true, prefix: 'w' },
   block: { label: 'Breakdown block', type: 'rock-border', closed: true, prefix: 'b' },
 };
 
 /** Which line kind an existing line is, or null for types this version can't retype. */
 export function kindOf(line: Line): string | null {
   if (line.type === 'wall' && line.subtype === 'presumed') return 'presumed';
-  if (line.type === 'wall' && !line.subtype) return line.closed ? 'column' : 'wall';
+  if (line.type === 'wall' && !line.subtype) return 'wall';
   if (line.type === 'rock-border' && !line.subtype) return 'block';
   return null;
 }
@@ -284,8 +283,7 @@ export function setLineKind(line: Line, kindKey: string) {
   line.type = kind.type;
   if (kind.subtype) line.subtype = kind.subtype;
   else delete line.subtype;
-  if (kindKey === 'column' || kindKey === 'block') line.closed = true;
-  else if (kindKey === 'wall' && line.closed) line.closed = false;
+  if (kindKey === 'block' && line.points.length >= 3) line.closed = true;
   touchItem(line);
 }
 

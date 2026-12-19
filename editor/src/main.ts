@@ -53,7 +53,7 @@ const overlay = $<SVGGElement>('overlay');
 const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 
-type Tool = 'select' | 'wall' | 'presumed' | 'column' | 'block';
+type Tool = 'select' | 'wall' | 'presumed' | 'block';
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 
@@ -326,7 +326,7 @@ function renderLinePanel() {
   select.disabled = !kind;
   const closed = $<HTMLInputElement>('lineClosed');
   closed.checked = !!line.closed;
-  closed.disabled = kind === 'column' || kind === 'block';
+  closed.disabled = kind === 'block';
   const m = line.meta ?? {};
   $('lineMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
   $<HTMLButtonElement>('splitLine').disabled = state.vertex === null;
@@ -429,8 +429,8 @@ function showHint() {
   hint.hidden = false;
   const closed = LINE_KINDS[state.tool].closed;
   hint.textContent = closed
-    ? 'Click around the outline. Enter, double-click or a click on the first point closes it. Esc cancels.'
-    : 'Click along the wall. Enter or double-click finishes, a click on the first point closes it. Backspace removes the last point, Esc cancels.';
+    ? 'Click around the outline. Enter, double-click, Shift+click or a click on the first point closes it. Esc cancels.'
+    : 'Click along the wall. Enter or double-click finishes. Shift+click (or Shift+Enter, or a click on the first point) closes it, as for a column. Backspace removes the last point, Esc cancels.';
 }
 
 /**
@@ -490,6 +490,8 @@ function onCanvasClick(e: PointerEvent) {
     if (state.draft.length === 0 && !drawingScrap(p)) return;
     if (state.draft.length >= 3 && screenDist(p, state.draft[0]) <= SNAP) return finishDraft(true);
     state.draft.push(p);
+    // Shift+click places the last point and closes the outline.
+    if (e.shiftKey && state.draft.length >= 3) return finishDraft(true);
     drawDraft();
     return;
   }
@@ -835,7 +837,7 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
   redraw();
 };
 
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', c: 'column', b: 'block' };
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block' };
 
 window.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement).tagName;
@@ -847,7 +849,7 @@ window.addEventListener('keydown', (e) => {
   if (mod && key === 'y') { e.preventDefault(); state.store?.redo(); return; }
   if (mod) return;
   if (state.tool !== 'select' && state.draft.length) {
-    if (e.key === 'Enter') return finishDraft(false);
+    if (e.key === 'Enter') return finishDraft(e.shiftKey);
     if (e.key === 'Escape') { state.draft = []; return drawDraft(); }
     if (e.key === 'Backspace') { e.preventDefault(); state.draft.pop(); return drawDraft(); }
   }

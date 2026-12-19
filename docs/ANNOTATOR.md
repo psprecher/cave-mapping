@@ -76,7 +76,7 @@ Lines are polylines, drawn by clicking points and finished with Enter or a doubl
 | Tool | Writes | Notes |
 |---|---|---|
 | Wall | `wall` | Subtype picker: none or `presumed` (dashed). |
-| Column | `wall`, `closed: true` | Empty closed outline. |
+| Column | `wall`, `closed: true` | Drawn with the Wall tool and closed (Shift+click). No separate tool (Peter, 2026-12-19). |
 | Breakdown block | `rock-border`, `closed: true` | Closed outline with a floor symbol inside. |
 | Ledge | `floor-step` | Ticks on the left of the drawing direction. |
 | Pit | `floor-step`, `closed: true` | A pit is a closed ledge loop with the ticks pointing in. On the page (y down) that means drawing it counter-clockwise. The app reverses the loop when needed so the ticks end up inside. |
@@ -96,7 +96,7 @@ The Text tool places a `label` point with its `text`, edited in the side panel. 
 
 1. In a plan scrap, the Cut tool takes two clicks across the passage (`from`, then `to`) and a third click on the side the section looks towards, which sets `look` to `left` or `right`. The tick tip can optionally be placed too.
 2. The app then creates a new `cross-section` scrap and links it through `cut.section`, or lets the user pick an existing one.
-3. The user draws the section outline in that scrap with the Wall or Column tool.
+3. The user draws the section outline in that scrap with the Wall tool.
 
 Cuts are drawn as an arrowed line with the cross section's number, and clicking one jumps to its scrap.
 
@@ -178,7 +178,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 ## Build order
 
 1. **Viewer** (done, 2026-12-19): open an image or a scraps file, pan and zoom, draw every item in the file by type, toggle scraps. Check: the Book 37 excerpt shows up over the scan.
-2. **Walls and saving** (done, 2026-12-19): wall, column and breakdown block tools, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
+2. **Walls and saving** (done, 2026-12-19): wall (closed for a column) and breakdown block tools, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
 3. **Features and text**: ledge, pit, pencil, point features, labels, side panel, provenance rules.
 4. **Cross sections**: cut tool, linked cross-section scraps, jumping between them.
 5. **Stations**.
