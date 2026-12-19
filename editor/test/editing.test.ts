@@ -82,6 +82,25 @@ describe('store', () => {
     expect(scrap.lines!.map((l) => l.id)).toEqual(['plan-2-w1']);
   });
 
+  it('undoing back to the saved state is not unsaved', () => {
+    const store = fresh();
+    expect(store.dirty).toBe(false);
+    store.change(() => addLine(store, store.scrap('plan-2')!, 'wall', [[0, 0], [1, 1]], false));
+    expect(store.dirty).toBe(true);
+    store.undo();
+    expect(store.dirty).toBe(false);
+    store.redo();
+    expect(store.dirty).toBe(true);
+    store.markSaved();
+    store.undo();
+    expect(store.dirty).toBe(true);
+    store.redo();
+    expect(store.dirty).toBe(false);
+    store.checkpoint();
+    store.dropCheckpoint();
+    expect(store.dirty).toBe(false);
+  });
+
   it('undo and redo', () => {
     const store = fresh();
     store.change(() => addLine(store, store.scrap('plan-2')!, 'wall', [[0, 0], [1, 1]], false));

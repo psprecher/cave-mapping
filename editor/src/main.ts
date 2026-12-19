@@ -544,7 +544,6 @@ handlesG.addEventListener('pointermove', (e) => {
   if (!pointDrag.moved) {
     touchItem(sel.line);
     state.store.touched.add(sel.scrap.id);
-    state.store.dirty = true;
     pointDrag.moved = true;
   }
   sel.line.points[pointDrag.index] = [Math.round(x), Math.round(y)];

@@ -10,13 +10,16 @@ type ItemKind = 'lines' | 'points' | 'stations' | 'cuts' | 'areas';
 const KINDS: ItemKind[] = ['lines', 'points', 'stations', 'cuts', 'areas'];
 
 export class Store {
-  private undoStack: string[] = [];
-  private redoStack: string[] = [];
+  private undoStack: { snap: string; id: number }[] = [];
+  private redoStack: { snap: string; id: number }[] = [];
+  /** Each state of the document gets a number, so undoing back to the saved state is not "unsaved". */
+  private stateId = 0;
+  private nextStateId = 1;
+  private savedStateId = 0;
   /** Ids handed out in this session, so a deleted item's id is not given out again. */
   private usedIds = new Set<string>();
   /** Scraps whose bbox must be recomputed on save. */
   touched = new Set<string>();
-  dirty = false;
   private listeners: (() => void)[] = [];
 
   constructor(public doc: ScrapsDoc) {}
@@ -29,6 +32,11 @@ export class Store {
     for (const fn of this.listeners) fn();
   }
 
+  /** True when the document differs from the last save (or the file as opened). */
+  get dirty() {
+    return this.stateId !== this.savedStateId;
+  }
+
   get canUndo() {
     return this.undoStack.length > 0;
   }
@@ -38,21 +46,22 @@ export class Store {
 
   /** Save the current state so the next edit can be undone. */
   checkpoint() {
-    this.undoStack.push(this.snapshot());
+    this.undoStack.push({ snap: this.snapshot(), id: this.stateId });
     if (this.undoStack.length > HISTORY_LIMIT) this.undoStack.shift();
     this.redoStack = [];
+    this.stateId = this.nextStateId++;
   }
 
   /** Drop the last checkpoint, for an edit that turned out to change nothing. */
   dropCheckpoint() {
-    this.undoStack.pop();
+    const prev = this.undoStack.pop();
+    if (prev) this.stateId = prev.id;
   }
 
   /** Apply one undoable edit. */
   change<T>(fn: (doc: ScrapsDoc) => T): T {
     this.checkpoint();
     const result = fn(this.doc);
-    this.dirty = true;
     this.notify();
     return result;
   }
@@ -60,19 +69,19 @@ export class Store {
   undo() {
     const prev = this.undoStack.pop();
     if (prev === undefined) return;
-    this.redoStack.push(this.snapshot());
+    this.redoStack.push({ snap: this.snapshot(), id: this.stateId });
     this.restore(prev);
   }
 
   redo() {
     const next = this.redoStack.pop();
     if (next === undefined) return;
-    this.undoStack.push(this.snapshot());
+    this.undoStack.push({ snap: this.snapshot(), id: this.stateId });
     this.restore(next);
   }
 
   markSaved() {
-    this.dirty = false;
+    this.savedStateId = this.stateId;
     this.touched.clear();
   }
 
@@ -80,11 +89,11 @@ export class Store {
     return JSON.stringify({ doc: this.doc, touched: [...this.touched] });
   }
 
-  private restore(s: string) {
-    const { doc, touched } = JSON.parse(s);
+  private restore({ snap, id }: { snap: string; id: number }) {
+    const { doc, touched } = JSON.parse(snap);
     this.doc = doc;
     this.touched = new Set(touched);
-    this.dirty = true;
+    this.stateId = id;
     this.notify();
   }
 
