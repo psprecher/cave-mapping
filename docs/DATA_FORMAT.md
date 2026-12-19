@@ -188,7 +188,7 @@ Shots written on this page, when someone annotates them. A shot with no `to`, or
 
 ## Symbols
 
-Types use Therion's names. The schema lists every Therion point, line and area type (from Therion's `thpoint.h`, `thline.h` and `tharea.h`). This table maps the features on our sketches, using the [SACS symbol list](https://sacs.caves.org/resources/symbols-full.pdf) names, to those types.
+Types use Therion's names. The schema lists every Therion point, line and area type (from Therion's `thpoint.h`, `thline.h` and `tharea.h`). This table maps the features on our sketches, using the [SACS symbol list](https://sacs.caves.org/resources/symbols-full.pdf) names, to those types. Derek Bristol's [Cave Sketch Symbol Sheet](https://static1.squarespace.com/static/5d2f9f3650b8c90001ec831c/t/5e03d7ed3c0d2457768679e4/1577310190577/Cave+Sketch+Symbol+Sheet.pdf) (from [derekbristol.com/survey-efficiency](https://www.derekbristol.com/survey-efficiency)) is another reference for how these are drawn.
 
 | Sketch feature | Kind | cavemap type | Notes |
 |---|---|---|---|
@@ -219,7 +219,7 @@ Types use Therion's names. The schema lists every Therion point, line and area t
 | Entrance | point | `entrance` | |
 | Lead, "goes", "?" | point | `continuation` | |
 | Text note | point | `label` or `remark` | |
-| General pencil annotation | line | `cm:pencil` | Notes, leaders and marks with no cave meaning. |
+| General pencil annotation | line | `cm:pencil` | Notes, leaders and marks with no cave meaning. Exported to Therion as `u:pencil`. |
 | Survey station | station anchor | `stations[]` | Not a point, so the label position can be kept. |
 | Survey shot drawn on the sketch | line | `survey` | |
 | Cross-section cut | cut | `cuts[]` | Exported as Therion `line section`. |

@@ -117,28 +117,30 @@ Points, lines and areas of types the app doesn't support, `x-` keys, `survey`, `
 
 ## Drawing styles
 
-Symbols are drawn loosely the way [TopoDroid](https://github.com/marcocorvi/topodroid) draws them (its `symbols_speleo` and `symbols_extra` sets and `SymbolLineLibrary.java`). TopoDroid stamps a small pattern along a line every 15 units, with ticks on the left (negative y in the stamp, which is left of the direction of travel on a y-down screen). That is the same rule our format uses, so lines look the same in both.
+**Colours** are our own palette, chosen to stand out over grey pencil on white or cream paper. Walls are red, as Peter asked. Every other type gets a distinct hue, avoiding red and green pairs so the palette works for red-green colour blindness. All styles sit in one table (`editor/src/styles.ts`) so they are easy to change.
 
-TopoDroid is GPL-3 and this repo is Apache-2.0, so the annotator draws its own simple symbols from these conventions rather than copying TopoDroid's symbol files. TopoDroid also draws on a black background, so its colours are darkened here to show over a pencil scan. All styles sit in one table (`editor/src/styles.ts`) so they are easy to change.
+**Symbols** are our own simple drawings. They follow the conventions of the [SACS symbol list](https://sacs.caves.org/resources/symbols-full.pdf) and of Derek Bristol's [Cave Sketch Symbol Sheet](https://static1.squarespace.com/static/5d2f9f3650b8c90001ec831c/t/5e03d7ed3c0d2457768679e4/1577310190577/Cave+Sketch+Symbol+Sheet.pdf) (from [derekbristol.com/survey-efficiency](https://www.derekbristol.com/survey-efficiency)), so they look like what was drawn on the page. Line patterns loosely follow [TopoDroid](https://github.com/marcocorvi/topodroid) (its `symbols_speleo` and `symbols_extra` sets): it stamps ticks along a line every 15 units, on the left of the direction of travel, which is the same rule our format uses. TopoDroid is GPL-3 and this repo is Apache-2.0, so nothing is copied from its symbol files.
 
-| Type | TopoDroid | Annotator |
+| Type | Colour | Drawn as |
 |---|---|---|
-| `wall` | Red `#ff0000`, solid, width 2 | Same |
-| `wall` presumed | Red, dashed 15 on, 5 off, width 1 | Same |
-| `wall` closed (column) | Wall drawn as a loop | Same, with a faint red fill so columns stand out |
-| `rock-border` (breakdown block) | Light orange `#ffcc66`, straight segments, closed | Darker orange `#d98c00` |
-| `floor-step` (ledge, pit) | Green `#33cc66`, a tick every 15 units, 8 long, on the left | Green `#1f9d4d`, same tick spacing and length |
-| `cm:pencil` | No equivalent. Closest is TopoDroid's white `user` line | Thin blue `#3366ff` |
-| Cut (`cuts[]`) | Grey `#cccccc` section line, dashed 5 on, 10 off | Darker grey, same dash, an arrow on the `look` side and the cross section's id |
-| `mud` | Three short parallel slashes | Same idea, orange-brown |
-| `sand` | Three tiny triangles | Three dots, as on our sketches |
-| `blocks` | Small angular block outline | Same idea |
-| `continuation` | Red question-mark glyph | Red `?` |
-| `bedrock` | No TopoDroid symbol | `+`, as on our sketches |
-| `label` | Text (white) | Dark text with a white halo |
-| Station | Station dot and name | Black dot at `at`, name at `label_at` |
+| `wall` | Red `#d7261e`, width 2 | Solid line |
+| `wall` presumed | Red `#d7261e`, width 1.5 | Dashed, 15 on, 5 off (as TopoDroid) |
+| `wall` closed (column) | Red `#d7261e` | Solid loop with a faint red fill |
+| `rock-border` (breakdown block) | Orange `#e67e00` | Closed outline of straight segments |
+| `floor-step` (ledge, pit) | Violet `#8e3fbf` | Line with a tick every 15 px on the left, 8 px long (as TopoDroid) |
+| `cm:pencil` | Blue `#1f6fd1`, width 1 | Thin solid line |
+| Cut (`cuts[]`) | Teal `#00897b` | Dashed, 5 on, 10 off (as TopoDroid), arrow on the `look` side and the cross section's id |
+| `mud` | Brown `#8d5a2b` | Three short dashes, as on our sketches |
+| `sand` | Ochre `#c79a00` | A small cluster of dots |
+| `bedrock` | Slate `#37474f` | `+` |
+| `blocks` | Orange `#e67e00` | Small angular block outline |
+| `continuation` | Magenta `#d81b60` | `?` |
+| `label` | Navy `#1a237e` | The text, with a white halo |
+| Station | Black dot, navy name | Dot at `at`, name at `label_at` |
+| Unsupported types | Grey `#9e9e9e` | Thin line or dot |
+| Selection | Yellow `#ffd600` glow | Under the selected item, with its points as handles |
 
-Line widths and symbol sizes are fixed on screen (SVG `vector-effect: non-scaling-stroke`), so they don't grow or shrink when zooming. Unsupported types are drawn as thin grey lines or grey dots.
+Line widths and symbol sizes are in screen pixels (SVG `vector-effect: non-scaling-stroke`), so they stay the same size when zooming.
 
 ## Hosting options
 
@@ -193,9 +195,5 @@ Peter, 2026-12-19:
 6. v1 runs locally. Hosting options are listed above and left as TODO.
 7. No separate pit type: a pit is a closed `floor-step` loop.
 8. Add `cm:pencil`, a general annotation line.
-9. Draw features loosely like TopoDroid.
-
-## Open questions
-
-1. TopoDroid's colours are made for a black background. Are the darker versions in [Drawing styles](#drawing-styles) fine over the scan?
-2. Should `cm:pencil` lines be exported to Therion (as `u:pencil`), or dropped on export?
+9. Symbols are our own, drawn loosely like TopoDroid and Derek Bristol's symbol sheet. Colours are our own palette for viewing over a scan, with red walls.
+10. `cm:pencil` lines are exported to Therion as `u:pencil`.
