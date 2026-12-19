@@ -36,7 +36,7 @@ New lines go into the active scrap (click it in the list). **+ Plan** and **+ Cr
 
 - Click to add points. Enter or a double-click finishes. A click on the first point, or Shift+Enter, closes the line (for a column). Backspace removes the last point, Esc cancels.
 - A drag always pans, in every tool, so a slightly moved click still counts as a click.
-- With a line selected: drag a point to move it, Alt+click the line to add a point, Alt+click a point (or select it and press Delete) to remove it. The side panel changes the type, closes or opens the line, reverses it (R), splits it at the selected point, joins two lines, deletes it (Delete) or marks it confirmed.
+- With a line selected: drag a point to move it, Alt+click the line to add a point, Alt+click a point (or select it and press Delete) to remove it. The side panel changes the type, closes or opens the line, reverses it (R), splits it at the selected point, joins two lines (Shift+click the second line, then Join or J), deletes it (Delete) or marks it confirmed.
 - Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes.
 
 Provenance follows [the plan](../docs/ANNOTATOR.md#provenance): new lines are `manual`, editing a tool's line makes it `manual`, and deleting a tool's line marks it `rejected` instead of removing it.

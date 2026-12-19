@@ -331,7 +331,8 @@ function renderLinePanel() {
   $('lineMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
   $<HTMLButtonElement>('splitLine').disabled = state.vertex === null;
   $<HTMLButtonElement>('deletePoint').disabled = state.vertex === null || line.points.length <= minPoints(line);
-  $<HTMLButtonElement>('joinLines').disabled = state.selected.length !== 2 || !!line.closed || !!state.store?.line(state.selected[1])?.line.closed;
+  // Join stays clickable and says what's missing, so it's clear how to use it.
+  $<HTMLButtonElement>('joinLines').title = joinProblem() ?? 'Join the two selected lines at their nearest ends (J)';
   $<HTMLButtonElement>('confirmLine').disabled = m.review === 'confirmed';
 }
 
@@ -366,16 +367,27 @@ $('splitLine').onclick = () => {
   state.vertex = null;
   refreshUi();
 };
-$('joinLines').onclick = () => {
-  const b = state.store?.line(state.selected[1]);
-  if (!b) return;
-  editLine((scrap, line) => {
-    if (b.scrap !== scrap) return warn('Both lines must be in the same scrap.');
-    joinLines(scrap, line, b.line);
-  });
+/** Why the selected lines can't be joined, or null when they can. */
+function joinProblem(): string | null {
+  const a = primaryLine();
+  const b = state.selected.length === 2 ? state.store?.line(state.selected[1]) : null;
+  if (!a) return 'Select a line first.';
+  if (!b) return 'Shift+click a second line to join it to this one.';
+  if (a.line.closed || b.line.closed) return 'Closed lines can\'t be joined. Untick Closed first.';
+  if (a.scrap !== b.scrap) return 'Both lines must be in the same scrap.';
+  return null;
+}
+
+function join() {
+  const problem = joinProblem();
+  if (problem) return warn(problem);
+  const b = state.store!.line(state.selected[1])!;
+  editLine((scrap, line) => joinLines(scrap, line, b.line));
   state.selected = state.selected.slice(0, 1);
+  showHint();
   refreshUi();
-};
+}
+$('joinLines').onclick = () => join();
 
 function deleteSelection() {
   const store = state.store;
@@ -423,7 +435,10 @@ function showHint() {
   const hint = $('hint');
   if (state.tool === 'select') {
     hint.hidden = !state.selected.length;
-    hint.textContent = 'Drag a point to move it. Alt+click the line to add a point. Shift+click a second line to join.';
+    hint.textContent =
+      state.selected.length === 2
+        ? (joinProblem() ?? 'Two lines selected. Press Join (J) to connect them at their nearest ends.')
+        : 'Drag a point to move it. Alt+click the line to add a point. Shift+click a second line to join it.';
     return;
   }
   hint.hidden = false;
@@ -870,6 +885,7 @@ window.addEventListener('keydown', (e) => {
     return state.vertex !== null ? deleteVertex() : deleteSelection();
   }
   if (key === 'r' && state.selected.length) return editLine((_, line) => reverseLine(line));
+  if (key === 'j' && state.tool === 'select') return join();
   if (TOOL_KEYS[key]) return setTool(TOOL_KEYS[key]);
   if (e.key === '+' || e.key === '=') viewport.zoomBy(1.25);
   else if (e.key === '-') viewport.zoomBy(0.8);

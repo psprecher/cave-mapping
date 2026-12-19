@@ -88,13 +88,31 @@ try {
   check(!(await page.locator('#draft circle').count()), 'dragging pans instead of adding points');
   await page.keyboard.press('v');
 
+  // Join: two new open walls meeting at a point become one line.
+  await page.keyboard.press('w');
+  for (const [dx, dy] of [[-300, 200], [-260, 230]]) await page.mouse.click(cx + dx, cy + dy);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(600);
+  for (const [dx, dy] of [[-255, 233], [-210, 260]]) await page.mouse.click(cx + dx, cy + dy);
+  await page.keyboard.press('Enter');
+  const before = await page.locator('#overlay .line').count();
+  await page.keyboard.press('v');
+  await page.mouse.click(cx - 280, cy + 215);
+  await page.keyboard.down('Shift');
+  await page.mouse.click(cx - 232, cy + 246);
+  await page.keyboard.up('Shift');
+  check(/\+1 more selected/.test(await page.locator('#lineId').textContent()), 'Shift+click selects a second line');
+  await page.keyboard.press('j');
+  check((await page.locator('#overlay .line').count()) === before - 1, 'J joins the two lines');
+  check(/· 4 points/.test(await page.locator('#lineId').textContent()), 'the joined line has both lines\' points');
+
   // Save.
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => window.__saved);
   const saved = JSON.parse(await page.evaluate(() => window.__saved));
   const plan2 = saved.scraps.find((s) => s.id === 'plan-2');
   const added = plan2.lines.filter((l) => l.meta?.tool?.startsWith('editor/'));
-  check(added.length === 2 && added.some((l) => l.closed), 'saved file has the open and the closed wall, marked manual');
+  check(added.length >= 2 && added.some((l) => l.closed) && added.some((l) => !l.closed), 'saved file has the open and the closed wall, marked manual');
   check(/Saved/.test(await page.locator('#warnings').textContent()), 'reports the save');
   check(!errors.length, `no page errors ${errors.join(' ')}`);
   if (out) writeFileSync(out, await page.evaluate(() => window.__saved));
