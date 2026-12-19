@@ -106,3 +106,8 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 #draft { pointer-events: none; }
 #draft path { fill: none; stroke-width: 1.5; }
 #draft circle { fill: #ffd600; stroke: #333; }
+#snap { pointer-events: none; }
+#snap .join-line { fill: none; stroke: #ffd600; stroke-width: 7px; stroke-opacity: 0.6; stroke-linecap: round; stroke-linejoin: round; }
+#snap circle { fill: none; stroke-width: 2.5px; }
+#snap circle.join { stroke: #00a651; }
+#snap circle.touch { stroke: #555; stroke-dasharray: 3 3; }

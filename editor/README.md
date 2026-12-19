@@ -29,14 +29,22 @@ New lines go into the active scrap (click it in the list). **+ Plan** and **+ Cr
 
 | Tool | Key | Draws |
 |---|---|---|
-| Select | V | Select a line. Shift+click adds a second line (for Join). |
+| Select | V | Select a line to edit it. |
 | Wall | W | `wall`. Close it for a column. |
 | Presumed | P | `wall`, subtype `presumed` (dashed) |
 | Block | B | Closed `rock-border` (breakdown block) |
 
 - Click to add points. Enter or a double-click finishes. A click on the first point, or Shift+Enter, closes the line (for a column). Backspace removes the last point, Esc cancels.
 - A drag always pans, in every tool, so a slightly moved click still counts as a click.
-- With a line selected: drag a point to move it, Alt+click the line to add a point, Alt+click a point (or select it and press Delete) to remove it. The side panel changes the type, closes or opens the line, reverses it (R), splits it at the selected point, joins two lines (Shift+click the second line, then Join or J), deletes it (Delete) or marks it confirmed.
+- With a line selected: drag a point to move it, Alt+click the line to add a point, Alt+click a point (or select it and press Delete) to remove it. The side panel changes the type, closes or opens the line, reverses it (R), splits it at the selected point, deletes it (Delete) or marks it confirmed.
+
+### Joining lines with Shift
+
+Hold **Shift** to snap to a join point within 12 screen px: the end of an open line in the same scrap. A green ring marks the point, and the line that will be joined is highlighted.
+
+- **Drawing:** Shift+click on a line end to start or finish the new line there. If both lines are the same type, they become one line, which keeps the existing line's id. Shift+click on the new line's own first point closes it.
+- **Dragging:** Shift-drag the end of a selected line onto another line's end, and the two join when you release. Drag it onto the line's own other end to close it.
+- Ends of a different type (say a presumed wall meeting a solid wall) only snap, shown with a dashed ring. The lines meet there but stay separate. A middle point also only snaps.
 - Ctrl+Z undoes, Ctrl+Y or Ctrl+Shift+Z redoes.
 
 Provenance follows [the plan](../docs/ANNOTATOR.md#provenance): new lines are `manual`, editing a tool's line makes it `manual`, and deleting a tool's line marks it `rejected` instead of removing it.

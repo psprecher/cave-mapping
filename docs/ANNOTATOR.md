@@ -82,7 +82,9 @@ Lines are polylines, drawn by clicking points and finished with Enter or a doubl
 | Pit | `floor-step`, `closed: true` | A pit is a closed ledge loop with the ticks pointing in. On the page (y down) that means drawing it counter-clockwise. The app reverses the loop when needed so the ticks end up inside. |
 | Pencil | `cm:pencil` | General annotation line with no cave meaning, for notes, leaders or anything that doesn't fit another type. |
 
-Editing: drag a point, Alt-click a segment to insert a point, Delete to remove a point or line, split at a point, join two line ends, reverse direction, toggle closed, change type.
+Editing: drag a point, Alt-click a segment to insert a point, Delete to remove a point or line, split at a point, reverse direction, toggle closed, change type.
+
+Joining (Peter, 2026-12-19): hold Shift while drawing or while dragging a line end to snap to the nearest join point within 12 screen px. Join points are the ends of open lines in the scrap and, for closing, the line's own start (or other end). A ring marks the point and the line to be joined is highlighted; the join happens on the click or on release. Ends of a different type only snap, so the lines meet but stay separate.
 
 ### Floor and other point features
 

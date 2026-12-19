@@ -25,7 +25,9 @@ import {
   confirmItem,
   deletePoint,
   insertPoint,
+  joinDrawnLine,
   joinLines,
+  closeAtEnds,
   kindOf,
   LINE_KINDS,
   minPoints,
@@ -40,6 +42,7 @@ import {
   Store,
   touchItem,
 } from './store';
+import { nearestJoin, SNAP_RADIUS, type SnapQuery, type SnapTarget } from './snap';
 import { lineStyle } from './styles';
 import { validateDoc } from './validate';
 import { Viewport } from './viewport';
@@ -52,6 +55,7 @@ const scanEl = $<SVGImageElement>('scan');
 const overlay = $<SVGGElement>('overlay');
 const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
+const snapG = $<SVGGElement>('snap');
 
 type Tool = 'select' | 'wall' | 'presumed' | 'block';
 /** Screen px within which a click counts as hitting a point. */
@@ -69,6 +73,10 @@ interface State {
   vertex: number | null;
   draft: Pt[];
   cursor: Pt | null;
+  /** The line end the draft started on with Shift, if it joins. */
+  draftStart: SnapTarget | null;
+  /** The join point the pointer is snapped to right now. */
+  snap: SnapTarget | null;
 }
 const state: State = {
   store: null,
@@ -81,6 +89,8 @@ const state: State = {
   vertex: null,
   draft: [],
   cursor: null,
+  draftStart: null,
+  snap: null,
 };
 
 const viewport = new Viewport(svg, viewG, () => contentSize(), onViewChange, onCanvasClick);
@@ -136,6 +146,18 @@ function redraw() {
   });
   drawHandles();
   drawDraft();
+  drawSnap();
+}
+
+/** Show where Shift snaps: a ring on the point, and the line that will be joined highlighted. */
+function drawSnap() {
+  const t = state.snap;
+  if (!t || !state.store) { snapG.innerHTML = ''; return; }
+  const s = viewport.scale;
+  const target = t.lineId ? state.store.line(t.lineId)?.line : null;
+  const glow = t.join && target ? `<path class="join-line" d="${pathD(scalePts(target.points, s), false)}"/>` : '';
+  const [x, y] = [t.at[0] * s, t.at[1] * s];
+  snapG.innerHTML = `${glow}<circle class="${t.join ? 'join' : 'touch'}" cx="${round(x)}" cy="${round(y)}" r="9"/>`;
 }
 
 function primaryLine(): { scrap: Scrap; line: Line } | null {
@@ -316,7 +338,7 @@ function renderLinePanel() {
   if (!sel) return;
   const { line } = sel;
   const kind = kindOf(line);
-  $('lineId').textContent = `${line.id} · ${line.points.length} points${state.selected.length > 1 ? ` · +${state.selected.length - 1} more selected` : ''}`;
+  $('lineId').textContent = `${line.id} · ${line.points.length} points`;
   const select = $<HTMLSelectElement>('lineKind');
   select.innerHTML = Object.entries(LINE_KINDS)
     .map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`)
@@ -331,8 +353,6 @@ function renderLinePanel() {
   $('lineMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
   $<HTMLButtonElement>('splitLine').disabled = state.vertex === null;
   $<HTMLButtonElement>('deletePoint').disabled = state.vertex === null || line.points.length <= minPoints(line);
-  // Join stays clickable and says what's missing, so it's clear how to use it.
-  $<HTMLButtonElement>('joinLines').title = joinProblem() ?? 'Join the two selected lines at their nearest ends (J)';
   $<HTMLButtonElement>('confirmLine').disabled = m.review === 'confirmed';
 }
 
@@ -367,27 +387,7 @@ $('splitLine').onclick = () => {
   state.vertex = null;
   refreshUi();
 };
-/** Why the selected lines can't be joined, or null when they can. */
-function joinProblem(): string | null {
-  const a = primaryLine();
-  const b = state.selected.length === 2 ? state.store?.line(state.selected[1]) : null;
-  if (!a) return 'Select a line first.';
-  if (!b) return 'Shift+click a second line to join it to this one.';
-  if (a.line.closed || b.line.closed) return 'Closed lines can\'t be joined. Untick Closed first.';
-  if (a.scrap !== b.scrap) return 'Both lines must be in the same scrap.';
-  return null;
-}
 
-function join() {
-  const problem = joinProblem();
-  if (problem) return warn(problem);
-  const b = state.store!.line(state.selected[1])!;
-  editLine((scrap, line) => joinLines(scrap, line, b.line));
-  state.selected = state.selected.slice(0, 1);
-  showHint();
-  refreshUi();
-}
-$('joinLines').onclick = () => join();
 
 function deleteSelection() {
   const store = state.store;
@@ -435,17 +435,14 @@ function showHint() {
   const hint = $('hint');
   if (state.tool === 'select') {
     hint.hidden = !state.selected.length;
-    hint.textContent =
-      state.selected.length === 2
-        ? (joinProblem() ?? 'Two lines selected. Press Join (J) to connect them at their nearest ends.')
-        : 'Drag a point to move it. Alt+click the line to add a point. Shift+click a second line to join it.';
+    hint.textContent = 'Drag a point to move it; hold Shift while dragging an end to join it to another line end, or to its own other end to close it. Alt+click the line to add a point.';
     return;
   }
   hint.hidden = false;
   const closed = LINE_KINDS[state.tool].closed;
   hint.textContent = closed
     ? 'Click around the outline. Enter, a double-click or a click on the first point closes it. Esc cancels.'
-    : 'Click along the wall. Enter or a double-click finishes. A click on the first point (or Shift+Enter) closes it, as for a column. Backspace removes the last point, Esc cancels.';
+    : 'Click along the wall. Enter or a double-click finishes. Hold Shift to snap to a line end and join it, or to the first point to close the line. Backspace removes the last point, Esc cancels.';
 }
 
 /**
@@ -503,11 +500,19 @@ function onCanvasClick(e: PointerEvent) {
   const p = viewport.toImage(e.clientX, e.clientY);
   if (state.tool !== 'select') {
     if (state.draft.length === 0 && !drawingScrap(p)) return;
-    if (state.draft.length >= 3 && screenDist(p, state.draft[0]) <= SNAP) return finishDraft(true);
+    const snap = e.shiftKey ? drawSnapTarget(p) : null;
+    state.snap = null;
+    if (snap && snap.lineId === null) return finishDraft(true); // Shift on the start: close
+    if (!snap && state.draft.length >= 3 && screenDist(p, state.draft[0]) <= SNAP) return finishDraft(true);
     // A second click on the same spot finishes the line (the first click already placed the point).
-    if (isDoubleClick(e) && state.draft.length) return finishDraft(false);
-    state.draft.push(p);
+    if (!snap && isDoubleClick(e) && state.draft.length) return finishDraft(false);
+    state.draft.push(snap ? [...snap.at] : p);
+    if (snap?.join) {
+      if (state.draft.length === 1) state.draftStart = snap;
+      else return finishDraft(false, snap);
+    }
     drawDraft();
+    drawSnap();
     return;
   }
   const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('#overlay .item') as SVGElement | null;
@@ -523,8 +528,6 @@ function onCanvasClick(e: PointerEvent) {
       store.touched.add(found.scrap.id);
       state.vertex = store.change(() => insertPoint(found.line, seg.index, seg.at));
     }
-  } else if (e.shiftKey && state.selected.length) {
-    state.selected = state.selected.includes(id!) ? state.selected.filter((x) => x !== id) : [...state.selected, id!];
   } else {
     state.selected = [id!];
     state.vertex = null;
@@ -547,8 +550,20 @@ function isDoubleClick(e: PointerEvent): boolean {
   return double;
 }
 
-function finishDraft(closedByClick: boolean) {
+/** The join point near p for the line being drawn, if any. */
+function drawSnapTarget(p: Pt): SnapTarget | null {
+  const scrap = state.active ? state.store?.scrap(state.active) : undefined;
+  const kind = LINE_KINDS[state.tool];
+  if (!scrap || !kind) return null;
+  const q: SnapQuery = { scrap, type: kind.type, subtype: kind.subtype, draft: state.draft };
+  return nearestJoin(q, p, SNAP_RADIUS / viewport.scale);
+}
+
+function finishDraft(closedByClick: boolean, endOn: SnapTarget | null = null) {
   const store = state.store;
+  const startOn = state.draftStart;
+  state.draftStart = null;
+  state.snap = null;
   const kind = LINE_KINDS[state.tool];
   // A double-click also adds its two clicks as points: drop points that land on the previous one.
   const pts = state.draft.filter((p, i, a) => i === 0 || screenDist(p, a[i - 1]) > 2);
@@ -561,13 +576,16 @@ function finishDraft(closedByClick: boolean) {
     if (pts.length > 0) warn(closed ? 'An outline needs at least 3 points.' : 'A line needs at least 2 points.');
     return;
   }
-  const line = store.change(() => addLine(store, scrap, state.tool, pts, closed));
+  const line = store.change(() => {
+    const drawn = addLine(store, scrap, state.tool, pts, closed);
+    return closed ? drawn : joinDrawnLine(store, scrap, drawn, startOn?.lineId ?? null, endOn?.lineId ?? null);
+  });
   state.selected = [line.id];
   refreshUi();
 }
 
 // Dragging a handle moves that point.
-let pointDrag: { id: number; index: number; moved: boolean } | null = null;
+let pointDrag: { id: number; index: number; moved: boolean; snap: SnapTarget | null } | null = null;
 handlesG.addEventListener('pointerdown', (e) => {
   const c = (e.target as Element).closest('circle');
   if (!c || e.button !== 0 || !state.store) return;
@@ -578,7 +596,7 @@ handlesG.addEventListener('pointerdown', (e) => {
     return deleteVertex();
   }
   state.store.checkpoint();
-  pointDrag = { id: e.pointerId, index, moved: false };
+  pointDrag = { id: e.pointerId, index, moved: false, snap: null };
   state.vertex = index;
   handlesG.setPointerCapture(e.pointerId);
   renderLinePanel();
@@ -594,13 +612,33 @@ handlesG.addEventListener('pointermove', (e) => {
     state.store.touched.add(sel.scrap.id);
     pointDrag.moved = true;
   }
-  sel.line.points[pointDrag.index] = [Math.round(x), Math.round(y)];
+  // With Shift, snap to a join point. Only the ends of a line join; a middle point just snaps.
+  const last = sel.line.points.length - 1;
+  const end = sel.line.closed ? null : pointDrag.index === 0 ? 0 : pointDrag.index === last ? 1 : null;
+  const q: SnapQuery = { scrap: sel.scrap, type: sel.line.type, subtype: sel.line.subtype, dragging: { lineId: sel.line.id, end } };
+  const snap = e.shiftKey ? nearestJoin(q, [x, y], SNAP_RADIUS / viewport.scale) : null;
+  pointDrag.snap = snap;
+  state.snap = snap;
+  sel.line.points[pointDrag.index] = snap ? [...snap.at] : [Math.round(x), Math.round(y)];
   scheduleRedraw();
 });
 const endPointDrag = (e: PointerEvent) => {
   if (!pointDrag || e.pointerId !== pointDrag.id) return;
+  const snap = pointDrag.snap;
+  const sel = primaryLine();
   if (!pointDrag.moved) state.store?.dropCheckpoint();
+  else if (snap?.join && sel && snap.lineId) {
+    // Release on a join point: close the line on itself, or join the other line onto it.
+    if (snap.lineId === sel.line.id) {
+      closeAtEnds(sel.line);
+    } else {
+      const other = state.store!.line(snap.lineId);
+      if (other) joinLines(sel.scrap, sel.line, other.line);
+    }
+    state.vertex = null;
+  }
   pointDrag = null;
+  state.snap = null;
   refreshUi();
 };
 handlesG.addEventListener('pointerup', endPointDrag);
@@ -640,11 +678,27 @@ overlay.addEventListener('pointerover', (e) => {
 svg.addEventListener('pointermove', (e) => {
   const p = viewport.toImage(e.clientX, e.clientY);
   $('coords').textContent = state.store ? `x ${Math.round(p[0])}  y ${Math.round(p[1])} px` : '–';
-  if (state.tool !== 'select' && state.draft.length) {
-    state.cursor = p;
-    drawDraft();
-  }
+  lastPointer = { x: e.clientX, y: e.clientY, shift: e.shiftKey };
+  if (pointDrag) return;
+  if (state.tool !== 'select') updateDrawSnap(p, e.shiftKey);
 });
+
+let lastPointer = { x: 0, y: 0, shift: false };
+/** While drawing, show the snap under the pointer (Shift) and the rubber band to it. */
+function updateDrawSnap(p: Pt, shift: boolean) {
+  const snap = shift ? drawSnapTarget(p) : null;
+  state.snap = snap;
+  state.cursor = state.draft.length ? (snap ? snap.at : p) : null;
+  drawDraft();
+  drawSnap();
+}
+// Pressing or releasing Shift updates the snap without moving the mouse.
+for (const type of ['keydown', 'keyup'] as const) {
+  window.addEventListener(type, (e) => {
+    if (e.key !== 'Shift' || state.tool === 'select' || !state.store) return;
+    updateDrawSnap(viewport.toImage(lastPointer.x, lastPointer.y), type === 'keydown');
+  });
+}
 
 // ---- Loading ----
 
@@ -885,7 +939,6 @@ window.addEventListener('keydown', (e) => {
     return state.vertex !== null ? deleteVertex() : deleteSelection();
   }
   if (key === 'r' && state.selected.length) return editLine((_, line) => reverseLine(line));
-  if (key === 'j' && state.tool === 'select') return join();
   if (TOOL_KEYS[key]) return setTool(TOOL_KEYS[key]);
   if (e.key === '+' || e.key === '=') viewport.zoomBy(1.25);
   else if (e.key === '-') viewport.zoomBy(0.8);

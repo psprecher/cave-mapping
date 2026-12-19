@@ -383,3 +383,45 @@ export function joinLines(scrap: Scrap, a: Line, b: Line) {
   touchItem(a);
   removeItem(scrap, 'lines', b.id);
 }
+
+/**
+ * After a new line is drawn with Shift-snapped ends: join it to the lines it starts or ends on.
+ * An existing line keeps its id (the new line is merged into it). Starting and ending on the two
+ * ends of the same line closes that line. Returns the line that holds the result.
+ */
+export function joinDrawnLine(
+  store: Store,
+  scrap: Scrap,
+  drawn: Line,
+  startOn: string | null,
+  endOn: string | null,
+): Line {
+  let cur = drawn;
+  const start = startOn ? store.line(startOn)?.line : undefined;
+  if (start && start !== drawn) {
+    joinLines(scrap, start, cur);
+    cur = start;
+  }
+  const end = endOn ? store.line(endOn)?.line : undefined;
+  if (end && end === cur) {
+    closeAtEnds(cur);
+  } else if (end) {
+    // Keep the existing line's id when the new line only touches one existing line.
+    if (cur === drawn) {
+      joinLines(scrap, end, cur);
+      cur = end;
+    } else {
+      joinLines(scrap, cur, end);
+    }
+  }
+  return cur;
+}
+
+/** Close a line whose last point sits on its first point (dropping the duplicate). */
+export function closeAtEnds(line: Line) {
+  const pts = line.points;
+  const [a, b] = [pts[0], pts[pts.length - 1]];
+  if (pts.length > 3 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1) pts.pop();
+  line.closed = pts.length >= 3;
+  touchItem(line);
+}

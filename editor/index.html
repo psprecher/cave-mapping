@@ -38,7 +38,7 @@
     <main class="workspace">
       <nav class="tools" id="tools">
         <button data-tool="select" class="on" title="Select and edit lines (V). Drag a point to move it, Alt+click a line to add a point.">Select</button>
-        <button data-tool="wall" title="Draw a wall (W). Click points, Enter or double-click to finish. Click the first point (or Shift+Enter) to close the outline, as for a column.">Wall</button>
+        <button data-tool="wall" title="Draw a wall (W). Click points, Enter or double-click to finish. Hold Shift to snap to a line end and join it, or to the first point to close it (a column).">Wall</button>
         <button data-tool="presumed" title="Draw a presumed (dashed) wall (P)">Presumed</button>
         <button data-tool="block" title="Draw a breakdown block, a closed outline with floor inside (B)">Block</button>
       </nav>
@@ -50,6 +50,7 @@
             <g id="overlay"></g>
             <g id="handles"></g>
             <g id="draft"></g>
+            <g id="snap"></g>
           </g>
         </svg>
         <div id="empty" class="empty">
@@ -100,7 +101,6 @@
             <div class="row wrap">
               <button id="reverseLine" class="small" title="Reverse the point order (R)">Reverse</button>
               <button id="splitLine" class="small" title="Split the line at the selected point">Split here</button>
-              <button id="joinLines" class="small" title="Join the two selected lines at their nearest ends (J). Shift+click a second line to select it.">Join</button>
               <button id="deletePoint" class="small" title="Delete the selected point">Delete point</button>
               <button id="deleteLine" class="small" title="Delete the line (Delete)">Delete line</button>
               <button id="confirmLine" class="small" title="Mark as checked by a person">Confirm</button>

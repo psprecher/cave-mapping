@@ -88,23 +88,52 @@ try {
   check(!(await page.locator('#draft circle').count()), 'dragging pans instead of adding points');
   await page.keyboard.press('v');
 
-  // Join: two new open walls meeting at a point become one line.
+  // Shift-snap joining. Draw wall A, then wall B starting on A's end with Shift: one line.
   await page.keyboard.press('w');
-  for (const [dx, dy] of [[-300, 200], [-260, 230]]) await page.mouse.click(cx + dx, cy + dy);
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(600);
-  for (const [dx, dy] of [[-255, 233], [-210, 260]]) await page.mouse.click(cx + dx, cy + dy);
+  await page.mouse.click(cx - 300, cy + 200);
+  await page.mouse.click(cx - 260, cy + 230);
   await page.keyboard.press('Enter');
   const before = await page.locator('#overlay .line').count();
-  await page.keyboard.press('v');
-  await page.mouse.click(cx - 280, cy + 215);
+  await page.waitForTimeout(600);
   await page.keyboard.down('Shift');
-  await page.mouse.click(cx - 232, cy + 246);
+  await page.mouse.move(cx - 255, cy + 234);
+  check((await page.locator('#snap circle.join').count()) === 1, 'Shift shows a join ring at a line end');
+  await page.mouse.click(cx - 255, cy + 234); // 6 px off: snaps to A's end
   await page.keyboard.up('Shift');
-  check(/\+1 more selected/.test(await page.locator('#lineId').textContent()), 'Shift+click selects a second line');
-  await page.keyboard.press('j');
-  check((await page.locator('#overlay .line').count()) === before - 1, 'J joins the two lines');
-  check(/· 4 points/.test(await page.locator('#lineId').textContent()), 'the joined line has both lines\' points');
+  await page.mouse.click(cx - 210, cy + 260);
+  await page.keyboard.press('Enter');
+  check((await page.locator('#overlay .line').count()) === before, 'a line started on a line end with Shift joins it');
+  check(/· 3 points/.test(await page.locator('#lineId').textContent()), 'the joined line has 3 points');
+
+  // Self-join while drawing: Shift+click near the start closes the line.
+  await page.waitForTimeout(600);
+  for (const [dx, dy] of [[-300, -200], [-250, -200], [-250, -150]]) await page.mouse.click(cx + dx, cy + dy);
+  await page.keyboard.down('Shift');
+  await page.mouse.click(cx - 296, cy - 196);
+  await page.keyboard.up('Shift');
+  check(/· 3 points/.test(await page.locator('#lineId').textContent()) && (await page.locator('#lineClosed').isChecked()), 'Shift+click on the start closes the line');
+
+  // Shift-drag a line end onto another line's end: joined on release.
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx + 200, cy + 200);
+  await page.mouse.click(cx + 240, cy + 200);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx + 300, cy + 200);
+  await page.mouse.click(cx + 340, cy + 200);
+  await page.keyboard.press('Enter');
+  const before2 = await page.locator('#overlay .line').count();
+  await page.keyboard.press('v');
+  const endHandle = await page.locator('#handles circle').first().boundingBox(); // start of the second wall
+  await page.mouse.move(endHandle.x + endHandle.width / 2, endHandle.y + endHandle.height / 2);
+  await page.keyboard.down('Shift');
+  await page.mouse.down();
+  await page.mouse.move(cx + 245, cy + 203, { steps: 6 });
+  check((await page.locator('#snap .join-line').count()) === 1, 'Shift-drag highlights the line it will join');
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  check((await page.locator('#overlay .line').count()) === before2 - 1, 'releasing joins the two lines');
+  check(/· 3 points/.test(await page.locator('#lineId').textContent()), 'the joined line has both lines\' points, meeting at one');
 
   // Save.
   await page.keyboard.press('Control+s');
