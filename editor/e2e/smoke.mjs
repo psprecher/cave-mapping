@@ -230,6 +230,25 @@ try {
   await page.mouse.click(cx - 330, cy + 70);
   check((await page.locator('#handles circle.unset').count()) === 0, 'Place label then a click sets the label position');
 
+  // Text labels: click the middle of the writing, type it.
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('t');
+  await page.waitForTimeout(600);
+  const points0 = await page.locator('#overlay .point').count();
+  await page.mouse.click(cx + 100, cy + 200);
+  check(await page.locator('#textInput').isVisible(), 'the Text tool opens a box at the click');
+  await page.keyboard.type('Too low');
+  await page.keyboard.press('Enter');
+  check((await page.locator('#overlay .point').count()) === points0 + 1, 'adds a text label');
+  await page.keyboard.press('v');
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx + 100, cy + 200);
+  check((await page.locator('#pointText').inputValue()) === 'Too low', 'clicking a label selects it');
+  await page.locator('#pointAngle').fill('90');
+  await page.locator('#pointAngle').press('Enter');
+  await page.locator('#pointSize').selectOption('l');
+  check((await page.locator('#overlay .point.selected').getAttribute('transform')).includes('rotate(90)'), 'turns the label');
+
   // Save.
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => window.__saved);
@@ -242,6 +261,8 @@ try {
   check(cut9?.section === 'xs-9' && cut9.look === 'right' && xs9?.projection === 'cross-section' && xs9.lines?.[0]?.closed, 'saved file has the cut and its linked section with the outline');
   const sts = plan2.stations ?? [];
   check(sts.length === 2 && sts[0].name === 'CI131' && sts[0].label_at?.length === 2 && sts[1].name === 'CI132' && sts[1].label_text === '132' && sts[1].label_at?.length === 2, 'saved file has both stations with their label positions');
+  const lab = plan2.points?.find((p) => p.type === 'label' && p.text === 'Too low');
+  check(lab?.orientation_deg === 90 && lab.size === 'l', 'saved file has the label with its angle and size');
   check(/Saved/.test(await page.locator('#warnings').textContent()), 'reports the save');
   check(!errors.length, `no page errors ${errors.join(' ')}`);
   if (out) writeFileSync(out, await page.evaluate(() => window.__saved));

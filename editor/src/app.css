@@ -91,7 +91,8 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 .tools button.on { background: #dfe8ff; border-color: #6b8fe0; box-shadow: inset 0 0 0 1px #6b8fe0; }
 .form { display: flex; flex-direction: column; gap: 6px; }
 .form label { display: flex; align-items: center; gap: 6px; }
-.form label input:not([type]), .form label select { flex: 1; min-width: 0; font: inherit; padding: 2px 4px; }
+.form label textarea { flex: 1; min-width: 0; font: inherit; padding: 2px 4px; resize: vertical; }
+.form label input:not([type]), .form label input[type=number], .form label select { flex: 1; min-width: 0; font: inherit; padding: 2px 4px; }
 .form .check { gap: 4px; }
 .row.wrap { flex-wrap: wrap; }
 .mono { font: 11px/1.4 ui-monospace, Consolas, monospace; }
@@ -117,5 +118,6 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 #snap circle { fill: none; stroke-width: 2.5px; }
 #snap circle.join { stroke: #00a651; }
 #snap circle.touch { stroke: #555; stroke-dasharray: 3 3; }
+.float-input.wide { width: 14em; }
 .float-input { position: absolute; z-index: 5; width: 7em; font: 13px system-ui, sans-serif; padding: 2px 4px; border: 2px solid #1a237e; border-radius: 3px; }
 [hidden] { display: none !important; }

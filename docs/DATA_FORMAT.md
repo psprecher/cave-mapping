@@ -137,7 +137,7 @@ The filled open passage that our fill tools compute is not stored. It is rebuilt
 ```
 
 - `type`: a Therion point type or a `cm:` extension.
-- Optional: `subtype`, `orientation_deg` (clockwise from page up), `size` (`xs` to `xl`) and `text` (for `label`, `remark`, `height` and similar).
+- Optional: `subtype`, `orientation_deg` (clockwise from page up), `size` (`xs` to `xl`) and `text` (for `label`, `remark`, `height` and similar). For a `label`, `at` is the middle of the text, as in Therion's default alignment, and a newline in `text` starts a new line.
 
 ### Cross-section cuts
 

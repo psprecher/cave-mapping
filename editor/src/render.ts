@@ -57,7 +57,7 @@ export function renderScrap(scrap: Scrap, opts: RenderOptions, faded = false): s
   for (const a of scrap.areas ?? []) if (!isRejected(a)) out.push(renderArea(a, byId, s));
   for (const l of lines) out.push(renderLine(l, s, opts.selected?.has(l.id)));
   for (const c of scrap.cuts ?? []) if (!isRejected(c) && !(faded && c.section === opts.active)) out.push(renderCut(c, s, opts.selected?.has(c.id)));
-  for (const p of scrap.points ?? []) if (!isRejected(p)) out.push(renderPoint(p, s));
+  for (const p of scrap.points ?? []) if (!isRejected(p)) out.push(renderPoint(p, s, opts.selected?.has(p.id)));
   for (const st of scrap.stations ?? []) if (!isRejected(st)) out.push(renderStation(st, s, opts.selected?.has(st.id)));
   out.push('</g>');
   return out.join('');
@@ -157,8 +157,13 @@ export function pointGlyph(p: Point): string {
       return `<path d="M-8 -2l3 -4l4 1l1 4l-4 3zM2 1l4 -2l3 3l-2 4l-4 -1z" stroke="${c}" stroke-width="1.2" fill="none" stroke-linejoin="round"/>`;
     case 'continuation':
       return `<text class="halo glyph" fill="${c}" text-anchor="middle" dominant-baseline="central">?</text>`;
-    case 'label':
-      return `<text class="halo label" fill="${c}" dominant-baseline="central">${esc(p.text ?? '')}</text>`;
+    case 'label': {
+      // `at` is the middle of the text. Lines split on newlines.
+      const size = LABEL_SIZES[(p.size as string) ?? 'm'] ?? LABEL_SIZES.m;
+      const lines = (p.text ?? '').split('\n');
+      const tspans = lines.map((l, i) => `<tspan x="0" dy="${i === 0 ? round((-(lines.length - 1) / 2) * size * 1.15) : round(size * 1.15)}">${esc(l)}</tspan>`).join('');
+      return `<text class="halo label" fill="${c}" text-anchor="middle" dominant-baseline="central" style="font-size:${size}px">${tspans}</text>`;
+    }
     default:
       return `<circle r="3" fill="${c}"/>`;
   }
@@ -167,12 +172,15 @@ export function pointGlyph(p: Point): string {
 /** Point symbols are drawn on a 16 px grid and scaled up a little to read well over the scan. */
 export const POINT_SCALE = 1.4;
 
-export function renderPoint(p: Point, s: number): string {
+/** Font size in screen px for each label `size`. */
+export const LABEL_SIZES: Record<string, number> = { xs: 9, s: 11, m: 13, l: 16, xl: 20 };
+
+export function renderPoint(p: Point, s: number, selected = false): string {
   const [x, y] = pt(p.at, s);
   const sym = p.type !== 'label';
-  const rot = (p.orientation_deg && sym ? ` rotate(${p.orientation_deg})` : '') + (sym ? ` scale(${POINT_SCALE})` : '');
+  const rot = (p.orientation_deg ? ` rotate(${p.orientation_deg})` : '') + (sym ? ` scale(${POINT_SCALE})` : '');
   const title = p.text && p.type !== 'label' ? `<title>${esc(p.type)}: ${esc(p.text)}</title>` : `<title>${esc(p.type)}</title>`;
-  return `<g class="item point" data-id="${esc(p.id)}" data-type="${esc(p.type)}" transform="translate(${round(x)} ${round(y)})${rot}">${title}${pointGlyph(p)}</g>`;
+  return `<g class="item point${selected ? ' selected' : ''}" data-id="${esc(p.id)}" data-type="${esc(p.type)}" transform="translate(${round(x)} ${round(y)})${rot}">${title}${pointGlyph(p)}</g>`;
 }
 
 export function renderStation(st: Station, s: number, selected = false): string {

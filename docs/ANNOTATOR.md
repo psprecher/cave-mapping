@@ -92,7 +92,7 @@ Click to place. v1 types: `sand`, `mud`, `bedrock`, `blocks` (breakdown) and `co
 
 ### Text annotations
 
-The Text tool places a `label` point with its `text`, edited in the side panel. Labels are shown as the text itself so they can be lined up with the writing on the scan.
+The Text tool (T) places a `label` point with its `text`: click the middle of the writing and type it in a box there. `at` is the middle of the text. The side panel edits the text (multi-line), `orientation_deg` and `size`. Labels are shown as the text itself, centred on `at`, so they can be lined up with the writing on the scan. Done 2026-12-19.
 
 ### Cross sections
 
