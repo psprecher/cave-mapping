@@ -7,6 +7,8 @@ Reads <sample dir>/plan-sections.json (tools/plan_sections) and <sample dir>/cro
 - one plan scrap per plan section, with its wall lines;
 - one cross-section scrap per cross section, its outline(s) as closed walls, and its cut, placed in the
   plan scrap nearest to it.
+If <sample dir>/calibration.json exists (scale bar and north arrow, read by hand), its entries become
+page.calibration.
 
 The default output is <sample dir>/<page id>.scraps.json, where the page id is the scan's file name without
 its extension. Run tools/cavemap/validate.py on it afterwards. Re-running replaces the whole file.
@@ -67,6 +69,9 @@ def build(sample_dir):
     frame = {"kind": "image", "image": "scan"}
     page = {"id": os.path.splitext(image)[0],
             "images": [{"id": "scan", "path": image, "sha256": hashlib.sha256(data).hexdigest(), "width": w, "height": h}]}
+    cal_path = os.path.join(sample_dir, "calibration.json")
+    if os.path.exists(cal_path):  # scale bar and north arrow, read by hand
+        page["calibration"] = json.load(open(cal_path))["calibration"]
 
     # plan scraps
     plans = []
@@ -106,7 +111,8 @@ def build(sample_dir):
         "format": "cavemap-scraps", "version": "0.1", "page": page, "scraps": plans + sections, "survey": None,
         "meta": {"tool": "tools/cavemap/build_scraps.py",
                  "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts) only. "
-                         "Stations, ledges, floor symbols, notes and calibration are not added yet."},
+                         "Stations, ledges, floor symbols and notes are not added yet."
+                         + ("" if "calibration" in page else " Calibration is not added yet.")},
     }
 
 
