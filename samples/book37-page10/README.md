@@ -13,7 +13,7 @@ The plan sections and cross sections together as one [scraps file](../../docs/DA
 - 3 plan scraps with their wall lines (dashed walls as `wall` subtype `presumed`; the closures used only for the fill are left out).
 - 8 cross-section scraps, each outline region as a closed wall, linked to its cut in the plan scrap.
 
-Stations, ledges, floor symbols, notes and the scale are not in it yet.
+Stations, ledges, floor symbols and notes are not in it yet. The scale bar and north arrow are read by hand into `calibration.json` (37.6 px/m, north 1.5° from page up), which the build script copies into `page.calibration`.
 
 ```
 python tools/cavemap/build_scraps.py samples/book37-page10
