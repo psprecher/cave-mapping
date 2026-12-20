@@ -1,0 +1,17 @@
+{
+  "note": "Scale and north for book37-page10.jpg, read by hand from the scan (2026-12-20). Copied into page.calibration by tools/cavemap/build_scraps.py.",
+  "calibration": [
+    {
+      "image": "scan",
+      "px_per_m": 37.6,
+      "north_deg": 1.5,
+      "scale_bar": {"from": [1577, 212], "to": [1765, 212], "length": 5, "unit": "m"},
+      "north_arrow": {"from": [1523, 150], "to": [1524, 112]},
+      "meta": {
+        "origin": "manual",
+        "review": "confirmed",
+        "note": "No bar is drawn: '0' and '5 m' are written over the grid lines at x 1577 and 1765 on the top grid line (y 212), 5 squares of 37.6 px, so 1 square = 1 m. North: the 'N' arrow above the '0', traced along its shaft from tail to head; it is 1.5 degrees off page up, within drawing error."
+      }
+    }
+  ]
+}
