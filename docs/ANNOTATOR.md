@@ -94,6 +94,13 @@ Click to place. v1 types: `sand`, `mud`, `bedrock`, `blocks` (breakdown) and `co
 
 The Text tool (T) places a `label` point with its `text`: click the middle of the writing and type it in a box there. `at` is the middle of the text. The side panel edits the text (multi-line), `orientation_deg` and `size`. Labels are shown as the text itself, centred on `at`, so they can be lined up with the writing on the scan. Done 2026-12-19.
 
+### Scale bar and north arrow
+
+Done 2026-12-20, at Peter's request. They fill `page.calibration` for the open scan.
+
+- **Scale (M):** click both ends of the scale bar, then type its length (`5 m`, `10 ft`). This records `scale_bar` and works out `px_per_m`. The panel can change the length later.
+- **North (N):** click the tail, then the head of the north arrow. This records `north_arrow` and `north_deg` (clockwise from page up). The panel can also take a typed angle, or "No north arrow" (`north_deg: null`).
+
 ### Cross sections
 
 1. In a plan scrap, the Cut tool takes two clicks across the passage (`from`, then `to`) and a third click on the side the section looks towards, which sets `look` to `left` or `right`. The tick tip can optionally be placed too.
@@ -115,7 +122,7 @@ Needed later to fit scraps to the survey. Click the station mark for `at` and ty
 
 ### Keeping what the app doesn't know
 
-Points, lines and areas of types the app doesn't support, `x-` keys, `survey`, `calibration` and page metadata are kept exactly as loaded. Unknown types are drawn in grey and can be selected and moved but not retyped. Ids are never reused: new ids follow the existing pattern (`plan-2-w5`) and count past the highest one in the file.
+Points, lines and areas of types the app doesn't support, `x-` keys, `survey` and page metadata are kept exactly as loaded. Unknown types are drawn in grey and can be selected and moved but not retyped. Ids are never reused: new ids follow the existing pattern (`plan-2-w5`) and count past the highest one in the file.
 
 ## Drawing styles
 
@@ -165,7 +172,6 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 - Areas (`water`, `sump`, `sand`, `clay`, `blocks`) and their `border` lines.
 - More line types: `slope`, `water-flow`, `survey`, underlying and overlying walls.
 - More point types (formations, `air-draught`, `height`, `water-flow` with direction, `remark`), with `orientation_deg` and `size`.
-- Scale bar and north arrow tool, filling `page.calibration`.
 - Page metadata form (title, cave, date, team).
 - Survey block: shot entry from the notes page.
 - `elevation` and `extended` profiles, and editing `local` frame scraps.

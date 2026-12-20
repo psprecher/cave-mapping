@@ -1,5 +1,6 @@
 // Tool buttons drawn as samples of what they make, using the same styles as the drawing.
 
+import { renderCalibration, renderScaleBar } from './calibration';
 import type { Line, Pt } from './model';
 import { renderCut, renderLine, renderPoint, renderStation } from './render';
 import { LINE_KINDS } from './store';
@@ -18,7 +19,11 @@ const ARROW = `<path d="M17 4 L17 22 L21.5 17.5 L25 25 L28 23.6 L24.5 16.3 L30.5
 export function toolIcon(tool: string): string {
   let body = ARROW;
   const kind = LINE_KINDS[tool];
-  if (tool === 'text') {
+  if (tool === 'scale') {
+    body = renderScaleBar({ from: [8, 18], to: [36, 18], length: 5, unit: 'm' }, 1).replace(/<text[^>]*>[^<]*<\/text>/, '');
+  } else if (tool === 'north') {
+    body = renderCalibration({ image: '', north_arrow: { from: [16, 25], to: [16, 8] } }, 1).replace(/<text[^>]*>[^<]*<\/text>/, '') + `<text x="29" y="15" font-size="12" font-weight="700" fill="#c2185b" text-anchor="middle" dominant-baseline="central">N</text>`;
+  } else if (tool === 'text') {
     body = renderPoint({ id: '', type: 'label', at: [22, 14], text: 'Abc', size: 'l' }, 1).replace(/<title>[^<]*<\/title>/, '');
   } else if (tool === 'station') {
     body = renderStation({ id: '', name: '', at: [15, 17], label_text: '127' }, 1).replace(/<circle class="hit"[^>]*\/>/, '').replace(/<title>[^<]*<\/title>/, '');

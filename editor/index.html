@@ -46,6 +46,8 @@
         <button data-tool="text" data-key="T" aria-label="Text" title="Text (T): click the middle of the writing and type it. Select a label to turn it or change its size.">Text</button>
         <button data-tool="cut" data-key="X" aria-label="Cross-section cut" title="Cross-section cut (X): click across the passage, then on the side the section looks towards. This adds a cross-section scrap to draw the outline in.">Cut</button>
         <button data-tool="station" data-key="S" aria-label="Survey station" title="Survey station (S): click the station mark and type the label. A bare number takes the letters of the last station. Select it later to place the label on the written number.">Station</button>
+        <button data-tool="scale" data-key="M" aria-label="Scale bar" title="Scale bar (M): click both ends of the scale bar and type its length. Sets the page scale.">Scale</button>
+        <button data-tool="north" data-key="N" aria-label="North arrow" title="North arrow (N): click the tail, then the head of the north arrow.">North</button>
       </nav>
 
       <div id="stage" class="stage">
@@ -58,6 +60,7 @@
             <g id="snap"></g>
           </g>
         </svg>
+        <input id="lengthInput" class="float-input" hidden autocomplete="off" aria-label="Scale bar length" />
         <input id="textInput" class="float-input wide" hidden autocomplete="off" aria-label="Label text" />
         <input id="stationInput" class="float-input" hidden autocomplete="off" spellcheck="false" aria-label="Station label" />
         <div id="empty" class="empty">
@@ -126,6 +129,19 @@
               <button id="showSection" class="small" title="Go to the cross section (or double-click the cut)">Show section</button>
               <button id="deleteCut" class="small" title="Delete the cut (Delete). An empty section made for it goes too.">Delete cut</button>
               <button id="confirmCut" class="small" title="Mark as checked by a person">Confirm</button>
+            </div>
+          </div>
+        </section>
+        <section id="calSection" hidden>
+          <h2>Scale and north</h2>
+          <div class="form">
+            <div id="calScale" class="sub"></div>
+            <label>Bar length <input id="calLength" title="Length of the scale bar, such as 5 m or 10 ft" /></label>
+            <label>North <input id="calNorth" type="number" step="1" title="Direction of north, degrees clockwise from page up" /> °</label>
+            <div id="calNorthNote" class="sub"></div>
+            <div class="row wrap">
+              <button id="calClearScale" class="small" title="Forget the scale">Clear scale</button>
+              <button id="calNoNorth" class="small" title="This page has no north arrow">No north arrow</button>
             </div>
           </div>
         </section>

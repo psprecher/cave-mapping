@@ -69,7 +69,7 @@ Example: [schema/examples/book37-page10-excerpt.scraps.json](../schema/examples/
 ```
 
 - `images`: the scans of this spread. `path` is relative to the scraps file. `sha256` lets a tool notice when a scan was replaced.
-- `calibration`: one entry per image. `px_per_m` turns pixels into metres. `north_deg` is the direction of north, clockwise from page up, or `null` when the page has no north arrow. `scale_bar` records the bar it was measured from.
+- `calibration`: one entry per image. `px_per_m` turns pixels into metres; it is absent until the scale has been measured. `north_deg` is the direction of north, clockwise from page up, or `null` when the page has no north arrow. `scale_bar` records the bar it was measured from, and `north_arrow` (`from` tail, `to` head) the arrow north was measured from.
 
 ### Scraps
 
