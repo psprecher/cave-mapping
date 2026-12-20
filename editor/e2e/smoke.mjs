@@ -249,6 +249,35 @@ try {
   await page.locator('#pointSize').selectOption('l');
   check((await page.locator('#overlay .point.selected').getAttribute('transform')).includes('rotate(90)'), 'turns the label');
 
+  // Scale bar and north arrow: two clicks each, from image coordinates.
+  await page.evaluate(() => document.activeElement?.blur()); // leave the panel field
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('0'); // fit the page, so the scale bar at the top is in view
+  await page.waitForTimeout(300);
+  const toScreen = (x, y) =>
+    page.evaluate(([x, y]) => {
+      const scan = document.getElementById('scan');
+      const s = Number(scan.getAttribute('width')) / 2880;
+      const m = new DOMPoint(x * s, y * s).matrixTransform(document.getElementById('view').getScreenCTM());
+      return [m.x, m.y];
+    }, [x, y]);
+  await page.keyboard.press('m');
+  await page.waitForTimeout(600);
+  await page.mouse.click(...(await toScreen(1577, 212)));
+  await page.mouse.click(...(await toScreen(1765, 212)));
+  check(await page.locator('#lengthInput').isVisible(), 'the Scale tool asks for the bar length');
+  await page.keyboard.type('5 m');
+  await page.keyboard.press('Enter');
+  const ppm = Number(/([\d.]+) px\/m/.exec(await page.locator('#calScale').textContent())?.[1]);
+  check(Math.abs(ppm - 37.6) < 1, `measures the scale (${ppm} px/m, 37.6 expected)`);
+  check((await page.locator('#overlay .calibration.scale').count()) === 1, 'draws the scale bar');
+  await page.keyboard.press('n');
+  await page.waitForTimeout(600);
+  await page.mouse.click(...(await toScreen(2700, 500)));
+  await page.mouse.click(...(await toScreen(2700, 300)));
+  const north = Number(await page.locator('#calNorth').inputValue());
+  check(Math.min(north, 360 - north) < 2, `measures north from the arrow (${north}°)`);
+
   // Save.
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => window.__saved);
@@ -263,6 +292,8 @@ try {
   check(sts.length === 2 && sts[0].name === 'CI131' && sts[0].label_at?.length === 2 && sts[1].name === 'CI132' && sts[1].label_text === '132' && sts[1].label_at?.length === 2, 'saved file has both stations with their label positions');
   const lab = plan2.points?.find((p) => p.type === 'label' && p.text === 'Too low');
   check(lab?.orientation_deg === 90 && lab.size === 'l', 'saved file has the label with its angle and size');
+  const cal = saved.page.calibration?.find((c) => c.image === 'scan');
+  check(cal?.px_per_m > 36 && cal.scale_bar?.length === 5 && cal.north_arrow && typeof cal.north_deg === 'number', 'saved file has the scale and north');
   check(/Saved/.test(await page.locator('#warnings').textContent()), 'reports the save');
   check(!errors.length, `no page errors ${errors.join(' ')}`);
   if (out) writeFileSync(out, await page.evaluate(() => window.__saved));

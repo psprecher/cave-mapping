@@ -158,7 +158,8 @@
         },
         "px_per_m": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "exclusiveMinimum": 0,
+          "description": "Scale of the image. Absent until a scale bar has been measured."
         },
         "north_deg": {
           "type": [
@@ -198,13 +199,32 @@
           },
           "additionalProperties": false
         },
+        "north_arrow": {
+          "type": "object",
+          "description": "The north arrow as drawn on the page, from tail to head. north_deg is measured from it.",
+          "properties": {
+            "from": {
+              "$ref": "#/$defs/xy"
+            },
+            "to": {
+              "$ref": "#/$defs/xy"
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "patternProperties": {
+            "^x-": {}
+          },
+          "additionalProperties": false
+        },
         "meta": {
           "$ref": "#/$defs/meta"
         }
       },
       "required": [
-        "image",
-        "px_per_m"
+        "image"
       ],
       "patternProperties": {
         "^x-": {}

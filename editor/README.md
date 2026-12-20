@@ -2,7 +2,7 @@
 
 A web app for tracing scanned cave sketches by hand and saving them as [scraps files](../docs/DATA_FORMAT.md). The plan is in [docs/ANNOTATOR.md](../docs/ANNOTATOR.md).
 
-Status: build steps 1, 2, 4 and 5, and text labels from step 3. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns), breakdown blocks, ledges, ceiling steps, cross-section cuts, survey stations and text labels, and save. Pencil and floor symbols come next.
+Status: build steps 1, 2, 4 and 5, and text labels from step 3, plus the scale bar and north arrow. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns), breakdown blocks, ledges, ceiling steps, cross-section cuts, survey stations, text labels, the scale bar and the north arrow, and save. Pencil and floor symbols come next.
 
 ## Run it
 
@@ -36,6 +36,8 @@ The tool buttons on the left show a sample of the line each one draws, with its 
 | Ledge | L | `floor-step`. Ticks go on the left of the drawing direction (R flips them). Close it for a pit: the loop is turned so the ticks point inward. |
 | Ceiling | C | `ceiling-step`, dashed with ticks. Same tick rules; closed it is a dome. |
 | Text | T | A text label (see below). |
+| Scale | M | The scale bar: click both ends, type its length (`5 m`, `10 ft`). Sets `page.calibration` `px_per_m`. |
+| North | N | The north arrow: click its tail, then its head. Sets `north_deg`. |
 | Station | S | A survey station (see below). |
 | Cut | X | A cross-section cut, with a new cross-section scrap linked to it (see below). |
 
@@ -55,6 +57,10 @@ While a cross section is active, its cut stays at full strength on the faded pla
 
 1. Press **T** and click the middle of the writing on the scan. Type the text in the box that opens and press Enter. The Text tool stays on for the next label.
 2. Click a label to select it. Drag it to move it. In the panel, edit the text (Enter in the box starts a new line), turn it with **Angle** (degrees clockwise from page up), or change its **Size** (xs to xl).
+
+### Scale and north
+
+The **Scale and north** panel shows the scan's calibration. Change the bar length there, type a north angle (degrees clockwise from page up), mark the page as having no north arrow, or clear the scale. Using a tool again replaces what it measured.
 
 ### Stations
 

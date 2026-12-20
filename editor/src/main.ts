@@ -15,6 +15,18 @@ import {
   saveText,
   type Loaded,
 } from './files';
+import {
+  bearing,
+  calibrationOf,
+  clearScale,
+  parseLength,
+  renderCalibration,
+  renderScaleBar,
+  setNorthArrow,
+  setNorthDeg,
+  setScaleBar,
+  setScaleLength,
+} from './calibration';
 import { formatJson } from './format';
 import { pathD, round, scalePts } from './geometry';
 import type { Cut, Line, PageImage, Point, Pt, Scrap, Station } from './model';
@@ -71,7 +83,7 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station' | 'text';
+type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station' | 'text' | 'scale' | 'north';
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 
@@ -151,13 +163,16 @@ function redraw() {
     scanEl.setAttribute('width', String(l.image.width * s));
     scanEl.setAttribute('height', String(l.image.height * s));
   }
-  overlay.innerHTML = renderDoc(store.doc, {
-    scale: s,
-    visible: state.visible,
-    active: state.active,
-    showBoxes: state.showBoxes,
-    selected: new Set(state.selected),
-  });
+  const image = imageId();
+  const cal = image ? calibrationOf(store.doc, image) : undefined;
+  overlay.innerHTML =
+    renderDoc(store.doc, {
+      scale: s,
+      visible: state.visible,
+      active: state.active,
+      showBoxes: state.showBoxes,
+      selected: new Set(state.selected),
+    }) + (cal ? renderCalibration(cal, s) : '');
   drawHandles();
   drawDraft();
   drawSnap();
@@ -231,6 +246,7 @@ function drawDraft() {
   if (state.tool === 'cut') return drawCutDraft();
   if (state.tool === 'station') return drawStationDraft();
   if (state.tool === 'text') return;
+  if (state.tool === 'scale' || state.tool === 'north') return drawCalibrationDraft();
   const kind = LINE_KINDS[state.tool];
   const st = lineStyle(kind.type, kind.subtype, kind.closed);
   const s = viewport.scale;
@@ -267,6 +283,24 @@ function drawStationDraft() {
   draftG.innerHTML = renderStation(preview, s).replace(/<circle class="hit"[^>]*\/>/, '');
 }
 
+/** The scale bar or north arrow being drawn, to the pointer. */
+function drawCalibrationDraft() {
+  const s = viewport.scale;
+  const [from, placed] = state.draft;
+  const to = placed ?? state.cursor;
+  const dot = `<circle cx="${round(from[0] * s)}" cy="${round(from[1] * s)}" r="4.5"/>`;
+  if (!to) { draftG.innerHTML = dot; return; }
+  draftG.innerHTML =
+    (state.tool === 'scale'
+      ? renderScaleBar({ from, to, length: 0, unit: 'm' }, s).replace(/<text[^>]*>[^<]*<\/text>/, '')
+      : renderCalibration({ image: '', north_arrow: { from, to }, north_deg: bearing(from, to) }, s)) + dot;
+}
+
+/** The scan the drawing is on: its calibration is what the Scale and North tools set. */
+function imageId(): string | undefined {
+  return state.loaded?.image?.id ?? state.store?.doc.page?.images?.[0]?.id;
+}
+
 // ---- Panels ----
 
 function refreshUi() {
@@ -287,6 +321,7 @@ function refreshUi() {
   renderCutPanel();
   renderStationPanel();
   renderPointPanel();
+  renderCalibrationPanel();
   redraw();
 }
 
@@ -638,6 +673,52 @@ $<HTMLSelectElement>('pointSize').onchange = (e) => {
 $('deletePoint2').onclick = () => deleteSelection();
 $('confirmPoint').onclick = () => editPoint((p) => confirmItem(p));
 
+function renderCalibrationPanel() {
+  const image = imageId();
+  $('calSection').hidden = !image || !state.store;
+  if (!image || !state.store) return;
+  const cal = calibrationOf(state.store.doc, image);
+  const bar = cal?.scale_bar;
+  $('calScale').textContent = bar
+    ? `${bar.length} ${bar.unit} bar, ${cal!.px_per_m} px/m`
+    : cal?.px_per_m
+      ? `${cal.px_per_m} px/m (no bar recorded)`
+      : 'Not set. Press M and click both ends of the scale bar.';
+  const len = $<HTMLInputElement>('calLength');
+  len.disabled = !bar;
+  if (document.activeElement !== len) len.value = bar ? `${bar.length} ${bar.unit}` : '';
+  $<HTMLButtonElement>('calClearScale').disabled = !bar && !cal?.px_per_m;
+  const north = $<HTMLInputElement>('calNorth');
+  if (document.activeElement !== north) north.value = cal?.north_deg == null ? '' : String(cal.north_deg);
+  $('calNorthNote').textContent =
+    cal?.north_deg === null ? 'No north arrow on this page.' : cal?.north_arrow ? 'Measured from the arrow.' : cal?.north_deg !== undefined ? 'Typed in.' : 'Not set. Press N and click the tail, then the head of the arrow.';
+  $<HTMLButtonElement>('calNoNorth').disabled = cal?.north_deg === null;
+}
+
+function editCalibration(fn: (image: string) => void) {
+  const image = imageId();
+  if (!image || !state.store) return;
+  state.store.change(() => fn(image));
+}
+
+$<HTMLInputElement>('calLength').onchange = (e) => {
+  const input = e.target as HTMLInputElement;
+  const v = parseLength(input.value, calibrationOf(state.store!.doc, imageId()!)?.scale_bar?.unit);
+  if (!v) {
+    warn('Type the bar length, such as 5 m or 10 ft.');
+    return renderCalibrationPanel();
+  }
+  editCalibration((image) => setScaleLength(state.store!.doc, image, v.length, v.unit));
+};
+$('calClearScale').onclick = () => editCalibration((image) => clearScale(state.store!.doc, image));
+$<HTMLInputElement>('calNorth').onchange = (e) => {
+  const raw = (e.target as HTMLInputElement).value.trim();
+  const v = Number(raw);
+  if (raw === '' || !Number.isFinite(v)) return renderCalibrationPanel();
+  editCalibration((image) => setNorthDeg(state.store!.doc, image, v));
+};
+$('calNoNorth').onclick = () => editCalibration((image) => setNorthDeg(state.store!.doc, image, null));
+
 /** A cross-section scrap that is empty and that no other cut points at goes with its cut. */
 function orphanedSection(cutId: string, section: string | undefined): Scrap | null {
   const store = state.store;
@@ -682,6 +763,7 @@ function deleteVertex() {
 function setTool(tool: Tool) {
   closeStationInput();
   closeTextInput();
+  closeLengthInput();
   placingLabel = false;
   if (state.draft.length && state.tool !== 'cut' && state.tool !== 'station') finishDraft(false);
   state.tool = tool;
@@ -722,6 +804,18 @@ function showHint() {
     return;
   }
   hint.hidden = false;
+  if (state.tool === 'scale') {
+    hint.textContent = lengthPending
+      ? 'Type the length of the bar, such as 5 m or 10 ft, and press Enter. Esc cancels.'
+      : state.draft.length
+        ? 'Click the other end of the scale bar. Esc cancels.'
+        : 'Click one end of the scale bar.';
+    return;
+  }
+  if (state.tool === 'north') {
+    hint.textContent = state.draft.length ? 'Click the head of the north arrow. Esc cancels.' : 'Click the tail of the north arrow.';
+    return;
+  }
   if (state.tool === 'text') {
     hint.textContent = textPending
       ? 'Type the text as written and press Enter. Esc cancels.'
@@ -813,6 +907,7 @@ function onCanvasClick(e: PointerEvent) {
   if (state.tool === 'cut') return cutClick(p);
   if (state.tool === 'station') return stationClick(p);
   if (state.tool === 'text') return textClick(p);
+  if (state.tool === 'scale' || state.tool === 'north') return calibrationClick(p);
   if (state.tool !== 'select') {
     if (state.draft.length === 0 && !drawingScrap(p)) return;
     const snap = e.shiftKey ? drawSnapTarget(p) : null;
@@ -947,6 +1042,71 @@ function finishStation() {
   closeStationInput();
   flashHint(`Added station ${name}. Click the next station mark.`);
 }
+
+// ---- Scale and North tools: two clicks along the bar or the arrow ----
+
+let lengthPending = false;
+const lengthInput = $<HTMLInputElement>('lengthInput');
+
+function calibrationClick(p: Pt) {
+  if (lengthPending) return;
+  const store = state.store!;
+  if (!imageId()) return warn('Open the scan first: the scale and north belong to it.');
+  if (state.draft.length === 0) {
+    state.draft = [p];
+    showHint();
+    return drawDraft();
+  }
+  if (screenDist(p, state.draft[0]) < SNAP) return flashHint('Click the other end.');
+  state.draft.push(p);
+  if (state.tool === 'north') {
+    const [from, to] = state.draft;
+    state.draft = [];
+    state.cursor = null;
+    store.change(() => setNorthArrow(store.doc, imageId()!, from, to));
+    flashHint(`North is ${bearing(from, to)}° clockwise from page up.`);
+    return drawDraft();
+  }
+  // Scale: ask for the length of the bar.
+  lengthPending = true;
+  const s = viewport.scale;
+  const [a, b] = state.draft;
+  lengthInput.style.left = `${Math.round(viewport.tx + ((a[0] + b[0]) / 2) * s - 40)}px`;
+  lengthInput.style.top = `${Math.round(viewport.ty + ((a[1] + b[1]) / 2) * s + 14)}px`;
+  const old = calibrationOf(store.doc, imageId()!)?.scale_bar;
+  lengthInput.value = old ? `${old.length} ${old.unit}` : '5 m';
+  lengthInput.hidden = false;
+  lengthInput.focus();
+  lengthInput.select();
+  state.cursor = null;
+  showHint();
+  drawDraft();
+}
+
+function closeLengthInput() {
+  if (!lengthPending) return;
+  lengthPending = false;
+  lengthInput.hidden = true;
+  state.draft = [];
+  drawDraft();
+  showHint();
+}
+
+lengthInput.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  if (e.key === 'Escape') return closeLengthInput();
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const v = parseLength(lengthInput.value);
+  if (!v) return flashHint('Type the bar length, such as 5 m or 10 ft.');
+  const [from, to] = state.draft;
+  const store = state.store!;
+  closeLengthInput();
+  store.change(() => setScaleBar(store.doc, imageId()!, from, to, v.length, v.unit));
+  const cal = calibrationOf(store.doc, imageId()!);
+  flashHint(`Scale: ${cal?.px_per_m} px per metre.`);
+});
+lengthInput.addEventListener('blur', () => setTimeout(() => { if (lengthPending && document.activeElement !== lengthInput) closeLengthInput(); }, 0));
 
 // ---- Text tool: click the middle of the writing, type it ----
 
@@ -1460,7 +1620,7 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
   redraw();
 };
 
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling', x: 'cut', s: 'station', t: 'text' };
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling', x: 'cut', s: 'station', t: 'text', m: 'scale', n: 'north' };
 
 window.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
@@ -1480,7 +1640,7 @@ window.addEventListener('keydown', (e) => {
   if (state.tool !== 'select' && state.draft.length) {
     if (e.key === 'Enter') return finishDraft(e.shiftKey);
     if (e.key === 'Escape') { state.draft = []; showHint(); return drawDraft(); }
-    if (state.tool === 'station') return;
+    if (state.tool === 'station' || state.tool === 'scale' || state.tool === 'north') return;
     if (e.key === 'Backspace') { e.preventDefault(); state.draft.pop(); showHint(); return drawDraft(); }
   }
   if (e.key === 'Escape' && placingLabel) return stopPlacingLabel();
