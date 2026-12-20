@@ -274,9 +274,9 @@ try {
   await page.keyboard.press('n');
   await page.waitForTimeout(600);
   await page.mouse.click(...(await toScreen(2700, 500)));
-  await page.mouse.click(...(await toScreen(2700, 300)));
+  await page.mouse.click(...(await toScreen(2712, 300))); // a little off: snaps to the page grid
   const north = Number(await page.locator('#calNorth').inputValue());
-  check(Math.min(north, 360 - north) < 2, `measures north from the arrow (${north}°)`);
+  check(north === 0, `north snaps to the page grid (${north}°)`);
 
   // Save.
   await page.keyboard.press('Control+s');

@@ -36,8 +36,8 @@ The tool buttons on the left show a sample of the line each one draws, with its 
 | Ledge | L | `floor-step`. Ticks go on the left of the drawing direction (R flips them). Close it for a pit: the loop is turned so the ticks point inward. |
 | Ceiling | C | `ceiling-step`, dashed with ticks. Same tick rules; closed it is a dome. |
 | Text | T | A text label (see below). |
-| Scale | M | The scale bar: click both ends, type its length (`5 m`, `10 ft`). Sets `page.calibration` `px_per_m`. |
-| North | N | The north arrow: click its tail, then its head. Sets `north_deg`. |
+| Scale | M | The scale bar: click both ends, type its length (`5 m`, `10 ft`). Sets `page.calibration` `px_per_m`. The second end snaps along the page grid (Alt: free). |
+| North | N | The north arrow: click its tail, then its head, which snaps along the page grid (Alt: free). Sets `north_deg`. |
 | Station | S | A survey station (see below). |
 | Cut | X | A cross-section cut, with a new cross-section scrap linked to it (see below). |
 

@@ -99,6 +99,7 @@ The Text tool (T) places a `label` point with its `text`: click the middle of th
 Done 2026-12-20, at Peter's request. They fill `page.calibration` for the open scan.
 
 - **Scale (M):** click both ends of the scale bar, then type its length (`5 m`, `10 ft`). This records `scale_bar` and works out `px_per_m`. The panel can change the length later.
+- Both are almost always drawn along the page grid, so the second point snaps to the nearest grid direction. The grid angle is measured from the scan around the first point (`editor/src/grid.ts`, same method as `tools/calibration/grid_angle.py`). Alt places the point freely (Peter, 2026-12-20).
 - **North (N):** click the tail, then the head of the north arrow. This records `north_arrow` and `north_deg` (clockwise from page up). The panel can also take a typed angle, or "No north arrow" (`north_deg: null`).
 
 ### Cross sections

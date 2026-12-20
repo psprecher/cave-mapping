@@ -28,6 +28,7 @@ import {
   setScaleLength,
 } from './calibration';
 import { formatJson } from './format';
+import { GridReader, snapToGrid } from './grid';
 import { pathD, round, scalePts } from './geometry';
 import type { Cut, Line, PageImage, Point, Pt, Scrap, Station } from './model';
 import { drawableScraps, esc, renderCut, renderDoc, renderStation, scrapBox } from './render';
@@ -287,13 +288,26 @@ function drawStationDraft() {
 function drawCalibrationDraft() {
   const s = viewport.scale;
   const [from, placed] = state.draft;
-  const to = placed ?? state.cursor;
+  const to = placed ?? (state.cursor ? gridSnap(from, state.cursor, lastPointer.alt) : null);
   const dot = `<circle cx="${round(from[0] * s)}" cy="${round(from[1] * s)}" r="4.5"/>`;
   if (!to) { draftG.innerHTML = dot; return; }
   draftG.innerHTML =
     (state.tool === 'scale'
       ? renderScaleBar({ from, to, length: 0, unit: 'm' }, s).replace(/<text[^>]*>[^<]*<\/text>/, '')
       : renderCalibration({ image: '', north_arrow: { from, to }, north_deg: bearing(from, to) }, s)) + dot;
+}
+
+/** Reads the grid angle from the open scan, for snapping scale bars and north arrows. */
+let gridReader: GridReader | null = null;
+
+/**
+ * Scale bars and north arrows are almost always drawn along the page grid: turn the second
+ * point onto the nearest grid direction near the first one. Alt places it freely.
+ */
+function gridSnap(from: Pt, to: Pt, free: boolean): Pt {
+  if (free || !gridReader) return to;
+  const angle = gridReader.angleAt(from);
+  return angle === null ? to : snapToGrid(from, to, angle);
 }
 
 /** The scan the drawing is on: its calibration is what the Scale and North tools set. */
@@ -808,12 +822,14 @@ function showHint() {
     hint.textContent = lengthPending
       ? 'Type the length of the bar, such as 5 m or 10 ft, and press Enter. Esc cancels.'
       : state.draft.length
-        ? 'Click the other end of the scale bar. Esc cancels.'
+        ? 'Click the other end of the scale bar. It snaps along the page grid; hold Alt to place it freely. Esc cancels.'
         : 'Click one end of the scale bar.';
     return;
   }
   if (state.tool === 'north') {
-    hint.textContent = state.draft.length ? 'Click the head of the north arrow. Esc cancels.' : 'Click the tail of the north arrow.';
+    hint.textContent = state.draft.length
+      ? 'Click the head of the north arrow. It snaps along the page grid; hold Alt to place it freely. Esc cancels.'
+      : 'Click the tail of the north arrow.';
     return;
   }
   if (state.tool === 'text') {
@@ -907,7 +923,7 @@ function onCanvasClick(e: PointerEvent) {
   if (state.tool === 'cut') return cutClick(p);
   if (state.tool === 'station') return stationClick(p);
   if (state.tool === 'text') return textClick(p);
-  if (state.tool === 'scale' || state.tool === 'north') return calibrationClick(p);
+  if (state.tool === 'scale' || state.tool === 'north') return calibrationClick(p, e.altKey);
   if (state.tool !== 'select') {
     if (state.draft.length === 0 && !drawingScrap(p)) return;
     const snap = e.shiftKey ? drawSnapTarget(p) : null;
@@ -1048,7 +1064,7 @@ function finishStation() {
 let lengthPending = false;
 const lengthInput = $<HTMLInputElement>('lengthInput');
 
-function calibrationClick(p: Pt) {
+function calibrationClick(p: Pt, free = false) {
   if (lengthPending) return;
   const store = state.store!;
   if (!imageId()) return warn('Open the scan first: the scale and north belong to it.');
@@ -1058,7 +1074,7 @@ function calibrationClick(p: Pt) {
     return drawDraft();
   }
   if (screenDist(p, state.draft[0]) < SNAP) return flashHint('Click the other end.');
-  state.draft.push(p);
+  state.draft.push(gridSnap(state.draft[0], p, free));
   if (state.tool === 'north') {
     const [from, to] = state.draft;
     state.draft = [];
@@ -1386,12 +1402,12 @@ overlay.addEventListener('pointerover', (e) => {
 svg.addEventListener('pointermove', (e) => {
   const p = viewport.toImage(e.clientX, e.clientY);
   $('coords').textContent = state.store ? `x ${Math.round(p[0])}  y ${Math.round(p[1])} px` : '–';
-  lastPointer = { x: e.clientX, y: e.clientY, shift: e.shiftKey };
+  lastPointer = { x: e.clientX, y: e.clientY, shift: e.shiftKey, alt: e.altKey };
   if (pointDrag) return;
   if (state.tool !== 'select') updateDrawSnap(p, e.shiftKey);
 });
 
-let lastPointer = { x: 0, y: 0, shift: false };
+let lastPointer = { x: 0, y: 0, shift: false, alt: false };
 /** While drawing, show the snap under the pointer (Shift) and the rubber band to it. */
 function updateDrawSnap(p: Pt, shift: boolean) {
   const snap = shift ? drawSnapTarget(p) : null;
@@ -1416,7 +1432,11 @@ function show(loaded: Loaded) {
   const store = new Store(loaded.doc);
   store.onChange(() => refreshUi());
   Object.assign(state, { store, loaded, visible: new Set(loaded.doc.scraps.map((s) => s.id)), active: undefined, selected: [], vertex: null, draft: [] });
+  gridReader = null;
   if (loaded.image) {
+    const img = new Image();
+    img.src = loaded.image.url;
+    gridReader = new GridReader(img);
     scanEl.setAttribute('href', loaded.image.url);
     scanEl.style.display = '';
   } else {
