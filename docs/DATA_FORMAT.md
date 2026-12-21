@@ -61,12 +61,15 @@ Example: [schema/examples/book37-page10-excerpt.scraps.json](../schema/examples/
 "page": {
   "id": "book37-page10",
   "title": "Book 37, page 10",
+  "number": "37-17",
+  "number_on_second_page": true,
   "images": [{ "id": "scan", "path": "book37-page10.jpg", "sha256": "…", "width": 2880, "height": 2256 }],
   "calibration": [{ "image": "scan", "px_per_m": 92.4, "north_deg": null,
                     "scale_bar": { "from": [2310, 140], "to": [2772, 140], "length": 5, "unit": "m" } }]
 }
 ```
 
+- `number`: the page number as written in the notebook, kept as text (`37-17`). A scan is usually a two-page spread: by convention the number is the first page's, and when only the second page is numbered, that number is used and `number_on_second_page` is `true`. Absent when neither page is numbered.
 - `images`: the scans of this spread. `path` is relative to the scraps file. `sha256` lets a tool notice when a scan was replaced.
 - `calibration`: one entry per image. `px_per_m` turns pixels into metres; it is absent until the scale has been measured. `north_deg` is the direction of north, clockwise from page up, or `null` when the page has no north arrow. `scale_bar` records the bar it was measured from, and `north_arrow` (`from` tail, `to` head) the arrow north was measured from.
 

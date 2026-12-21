@@ -7,7 +7,8 @@ Reads <sample dir>/plan-sections.json (tools/plan_sections) and <sample dir>/cro
 - one plan scrap per plan section, with its wall lines;
 - one cross-section scrap per cross section, its outline(s) as closed walls, and its cut, placed in the
   plan scrap nearest to it.
-If <sample dir>/calibration.json exists (scale bar and north arrow, read by hand), its entries become
+If <sample dir>/page.json exists (the notebook page number, read by hand), its "number" and
+"number_on_second_page" go on the page. If <sample dir>/calibration.json exists (scale bar and north arrow, read by hand), its entries become
 page.calibration. If <sample dir>/survey.json exists (the shots and survey info written on the page, read
 by hand), its "survey" block becomes the file's survey block and its "survey_info" the file's survey_info.
 
@@ -68,8 +69,12 @@ def build(sample_dir):
     data = open(img_path, "rb").read()
     h, w = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE).shape
     frame = {"kind": "image", "image": "scan"}
-    page = {"id": os.path.splitext(image)[0],
-            "images": [{"id": "scan", "path": image, "sha256": hashlib.sha256(data).hexdigest(), "width": w, "height": h}]}
+    page = {"id": os.path.splitext(image)[0]}
+    page_path = os.path.join(sample_dir, "page.json")
+    if os.path.exists(page_path):  # notebook page number, read by hand
+        info = json.load(open(page_path))
+        page.update({k: info[k] for k in ("number", "number_on_second_page") if k in info})
+    page |= {"images": [{"id": "scan", "path": image, "sha256": hashlib.sha256(data).hexdigest(), "width": w, "height": h}]}
     cal_path = os.path.join(sample_dir, "calibration.json")
     if os.path.exists(cal_path):  # scale bar and north arrow, read by hand
         page["calibration"] = json.load(open(cal_path))["calibration"]

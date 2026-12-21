@@ -390,6 +390,7 @@ function refreshUi() {
   renderCutPanel();
   renderStationPanel();
   renderPointPanel();
+  renderPagePanel();
   renderCalibrationPanel();
   renderShotPanel();
   renderSurveyPanel();
@@ -744,6 +745,35 @@ $<HTMLSelectElement>('pointSize').onchange = (e) => {
 };
 $('deletePoint2').onclick = () => deleteSelection();
 $('confirmPoint').onclick = () => editPoint((p) => confirmItem(p));
+
+// ---- Page number ----
+
+function renderPagePanel() {
+  const page = state.store?.doc.page;
+  $('pageSection').hidden = !page;
+  if (!page) return;
+  const num = $<HTMLInputElement>('pageNumber');
+  if (document.activeElement !== num) num.value = (page.number as string | undefined) ?? '';
+  $<HTMLInputElement>('pageSecond').checked = page.number_on_second_page === true;
+}
+
+$<HTMLInputElement>('pageNumber').onchange = (e) => {
+  const v = (e.target as HTMLInputElement).value.trim();
+  state.store?.change((doc) => {
+    const page = (doc.page ??= {});
+    if (v) page.number = v;
+    else delete page.number;
+  });
+};
+$<HTMLInputElement>('pageSecond').onchange = (e) => {
+  const on = (e.target as HTMLInputElement).checked;
+  state.store?.change((doc) => {
+    const page = (doc.page ??= {});
+    // The usual case (the first page's number) is left out of the file.
+    if (on) page.number_on_second_page = true;
+    else delete page.number_on_second_page;
+  });
+};
 
 function renderCalibrationPanel() {
   const image = imageId();

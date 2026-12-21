@@ -320,6 +320,14 @@
         "title": {
           "type": "string"
         },
+        "number": {
+          "type": "string",
+          "description": "The page number as written in the notebook (e.g. '37-17'). On a two-page spread, the first page's number when both are numbered."
+        },
+        "number_on_second_page": {
+          "type": "boolean",
+          "description": "True when the number is the second (right) page's, because only that page is numbered. Absent or false: the first page's."
+        },
         "images": {
           "type": "array",
           "items": {
