@@ -316,6 +316,12 @@ try {
     await page.screenshot({ path: shotsPng });
   }
 
+  // Page number, with the box for a number on the second page.
+  check((await page.locator('#pageNumber').inputValue()) === '37-17' && (await page.locator('#pageSecond').isChecked()), 'shows the page number on the second page');
+  await page.locator('#pageSecond').uncheck();
+  await page.locator('#pageNumber').fill('37-16');
+  await page.locator('#pageNumber').press('Tab');
+
   // Survey info: one per file, filled in from the panel, boxed with two clicks.
   check((await page.locator('#infoTitle').inputValue()) === 'Calenturas: Knee Print Passage', 'shows the survey info');
   check((await page.locator('#overlay .info').count()) === 1, 'draws the survey info box');
@@ -353,6 +359,7 @@ try {
   check(cal?.px_per_m > 36 && cal.scale_bar?.length === 5 && cal.north_arrow && typeof cal.north_deg === 'number', 'saved file has the scale and north');
   const shots = (saved.survey?.shots ?? []).slice(22);
   check(shots.length === 2 && shots[0].from === 'CI124' && shots[0].length === 8.1 && shots[1].to === 'CV58' && shots[1].source?.bbox?.length === 4, 'saved file has the shots with their boxes');
+  check(saved.page.number === '37-16' && saved.page.number_on_second_page === undefined, 'saved file has the page number on the first page');
   const info = saved.survey_info;
   check(info?.date === '1995-05-30' && info.team?.length === 4 && info.team[3].roles?.[0] === 'book' && info.source?.bbox?.[0] === 300, 'saved file has the survey info');
   check(/Saved/.test(await page.locator('#warnings').textContent()), 'reports the save');

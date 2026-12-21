@@ -3,6 +3,8 @@
   "version": "0.1",
   "page": {
     "id": "book37-page10",
+    "number": "37-17",
+    "number_on_second_page": true,
     "images": [
       {
         "id": "scan",

@@ -100,6 +100,9 @@ export interface ScrapsDoc {
   page?: {
     id?: string;
     title?: string;
+    /** The notebook page number as written; the first page's unless number_on_second_page. */
+    number?: string;
+    number_on_second_page?: boolean;
     images?: PageImage[];
     [key: string]: unknown;
   };

@@ -1,6 +1,6 @@
 ---
 name: annotate-page
-description: Fully annotate one scanned cave sketch page end to end (plan sections, cross sections, scale bar, north arrow, survey info and survey shots) and build its scraps file. Use for a new scan or to redo one.
+description: Fully annotate one scanned cave sketch page end to end (plan sections, cross sections, scale bar, north arrow, page number, survey info and survey shots) and build its scraps file. Use for a new scan or to redo one.
 ---
 
 # Annotate a scanned sketch page end to end
@@ -9,8 +9,8 @@ The result is a folder `samples/<page>/` with the scan, the annotation specs and
 scraps file, `<page>.scraps.json` ([docs/DATA_FORMAT.md](../../../docs/DATA_FORMAT.md)), that opens in the
 annotator (`editor/`). Each step below can be rerun on its own. `samples/book37-page10/` is the worked example.
 
-This skill grows step by step. It covers, so far: plan sections, cross sections, the scale bar, the north arrow
-and the survey info and shots written on the page. Stations, ledges, floor symbols and notes are not part of it yet.
+This skill grows step by step. It covers, so far: plan sections, cross sections, the scale bar, the north arrow,
+the page number and the survey info and shots written on the page. Stations, ledges, floor symbols and notes are not part of it yet.
 
 ## Setup
 
@@ -27,6 +27,7 @@ and the survey info and shots written on the page. Stations, ledges, floor symbo
 1. **Plan sections.** Follow the `annotate-plan-sections` skill. Output: `plan-sections.json` (boxes, fill and wall lines).
 2. **Cross sections.** Follow the `annotate-cross-sections` skill. Output: `cross-sections.json` (outlines and cuts).
 3. **Scale bar and north arrow.** See below. Output: `calibration.json`.
+   **Page number.** See below. Output: `page.json`.
 4. **Survey info and shots.** See below. Output: `survey.json`.
 5. **Build the scraps file:** `python tools/cavemap/build_scraps.py samples/<page>`, then
    `python tools/cavemap/validate.py samples/<page>/<page>.scraps.json`. The build script reads the outputs of
@@ -86,6 +87,31 @@ Write `samples/<page>/calibration.json`:
 - `north_deg` = bearing of tail → head, clockwise from page up. Leave out `north_arrow` (and set `null`) when
   the page has none.
 - Check: `scale_bar.to - from` in px should be a whole number of grid squares when the bar is drawn on the grid.
+
+## Page number
+
+The notebook's own page number, usually written in a bottom or top outer corner (Book 37: `37-17` at the
+bottom right). A scan is normally a two-page spread, and there is one number per scraps file:
+
+- If the first (left) page is numbered, use its number, even when the second page is numbered too.
+- If only the second (right) page is numbered, use that number and set `number_on_second_page: true`.
+- If neither is numbered, leave `page.json` out.
+
+Keep the number as text, exactly as written (`37-17`, `12a`). It is not the page of the scanned PDF, which
+is in the page id (`book37-page10`).
+
+Write `samples/<page>/page.json`:
+
+```json
+{
+  "note": "Notebook page number, read by hand (<date>). Where it is written.",
+  "number": "37-17",
+  "number_on_second_page": true
+}
+```
+
+Leave out `number_on_second_page` when the number is the first page's. In the annotator, the Page panel has
+the number and a "Number is on the second page" box.
 
 ## Survey info
 
