@@ -1,6 +1,9 @@
 // Colours and line styles for drawing over a pencil scan. See docs/ANNOTATOR.md, "Drawing styles".
 // Sizes are screen pixels: they stay the same at every zoom level.
 
+/** Items flagged as guesses (isUncertain) are drawn with this colour behind or around them. */
+export const UNCERTAIN_COLOR = '#ef6c00';
+
 export const COLORS = {
   wall: '#d7261e',
   rockBorder: '#e67e00',

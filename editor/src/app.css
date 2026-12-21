@@ -132,3 +132,6 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 #overlay .shot-box { fill: rgba(0, 105, 92, 0.06); }
 #overlay .selected .shot-box { fill: rgba(0, 105, 92, 0.14); }
 #draft rect { fill: rgba(0, 105, 92, 0.08); stroke: #00695c; stroke-width: 1.5; stroke-dasharray: 4 3; }
+/* Items flagged as guesses (model.isUncertain) */
+.uncertain-note { color: #b34d00; white-space: pre-wrap; }
+.uncertain-next { color: #b34d00; border-color: #ef6c00; background: #fff3e0; padding: 0 8px; }

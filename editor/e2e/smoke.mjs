@@ -192,6 +192,13 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('#scrapList li', { hasText: 'plan-2' }).click();
   await page.waitForTimeout(400);
+  check((await page.locator('#overlay .station.uncertain').count()) === 1, 'draws the uncertain station (CI140) flagged');
+  check((await page.locator('#uncertainNext').textContent()) === '⚠ 1 uncertain', 'the footer counts uncertain items');
+  await page.locator('#uncertainNext').click();
+  check((await page.locator('#stationName').inputValue()) === 'CI140' && /Uncertain/.test(await page.locator('#stationMeta').textContent()), 'the uncertain button goes to CI140 and shows its note');
+  if (process.env.UNSURE_PNG) await page.screenshot({ path: process.env.UNSURE_PNG });
+  await page.locator('#scrapList li', { hasText: 'plan-2' }).click();
+  await page.waitForTimeout(400);
   const st0 = await page.locator('#overlay .station').count();
   check(st0 === 24, `the Book 37 file has its 24 stations (${st0})`);
   await page.keyboard.press('s');

@@ -233,6 +233,8 @@ look like stations, and some stations are not labelled at all. The shots tell yo
    - Rerun after each change; the fit gets better as stations are added. Stations marked uncertain are left
      out of the fit.
 5. **Build** (step 5): each station goes into its scrap as `<scrap>-st<n>`, `origin: manual`, with the note.
-   Uncertain ones get `confidence: 0.3`, `review: unreviewed` and a note starting "Uncertain:".
+   Uncertain ones get `confidence: 0.3`, `review: unreviewed` and a note starting "Uncertain:". The annotator
+   draws them in orange with a "?", and its footer button "⚠ n uncertain" steps through them for the person to
+   check and Confirm.
 6. In the report, list the stations that were not labelled, the ones you are unsure of, and any you moved.
 

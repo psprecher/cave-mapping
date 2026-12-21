@@ -136,6 +136,16 @@ export function pageIdFromFileName(name: string): string {
   return id || 'page';
 }
 
+/**
+ * True when an item is flagged as a guess: low confidence (under 0.5) or a note starting "Uncertain",
+ * and not yet confirmed by a person.
+ */
+export function isUncertain(item: { meta?: Meta }): boolean {
+  const m = item.meta;
+  if (!m || m.review === 'confirmed') return false;
+  return (m.confidence !== undefined && m.confidence < 0.5) || /^uncertain\b/i.test(m.note ?? '');
+}
+
 /** True when an item was rejected by a person and should stay hidden. */
 export function isRejected(item: { meta?: Meta }): boolean {
   return item.meta?.review === 'rejected';
