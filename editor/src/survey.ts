@@ -211,3 +211,145 @@ export function renderShotBox(sh: Shot, s: number, selected = false): string {
     `</g>`
   );
 }
+
+// ---- Survey info: title, date, team and notes, at most one per file ----
+
+export interface Person {
+  name: string;
+  roles?: string[];
+  [key: string]: unknown;
+}
+
+export interface SurveyInfo {
+  title?: string;
+  date?: string;
+  team?: Person[];
+  notes?: string;
+  source?: { image: string; bbox?: Box; [key: string]: unknown };
+  meta?: Meta;
+  [key: string]: unknown;
+}
+
+/** Selection id for the survey info box; not an item id in the file. */
+export const INFO_ID = 'survey_info';
+
+export function infoOf(doc: ScrapsDoc): SurveyInfo | null {
+  return (doc.survey_info as SurveyInfo | undefined) ?? null;
+}
+
+/** The survey info, made if missing. Changing it records that a person read it off the page. */
+export function editInfo(doc: ScrapsDoc, fn: (info: SurveyInfo) => void) {
+  const info: SurveyInfo = infoOf(doc) ?? {};
+  fn(info);
+  const meta = info.meta ?? {};
+  if (meta.origin !== 'page' && meta.origin !== 'manual') {
+    meta.origin = 'page';
+    delete meta.confidence;
+  }
+  meta.tool = EDITOR_TOOL;
+  info.meta = meta;
+  const empty = ['title', 'date', 'team', 'notes', 'source'].every((k) => info[k] === undefined);
+  if (empty) delete doc.survey_info;
+  else doc.survey_info = info;
+}
+
+/**
+ * Read a date as written: ISO ("1995-05-29", "1995-05", "1995"), or month first as in US notes
+ * ("5/29/95", "5/29/1995", "5/95"). Two-digit years are 19xx from 30 on, else 20xx.
+ * Returns the ISO date, '' for blank, or null if it isn't one.
+ */
+export function parseDate(text: string): string | null {
+  const t = text.trim();
+  if (t === '') return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const year = (y: string) => (y.length === 2 ? (Number(y) >= 30 ? 1900 : 2000) + Number(y) : Number(y));
+  const ok = (y: number, m?: number, d?: number) =>
+    y >= 1800 && y <= 2200 && (m === undefined || (m >= 1 && m <= 12)) && (d === undefined || (d >= 1 && d <= 31));
+  let m = /^(\d{4})(?:[-.](\d{1,2})(?:[-.](\d{1,2}))?)?$/.exec(t);
+  if (m) {
+    const [y, mo, d] = [Number(m[1]), m[2] ? Number(m[2]) : undefined, m[3] ? Number(m[3]) : undefined];
+    if (!ok(y, mo, d)) return null;
+    return [String(y), mo && pad(mo), d && pad(d)].filter(Boolean).join('-');
+  }
+  m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(t);
+  if (m) {
+    const [mo, d, y] = [Number(m[1]), Number(m[2]), year(m[3])];
+    return ok(y, mo, d) ? `${y}-${pad(mo)}-${pad(d)}` : null;
+  }
+  m = /^(\d{1,2})[/.-](\d{2}|\d{4})$/.exec(t);
+  if (m) {
+    const [mo, y] = [Number(m[1]), year(m[2])];
+    return ok(y, mo) ? `${y}-${pad(mo)}` : null;
+  }
+  return null;
+}
+
+/** Role abbreviations found in survey notes, written out. */
+const ROLE_NAMES: Record<string, string> = {
+  sk: 'sketch',
+  sketch: 'sketch',
+  sketcher: 'sketch',
+  inst: 'instruments',
+  insts: 'instruments',
+  instr: 'instruments',
+  instruments: 'instruments',
+  ch: 'tape',
+  chain: 'tape',
+  tape: 'tape',
+  bk: 'book',
+  book: 'book',
+  notes: 'book',
+  pt: 'lead',
+  lead: 'lead',
+};
+
+export function roleName(r: string): string {
+  const k = r.trim().replace(/[.:]$/, '');
+  return ROLE_NAMES[k.toLowerCase()] ?? k;
+}
+
+/**
+ * Read the team from text, one person per line: "B. Luke: sketch", "SK: B. Luke" (role first, as
+ * in survey notes), "C. Sawas (inst, tape)" or just a name. Roles can be abbreviated.
+ */
+export function parseTeam(text: string): Person[] {
+  const out: Person[] = [];
+  for (const raw of text.split(/\n|;/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    let name = line;
+    let roles: string[] = [];
+    const paren = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(line);
+    const colon = /^([^:]+):\s*(.*)$/.exec(line);
+    if (paren) {
+      name = paren[1];
+      roles = paren[2].split(',');
+    } else if (colon) {
+      const [a, b] = [colon[1].trim(), colon[2].trim()];
+      // "SK: B. Luke" puts the role first; tell by whether the left side is a known role.
+      const leftIsRole = a.split(',').every((r) => ROLE_NAMES[r.trim().replace(/\.$/, '').toLowerCase()]);
+      [name, roles] = leftIsRole && b ? [b, a.split(',')] : [a, b.split(',')];
+    }
+    const p: Person = { name: name.trim() };
+    const rs = roles.map(roleName).filter(Boolean);
+    if (rs.length) p.roles = [...new Set(rs)];
+    if (p.name) out.push(p);
+  }
+  return out;
+}
+
+export function formatTeam(team: Person[] | undefined): string {
+  return (team ?? []).map((p) => (p.roles?.length ? `${p.name}: ${p.roles.join(', ')}` : p.name)).join('\n');
+}
+
+export function renderInfoBox(info: SurveyInfo | null, image: string | undefined, s: number, selected: boolean): string {
+  const b = info?.source?.bbox;
+  if (!b || (image && info!.source!.image && info!.source!.image !== image)) return '';
+  const [x0, y0, x1, y1] = b.map((v) => v * s);
+  return (
+    `<g class="item info${selected ? ' selected' : ''}" data-id="${INFO_ID}">` +
+    `<rect class="shot-box" x="${round(x0)}" y="${round(y0)}" width="${round(x1 - x0)}" height="${round(y1 - y0)}" stroke="${SHOT_COLOR}" stroke-width="${selected ? 2.5 : 1.5}" stroke-dasharray="6 3"/>` +
+    `<text class="halo" x="${round(x1 + 4)}" y="${round(y0 + 2)}" fill="${SHOT_COLOR}" font-size="11" font-weight="700" dominant-baseline="hanging">Survey info</text>` +
+    `</g>`
+  );
+}

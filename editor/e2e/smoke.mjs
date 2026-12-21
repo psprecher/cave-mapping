@@ -316,6 +316,25 @@ try {
     await page.screenshot({ path: shotsPng });
   }
 
+  // Survey info: one per file, filled in from the panel, boxed with two clicks.
+  check((await page.locator('#infoTitle').inputValue()) === 'Calenturas: Knee Print Passage', 'shows the survey info');
+  check((await page.locator('#overlay .info').count()) === 1, 'draws the survey info box');
+  await page.locator('#infoDate').fill('5/30/95');
+  await page.locator('#infoDate').press('Tab');
+  check((await page.locator('#infoDate').inputValue()) === '1995-05-30', 'reads a month-first date');
+  await page.locator('#infoTeam').fill('SK: B. Luke\nInst: C. Sawas\nCh: J. Horton\nBk: A. Person');
+  await page.locator('#infoNotes').click();
+  check((await page.locator('#infoTeam').inputValue()).endsWith('A. Person: book'), 'reads the team with abbreviated roles');
+  await page.locator('#infoBox').click();
+  await page.mouse.click(...(await toScreen(300, 170)));
+  await page.mouse.click(...(await toScreen(1400, 380)));
+  check((await page.evaluate(() => document.activeElement?.id)) === 'infoTitle', 'boxing the survey info goes to its fields');
+  check((await page.locator('#handles circle').count()) === 2, 'the survey info box is selected with corner handles');
+  if (process.env.INFO_PNG) {
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.screenshot({ path: process.env.INFO_PNG });
+  }
+
   // Save.
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => window.__saved);
@@ -334,6 +353,8 @@ try {
   check(cal?.px_per_m > 36 && cal.scale_bar?.length === 5 && cal.north_arrow && typeof cal.north_deg === 'number', 'saved file has the scale and north');
   const shots = (saved.survey?.shots ?? []).slice(22);
   check(shots.length === 2 && shots[0].from === 'CI124' && shots[0].length === 8.1 && shots[1].to === 'CV58' && shots[1].source?.bbox?.length === 4, 'saved file has the shots with their boxes');
+  const info = saved.survey_info;
+  check(info?.date === '1995-05-30' && info.team?.length === 4 && info.team[3].roles?.[0] === 'book' && info.source?.bbox?.[0] === 300, 'saved file has the survey info');
   check(/Saved/.test(await page.locator('#warnings').textContent()), 'reports the save');
   check(!errors.length, `no page errors ${errors.join(' ')}`);
   if (out) writeFileSync(out, await page.evaluate(() => window.__saved));

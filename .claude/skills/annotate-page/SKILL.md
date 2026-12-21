@@ -1,6 +1,6 @@
 ---
 name: annotate-page
-description: Fully annotate one scanned cave sketch page end to end (plan sections, cross sections, scale bar, north arrow and survey shots) and build its scraps file. Use for a new scan or to redo one.
+description: Fully annotate one scanned cave sketch page end to end (plan sections, cross sections, scale bar, north arrow, survey info and survey shots) and build its scraps file. Use for a new scan or to redo one.
 ---
 
 # Annotate a scanned sketch page end to end
@@ -10,7 +10,7 @@ scraps file, `<page>.scraps.json` ([docs/DATA_FORMAT.md](../../../docs/DATA_FORM
 annotator (`editor/`). Each step below can be rerun on its own. `samples/book37-page10/` is the worked example.
 
 This skill grows step by step. It covers, so far: plan sections, cross sections, the scale bar, the north arrow
-and the survey shots written on the page. Stations, ledges, floor symbols and notes are not part of it yet.
+and the survey info and shots written on the page. Stations, ledges, floor symbols and notes are not part of it yet.
 
 ## Setup
 
@@ -27,14 +27,15 @@ and the survey shots written on the page. Stations, ledges, floor symbols and no
 1. **Plan sections.** Follow the `annotate-plan-sections` skill. Output: `plan-sections.json` (boxes, fill and wall lines).
 2. **Cross sections.** Follow the `annotate-cross-sections` skill. Output: `cross-sections.json` (outlines and cuts).
 3. **Scale bar and north arrow.** See below. Output: `calibration.json`.
-4. **Survey shots.** See below. Output: `survey.json`.
+4. **Survey info and shots.** See below. Output: `survey.json`.
 5. **Build the scraps file:** `python tools/cavemap/build_scraps.py samples/<page>`, then
    `python tools/cavemap/validate.py samples/<page>/<page>.scraps.json`. The build script reads the outputs of
    steps 1 to 4 and replaces the whole scraps file.
 6. **Check it in the annotator.** Run `npm run dev` in `editor/` and open
    `http://localhost:5173/?file=/@fs/<repo path>/samples/<page>/<page>.scraps.json`. The scale bar and north
    arrow are drawn in magenta, and the Scale and north panel shows px/m and north. Shot boxes are drawn in teal
-   with their stations beside them; check that each box sits on its row. Take a screenshot for the person.
+   with their stations beside them, and the survey info box dashed; check that each box sits on what it holds,
+   and that the Survey info panel reads right. Take a screenshot for the person.
 7. **Report.** Give the numbers (scraps, lines, cuts, px/m, north, shots) and list anything you were unsure of. Attach the
    images of each step.
 
@@ -86,6 +87,20 @@ Write `samples/<page>/calibration.json`:
   the page has none.
 - Check: `scale_bar.to - from` in px should be a whole number of grid squares when the bar is drawn on the grid.
 
+## Survey info
+
+The header of the shot list (top of the left page) gives the survey as a whole. There is one per scraps file.
+
+- `title`: as written, usually cave and passage (`Calenturas: Knee Print Passage`).
+- `date`: ISO. Notes from US cavers write month first (`5/29/95` is `1995-05-29`); keep only what is written
+  (`1995-05`).
+- `team`: one entry per person, `{"name": ..., "roles": [...]}`, with roles written out: `SK` sketch, `Inst`
+  instruments, `Ch` (chain) tape, `Bk` book, `PT` lead. A name may have no role.
+- `notes`: notes about the survey as a whole, as written (`Station markers in many cases are mislabelled "BI-xx".`).
+  Notes that belong to one shot go in that shot's `comment` instead.
+- `source.bbox`: one box around the whole header, title to last note line.
+- `meta`: `origin: page`, `review: unreviewed`, and a `note` with anything hard to read (names especially).
+
 ## Survey shots
 
 The shot list (usually the left page of a spread) has one row per shot. Read every row and box it.
@@ -116,11 +131,18 @@ The shot list (usually the left page of a spread) has one row per shot. Read eve
    shot: they are read by hand and still need a person to check them. Values that look odd but are clearly
    written (a 0.43 m shot) are kept as written.
 
-Write `samples/<page>/survey.json`:
+Write `samples/<page>/survey.json`, with the survey info and the shots:
 
 ```json
 {
-  "note": "Shots read by hand from the survey table (columns ...), one box per ruled row (<date>).",
+  "note": "Survey info and shots read by hand (columns ...), one box per ruled row (<date>).",
+  "survey_info": {
+    "title": "Calenturas: Knee Print Passage", "date": "1995-05-29",
+    "team": [{"name": "B. Luke", "roles": ["sketch"]}, {"name": "C. Sawas", "roles": ["instruments"]}],
+    "notes": "Station markers in many cases are mislabelled \"BI-xx\".",
+    "source": {"image": "scan", "bbox": [300, 168, 1405, 385]},
+    "meta": {"origin": "page", "review": "unreviewed", "note": "Anything hard to read."}
+  },
   "survey": {
     "units": {"length": "m", "angle": "deg"},
     "shots": [
@@ -128,12 +150,11 @@ Write `samples/<page>/survey.json`:
        "source": {"image": "scan", "bbox": [88, 900, 938, 977]},
        "meta": {"origin": "page", "review": "unreviewed", "note": "Station letters not written; CI inferred from the shots before."}}
     ],
-    "meta": {"origin": "page", "note": "Header: cave, passage, date, team. Any page-wide notes."}
+    "meta": {"origin": "page"}
   }
 }
 ```
 
 - Ids are `shot-<row number>`, in page order. Units come from the page (`5m`, a `ft` heading); default m and degrees.
-- Put the page header (cave, passage, date, team) and page-wide notes in the survey block's `meta.note`.
 - In the annotator, the Shot tool (D) does the same by hand: box a row, type the values, Enter for the next row.
   Use it to fix a box or a value afterwards.

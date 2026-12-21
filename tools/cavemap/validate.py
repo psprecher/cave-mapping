@@ -65,6 +65,9 @@ def cross_checks(doc):
         image = (shot.get("source") or {}).get("image")
         if image and image not in image_ids:
             problems.append(f"survey.shots[{k}].source: unknown image '{image}'")
+    image = ((doc.get("survey_info") or {}).get("source") or {}).get("image")
+    if image and image not in image_ids:
+        problems.append(f"survey_info.source: unknown image '{image}'")
     return problems
 
 

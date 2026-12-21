@@ -1096,12 +1096,45 @@
       }
     ],
     "meta": {
+      "origin": "page"
+    }
+  },
+  "survey_info": {
+    "title": "Calenturas: Knee Print Passage",
+    "date": "1995-05-29",
+    "team": [
+      {
+        "name": "B. Luke",
+        "roles": [
+          "sketch"
+        ]
+      },
+      {
+        "name": "C. Sawas",
+        "roles": [
+          "instruments"
+        ]
+      },
+      {
+        "name": "J. Horton",
+        "roles": [
+          "tape"
+        ]
+      }
+    ],
+    "notes": "Station markers in many cases are mislabelled \"BI-xx\".",
+    "source": {
+      "image": "scan",
+      "bbox": [300, 168, 1405, 385]
+    },
+    "meta": {
       "origin": "page",
-      "note": "Header: Calenturas: Knee Print Passage, 5/29/95. SK: B. Luke, Inst: C. Sawas, Ch: J. Horton. Note on the page: station markers in many cases are mislabelled \"BI-xx\"."
+      "review": "unreviewed",
+      "note": "Date written 5/29/95 (month first). Roles written SK, Inst and Ch (chain, the tape). Surnames are hard to read: Luke, Sawas and Horton are best readings."
     }
   },
   "meta": {
     "tool": "tools/cavemap/build_scraps.py",
-    "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts) only. Stations, ledges, floor symbols and notes are not added yet. Survey shots from survey.json."
+    "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts) only. Stations, ledges, floor symbols and notes are not added yet. Survey shots and info from survey.json."
   }
 }
