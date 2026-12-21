@@ -889,11 +889,9 @@
         }
       },
       "required": [
-        "from",
-        "length",
-        "azimuth",
-        "inclination"
+        "from"
       ],
+      "description": "A shot. length, azimuth and inclination are left out when they are not written (an azimuth on a vertical shot), not legible or not read yet.",
       "patternProperties": {
         "^x-": {}
       },

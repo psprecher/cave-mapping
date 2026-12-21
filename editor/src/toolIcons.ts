@@ -4,6 +4,7 @@ import { renderCalibration, renderScaleBar } from './calibration';
 import type { Line, Pt } from './model';
 import { renderCut, renderLine, renderPoint, renderStation } from './render';
 import { LINE_KINDS } from './store';
+import { SHOT_COLOR } from './survey';
 
 const W = 44;
 const H = 28;
@@ -27,6 +28,10 @@ export function toolIcon(tool: string): string {
     body = renderPoint({ id: '', type: 'label', at: [22, 14], text: 'Abc', size: 'l' }, 1).replace(/<title>[^<]*<\/title>/, '');
   } else if (tool === 'station') {
     body = renderStation({ id: '', name: '', at: [15, 17], label_text: '127' }, 1).replace(/<circle class="hit"[^>]*\/>/, '').replace(/<title>[^<]*<\/title>/, '');
+  } else if (tool === 'shot') {
+    body =
+      `<rect x="5" y="7" width="34" height="14" fill="rgba(0,105,92,0.08)" stroke="${SHOT_COLOR}" stroke-width="1.5"/>` +
+      `<text x="22" y="14.5" font-size="8" fill="#333" text-anchor="middle" dominant-baseline="central">12 3.4 56</text>`;
   } else if (tool === 'cut') {
     body = renderCut({ id: '', from: [6, 23], to: [38, 23], look: 'left' }, 1)
       .replace(/<path class="hit"[^>]*\/>/, '')

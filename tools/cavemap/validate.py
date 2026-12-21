@@ -60,6 +60,11 @@ def cross_checks(doc):
                 problems.append(f"{where}.cuts[{k}]: unknown scrap '{cut['section']}'")
             elif target != "cross-section":
                 problems.append(f"{where}.cuts[{k}]: scrap '{cut['section']}' is not a cross-section")
+    for k, shot in enumerate((doc.get("survey") or {}).get("shots", [])):
+        note_id(shot, f"survey.shots[{k}]")
+        image = (shot.get("source") or {}).get("image")
+        if image and image not in image_ids:
+            problems.append(f"survey.shots[{k}].source: unknown image '{image}'")
     return problems
 
 

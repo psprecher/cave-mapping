@@ -121,3 +121,14 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 .float-input.wide { width: 14em; }
 .float-input { position: absolute; z-index: 5; width: 7em; font: 13px system-ui, sans-serif; padding: 2px 4px; border: 2px solid #1a237e; border-radius: 3px; }
 [hidden] { display: none !important; }
+/* Survey shots */
+.shot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.shot-grid label { min-width: 0; flex-direction: column; align-items: stretch; gap: 1px; font-size: 11px; color: #555; }
+.shot-grid label input { font-size: 13px; width: 100%; box-sizing: border-box; }
+.warn-text { color: #a35a00; }
+.shot-list { max-height: 260px; overflow-y: auto; font: 11px/1.3 ui-monospace, Consolas, monospace; }
+.shot-list li { white-space: pre; }
+.shot-list li.incomplete::after { content: " …"; color: #a35a00; }
+#overlay .shot-box { fill: rgba(0, 105, 92, 0.06); }
+#overlay .shot.selected .shot-box { fill: rgba(0, 105, 92, 0.14); }
+#draft rect { fill: rgba(0, 105, 92, 0.08); stroke: #00695c; stroke-width: 1.5; stroke-dasharray: 4 3; }

@@ -11,7 +11,7 @@ The annotator is the manual editor from stage 4.3 of the [architecture](ARCHITEC
 - Save a file that passes `tools/cavemap/validate.py`, and keep everything the app doesn't understand exactly as it was.
 - Run locally in a desktop browser with no server and no account.
 
-Not goals for v1: automatic extraction, map composition, survey data, or a full Therion symbol palette.
+Not goals for v1: automatic extraction, map composition, survey data beyond the shots written on the page, or a full Therion symbol palette.
 
 ## Recommended approach
 
@@ -114,6 +114,18 @@ Cuts are drawn as an arrowed line with the cross section's number. Clicking one 
 
 Needed later to fit scraps to the survey. Click the station mark for `at` and type `label_text`; the full `name` is filled in from it. `label_at` is optional and set afterwards by dragging the label handle onto the number.
 
+### Survey shots
+
+Shots written in the survey notes on the page go in the file's `survey` block. The Shot tool (D) boxes one row: click two opposite corners around the stations, readings and notes, and the shot opens in the panel for typing. Tab moves through From, To, Distance, Azimuth, Inclination and Notes; Enter finishes, ready to box the next row.
+
+- The next shot is guessed from the last one: after CI127 to CI128 comes CI128 to CI129, and the cursor starts at Distance. Overwrite the stations when the row says otherwise.
+- A bare station number takes the letters of the other station or the shot before (`125` after `CI124` is `CI125`).
+- Numbers are typed as written: `+23`, `6,62` (decimal comma), `≈3` or `~3` (approximate, sets the `approximate` flag), `-` or nothing for none.
+- The panel lists every shot and marks ones with readings still missing. Click a row to go to its box. Select a box to drag its corners.
+- Units (m or ft, degrees or grads) are set once for the page.
+
+Shots are not tied to a scrap; their box is on the scan (`source.image`). They are kept with `meta.origin: page`.
+
 ### Provenance
 
 - New items get `meta.origin: manual` and `meta.tool: editor/<version>`.
@@ -174,7 +186,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 - More line types: `slope`, `water-flow`, `survey`, underlying and overlying walls.
 - More point types (formations, `air-draught`, `height`, `water-flow` with direction, `remark`), with `orientation_deg` and `size`.
 - Page metadata form (title, cave, date, team).
-- Survey block: shot entry from the notes page.
+- Survey shots: backsights, LRUD, choosing the field order to match the page, and reading the rows automatically.
 - `elevation` and `extended` profiles, and editing `local` frame scraps.
 - PDF input (pdf.js), choosing the page and the resolution. Until then, PDFs are converted to JPEG first.
 - Several images per page spread.

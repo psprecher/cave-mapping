@@ -70,6 +70,22 @@ import {
 } from './store';
 import { nearestJoin, SNAP_RADIUS, type SnapQuery, type SnapTarget } from './snap';
 import { CUT_STYLE, lineStyle } from './styles';
+import {
+  addShot,
+  ensureSurvey,
+  fieldText,
+  missing,
+  normBox,
+  removeShot,
+  renderShots,
+  setShotField,
+  shot as findShot,
+  shotSummary,
+  surveyOf,
+  touchShot,
+  type Shot,
+  type ShotField,
+} from './survey';
 import { toolIcon } from './toolIcons';
 import { validateDoc } from './validate';
 import { Viewport } from './viewport';
@@ -84,7 +100,7 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station' | 'text' | 'scale' | 'north';
+type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station' | 'text' | 'shot' | 'scale' | 'north';
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 
@@ -173,7 +189,9 @@ function redraw() {
       active: state.active,
       showBoxes: state.showBoxes,
       selected: new Set(state.selected),
-    }) + (cal ? renderCalibration(cal, s) : '');
+    }) +
+    (cal ? renderCalibration(cal, s) : '') +
+    renderShots(surveyOf(store.doc), image, s, new Set(state.selected));
   drawHandles();
   drawDraft();
   drawSnap();
@@ -216,7 +234,17 @@ function handlePoints(): Pt[] | null {
   if (st) return [st.station.at, st.station.label_at ?? defaultLabelHandle(st.station.at)];
   const pt = primaryPoint();
   if (pt) return [pt.point.at];
+  const sh = primaryShot();
+  if (sh?.source?.bbox) {
+    const [x0, y0, x1, y1] = sh.source.bbox;
+    return [[x0, y0], [x1, y1]];
+  }
   return null;
+}
+
+function primaryShot(): Shot | null {
+  const id = state.selected[0];
+  return id && state.store ? findShot(state.store.doc, id) : null;
 }
 
 function primaryPoint(): { scrap: Scrap; point: Point } | null {
@@ -248,6 +276,7 @@ function drawDraft() {
   if (state.tool === 'station') return drawStationDraft();
   if (state.tool === 'text') return;
   if (state.tool === 'scale' || state.tool === 'north') return drawCalibrationDraft();
+  if (state.tool === 'shot') return drawShotDraft();
   const kind = LINE_KINDS[state.tool];
   const st = lineStyle(kind.type, kind.subtype, kind.closed);
   const s = viewport.scale;
@@ -282,6 +311,16 @@ function drawStationDraft() {
   const at = state.draft[0];
   const preview: Station = { id: '', name: '', at, label_text: '' };
   draftG.innerHTML = renderStation(preview, s).replace(/<circle class="hit"[^>]*\/>/, '');
+}
+
+/** The box around a shot being drawn, to the pointer. */
+function drawShotDraft() {
+  const s = viewport.scale;
+  const [a] = state.draft;
+  const dot = `<circle cx="${round(a[0] * s)}" cy="${round(a[1] * s)}" r="4.5"/>`;
+  if (!state.cursor) { draftG.innerHTML = dot; return; }
+  const [x0, y0, x1, y1] = normBox(a, state.cursor).map((v) => v * s);
+  draftG.innerHTML = `<rect x="${round(x0)}" y="${round(y0)}" width="${round(x1 - x0)}" height="${round(y1 - y0)}"/>` + dot;
 }
 
 /** The scale bar or north arrow being drawn, to the pointer. */
@@ -324,7 +363,9 @@ function refreshUi() {
   $<HTMLButtonElement>('redo').disabled = !store?.canRedo;
   $('docName').classList.toggle('dirty', !!store?.dirty);
   // Drop selections that no longer exist (after undo, delete, rename).
-  state.selected = state.selected.filter((id) => store?.line(id) || (store && (findCut(store, id) || findStation(store, id) || findPoint(store, id))));
+  state.selected = state.selected.filter(
+    (id) => store?.line(id) || (store && (findCut(store, id) || findStation(store, id) || findPoint(store, id) || findShot(store.doc, id))),
+  );
   if (!state.selected.length) state.vertex = null;
   const pl = primaryLine();
   if (pl && state.vertex !== null && state.vertex >= pl.line.points.length) state.vertex = null;
@@ -336,6 +377,8 @@ function refreshUi() {
   renderStationPanel();
   renderPointPanel();
   renderCalibrationPanel();
+  renderShotPanel();
+  renderSurveyPanel();
   redraw();
 }
 
@@ -733,6 +776,98 @@ $<HTMLInputElement>('calNorth').onchange = (e) => {
 };
 $('calNoNorth').onclick = () => editCalibration((image) => setNorthDeg(state.store!.doc, image, null));
 
+// ---- Survey shots ----
+
+const SHOT_FIELDS: ShotField[] = ['from', 'to', 'length', 'azimuth', 'inclination', 'comment'];
+const shotInputs = SHOT_FIELDS.map((f) => document.querySelector<HTMLInputElement>(`#shotForm [data-field="${f}"]`)!);
+
+function renderShotPanel() {
+  const sh = primaryShot();
+  $('shotSection').hidden = !sh;
+  if (!sh) return;
+  $('shotId').textContent = sh.id;
+  SHOT_FIELDS.forEach((f, i) => {
+    if (document.activeElement !== shotInputs[i]) shotInputs[i].value = fieldText(sh, f);
+  });
+  const miss = missing(sh);
+  $('shotMissing').textContent = miss.length ? `Not filled in: ${miss.join(', ')}.` : '';
+  const m = sh.meta ?? {};
+  $('shotMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
+  $<HTMLButtonElement>('confirmShot').disabled = m.review === 'confirmed';
+}
+
+function editShot(fn: (sh: Shot) => void) {
+  const sh = primaryShot();
+  if (!sh || !state.store) return;
+  state.store.change(() => {
+    fn(sh);
+    touchShot(sh);
+  });
+}
+
+SHOT_FIELDS.forEach((field, i) => {
+  const input = shotInputs[i];
+  input.onchange = () => {
+    const sh = primaryShot();
+    if (!sh || fieldText(sh, field) === input.value.trim()) return;
+    // Try it on a copy first, so a typo leaves nothing to undo.
+    const problem = setShotField(state.store!.doc, structuredClone(sh), field, input.value);
+    if (problem) {
+      warn(problem);
+      return renderShotPanel();
+    }
+    editShot((s) => setShotField(state.store!.doc, s, field, input.value));
+  };
+  // Enter finishes the shot: back to the page to box the next one. Tab goes to the next field.
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      input.blur();
+      if (state.tool === 'shot') flashHint('Box the next shot.');
+    } else if (e.key === 'Escape') {
+      input.blur();
+    }
+  });
+});
+$<HTMLFormElement>('shotForm').onsubmit = (e) => e.preventDefault();
+$('deleteShot').onclick = () => deleteSelection();
+$('confirmShot').onclick = () => editShot((sh) => confirmItem(sh));
+
+function renderSurveyPanel() {
+  const store = state.store;
+  const sv = store ? surveyOf(store.doc) : null;
+  $('surveySection').hidden = !store || (!sv && state.tool !== 'shot');
+  if (!store) return;
+  const units = sv?.units ?? { length: 'm', angle: 'deg' };
+  $<HTMLSelectElement>('surveyLength').value = units.length;
+  $<HTMLSelectElement>('surveyAngle').value = units.angle;
+  const shots = (sv?.shots ?? []).filter((sh) => sh.meta?.review !== 'rejected');
+  $('noShots').hidden = shots.length > 0;
+  const list = $('shotList');
+  list.innerHTML = shots
+    .map((sh) => {
+      const cls = [state.selected.includes(sh.id) ? 'active' : '', missing(sh).length ? 'incomplete' : ''].filter(Boolean).join(' ');
+      return `<li class="${cls}" data-id="${esc(sh.id)}" title="${esc(sh.comment ?? '')}">${esc(shotSummary(sh, units))}</li>`;
+    })
+    .join('');
+  for (const li of list.querySelectorAll<HTMLLIElement>('li')) {
+    li.onclick = () => {
+      state.selected = [li.dataset.id!];
+      state.vertex = null;
+      const box = findShot(store.doc, li.dataset.id!)?.source?.bbox;
+      if (box) viewport.fitRect(box, 120, 1.5);
+      showHint();
+      refreshUi();
+    };
+  }
+}
+
+function editUnits(fn: (units: { length: 'm' | 'ft'; angle: 'deg' | 'grad' }) => void) {
+  state.store?.change((doc) => fn(ensureSurvey(doc).units));
+}
+$<HTMLSelectElement>('surveyLength').onchange = (e) => editUnits((u) => (u.length = (e.target as HTMLSelectElement).value as 'm' | 'ft'));
+$<HTMLSelectElement>('surveyAngle').onchange = (e) => editUnits((u) => (u.angle = (e.target as HTMLSelectElement).value as 'deg' | 'grad'));
+
 /** A cross-section scrap that is empty and that no other cut points at goes with its cut. */
 function orphanedSection(cutId: string, section: string | undefined): Scrap | null {
   const store = state.store;
@@ -748,6 +883,10 @@ function deleteSelection() {
   if (!store || !state.selected.length) return;
   store.change(() => {
     for (const id of state.selected) {
+      if (findShot(store.doc, id)) {
+        removeShot(store.doc, id);
+        continue;
+      }
       const f = store.find(id);
       if (!f || f.kind === 'areas') continue;
       if (f.kind === 'cuts') {
@@ -782,6 +921,7 @@ function setTool(tool: Tool) {
   if (state.draft.length && state.tool !== 'cut' && state.tool !== 'station') finishDraft(false);
   state.tool = tool;
   state.draft = [];
+  renderSurveyPanel();
   for (const b of document.querySelectorAll<HTMLButtonElement>('#tools button')) b.classList.toggle('on', b.dataset.tool === tool);
   $('stage').classList.toggle('drawing', tool !== 'select');
   showHint();
@@ -810,6 +950,10 @@ function showHint() {
           : 'Drag the dashed handle onto the written number (or press Place label) to record where the label is.';
       return;
     }
+    if (primaryShot()) {
+      hint.textContent = 'Drag a corner to move the box. Type the shot in the panel.';
+      return;
+    }
     if (primaryCut()) {
       hint.textContent = 'Drag an end to move the cut. R flips the side it looks towards. Double-click the cut to go to its section.';
       return;
@@ -830,6 +974,12 @@ function showHint() {
     hint.textContent = state.draft.length
       ? 'Click the head of the north arrow. It snaps along the page grid; hold Alt to place it freely. Esc cancels.'
       : 'Click the tail of the north arrow.';
+    return;
+  }
+  if (state.tool === 'shot') {
+    hint.textContent = state.draft.length
+      ? 'Click the opposite corner of the row. Esc cancels.'
+      : 'Click one corner of the row where a shot is written (stations, distance, azimuth, inclination and notes), then the opposite corner. Then type it in the panel: Tab to the next field, Enter when done.';
     return;
   }
   if (state.tool === 'text') {
@@ -924,6 +1074,7 @@ function onCanvasClick(e: PointerEvent) {
   if (state.tool === 'station') return stationClick(p);
   if (state.tool === 'text') return textClick(p);
   if (state.tool === 'scale' || state.tool === 'north') return calibrationClick(p, e.altKey);
+  if (state.tool === 'shot') return shotClick(p);
   if (state.tool !== 'select') {
     if (state.draft.length === 0 && !drawingScrap(p)) return;
     const snap = e.shiftKey ? drawSnapTarget(p) : null;
@@ -948,6 +1099,12 @@ function onCanvasClick(e: PointerEvent) {
   const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('#overlay .item') as SVGElement | null;
   const id = hit?.dataset.id;
   const double = isDoubleClick(e);
+  if (id && findShot(store.doc, id)) {
+    state.selected = [id];
+    state.vertex = null;
+    showHint();
+    return refreshUi();
+  }
   const stHit = id ? findStation(store, id) ?? findPoint(store, id) : null;
   if (stHit) {
     state.selected = [id!];
@@ -1057,6 +1214,32 @@ function finishStation() {
   lastStation = { label, prefix };
   closeStationInput();
   flashHint(`Added station ${name}. Click the next station mark.`);
+}
+
+// ---- Shot tool: two clicks for the box around the row, then type the shot in the panel ----
+
+function shotClick(p: Pt) {
+  const store = state.store!;
+  if (!imageId()) return warn('Open the scan first: shots are boxed where they are written on it.');
+  if (state.draft.length === 0) {
+    (document.activeElement as HTMLElement | null)?.blur(); // commits a field still being typed in
+    state.draft = [p];
+    showHint();
+    return drawDraft();
+  }
+  if (screenDist(p, state.draft[0]) < SNAP) return flashHint('Click the opposite corner.');
+  const box = normBox(state.draft[0], p);
+  state.draft = [];
+  state.cursor = null;
+  const sh = store.change(() => addShot(store, imageId()!, box));
+  state.selected = [sh.id];
+  state.vertex = null;
+  refreshUi();
+  showHint();
+  // Type the shot straight away, starting with what is not guessed already.
+  const first = shotInputs[sh.from ? 2 : 0];
+  first.focus();
+  first.select();
 }
 
 // ---- Scale and North tools: two clicks along the bar or the arrow ----
@@ -1246,6 +1429,7 @@ function drawSnapTarget(p: Pt): SnapTarget | null {
 function finishDraft(closedByClick: boolean, endOn: SnapTarget | null = null) {
   if (state.tool === 'cut') return;
   if (state.tool === 'station') return;
+  if (state.tool === 'shot') { state.draft = []; return drawDraft(); }
   const store = state.store;
   const startOn = state.draftStart;
   state.draftStart = null;
@@ -1299,6 +1483,16 @@ handlesG.addEventListener('pointermove', (e) => {
     touchItem(ptSel.point);
     return scheduleRedraw();
   }
+  const shSel = primaryShot();
+  if (shSel?.source?.bbox && state.store) {
+    pointDrag.moved = true;
+    const [x, y] = viewport.toImage(e.clientX, e.clientY);
+    const b = shSel.source.bbox;
+    if (pointDrag.index === 0) [b[0], b[1]] = [Math.round(x), Math.round(y)];
+    else [b[2], b[3]] = [Math.round(x), Math.round(y)];
+    touchShot(shSel);
+    return scheduleRedraw();
+  }
   const stSel = primaryStation();
   if (stSel && state.store) {
     if (!pointDrag.moved) state.store.touched.add(stSel.scrap.id);
@@ -1337,6 +1531,8 @@ const endPointDrag = (e: PointerEvent) => {
   if (!pointDrag || e.pointerId !== pointDrag.id) return;
   const snap = pointDrag.snap;
   const sel = primaryLine();
+  const box = primaryShot()?.source?.bbox;
+  if (box && pointDrag.moved) box.splice(0, 4, ...normBox([box[0], box[1]], [box[2], box[3]]));
   if (!pointDrag.moved) state.store?.dropCheckpoint();
   else if (snap?.join && sel && snap.lineId) {
     // Release on a join point: close the line on itself, or join the other line onto it.
@@ -1392,6 +1588,11 @@ $('showAll').onclick = () => {
 overlay.addEventListener('pointerover', (e) => {
   const el = (e.target as Element).closest('.item') as SVGElement | null;
   const id = el?.dataset.id;
+  const sh = id && state.store ? findShot(state.store.doc, id) : null;
+  if (sh) {
+    $('itemInfo').textContent = 'survey shot\n' + JSON.stringify(sh, null, 1);
+    return;
+  }
   const found = id ? state.store?.find(id) : null;
   if (!found) return;
   const item = { ...(found.item as Record<string, unknown>) };
@@ -1640,7 +1841,7 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
   redraw();
 };
 
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling', x: 'cut', s: 'station', t: 'text', m: 'scale', n: 'north' };
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling', x: 'cut', s: 'station', t: 'text', d: 'shot', m: 'scale', n: 'north' };
 
 window.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
@@ -1660,7 +1861,7 @@ window.addEventListener('keydown', (e) => {
   if (state.tool !== 'select' && state.draft.length) {
     if (e.key === 'Enter') return finishDraft(e.shiftKey);
     if (e.key === 'Escape') { state.draft = []; showHint(); return drawDraft(); }
-    if (state.tool === 'station' || state.tool === 'scale' || state.tool === 'north') return;
+    if (state.tool === 'station' || state.tool === 'scale' || state.tool === 'north' || state.tool === 'shot') return;
     if (e.key === 'Backspace') { e.preventDefault(); state.draft.pop(); showHint(); return drawDraft(); }
   }
   if (e.key === 'Escape' && placingLabel) return stopPlacingLabel();

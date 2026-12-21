@@ -177,7 +177,7 @@ Automatic and manual work share one file. Re-running an extraction tool replaces
 }
 ```
 
-Shots written on this page, when someone annotates them. A shot with no `to`, or with the `splay` flag, is a splay. `source.bbox` is where the shot is written on the scan. This block will follow the survey file's shot format once that is final.
+Shots written on this page, when someone annotates them. A shot with no `to`, or with the `splay` flag, is a splay. `source.bbox` is where the shot is written on the scan, as `[x0, y0, x1, y1]` around the whole row (stations, readings and notes). Only `from` is required: `length`, `azimuth` and `inclination` are left out when nothing is written (the azimuth of a vertical shot), it can't be read, or it hasn't been typed in yet. An approximate reading (`≈3m`) gets the `approximate` flag. Notes written with the shot go in `comment`. This block will follow the survey file's shot format once that is final.
 
 ### Ids, extensions and versions
 
