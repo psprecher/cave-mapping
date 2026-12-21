@@ -133,11 +133,10 @@
     {
       "scrap": "plan-3",
       "name": "CI138",
-      "at": [1665, 1802],
+      "at": [1664, 1813],
       "label_at": [1640, 1785],
       "label_text": "138",
-      "uncertain": true,
-      "note": "No dot found: placed where the shots put it (3.8 m north of 137). The label is to its left."
+      "note": "Dot drawn on the wall line, as a bulge just south of the projection (Peter, 2026-12-21). The label is to its left."
     },
     {
       "scrap": "plan-3",

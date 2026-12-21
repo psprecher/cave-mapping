@@ -225,7 +225,9 @@ look like stations, and some stations are not labelled at all. The shots tell yo
    - A found station more than about 1 m off is suspect: a misread dot (Book 37's 132 was first taken at the
      end of a ledge), or a station in the wrong scrap. Look again.
    - For each missing station, look at a zoomed crop around its prediction for a dot. The candidate list is
-     only a hint: mud dashes and wall knots come up too. A dot on or by a wall is common.
+     only a hint: mud dashes and wall knots come up too. A dot on or by a wall is common, and it can be
+     drawn right on the wall line, showing only as a bulge or thickening of the line (Book 37's 138). Look
+     along any wall near the prediction for one before calling a station dotless.
    - If there is no dot, place the station at the prediction anyway, with `"uncertain": true` and a note.
      Two stations very close together (a 0.43 m shot) may share one dot or have none for the second.
    - Rerun after each change; the fit gets better as stations are added. Stations marked uncertain are left
