@@ -55,5 +55,10 @@ export function crossChecks(doc: ScrapsDoc): string[] {
       else if (target !== 'cross-section') problems.push(`${where}.cuts[${k}]: scrap '${cut.section}' is not a cross-section`);
     });
   });
+  const shots = (doc.survey as { shots?: { id?: string; source?: { image?: string } }[] } | null | undefined)?.shots ?? [];
+  shots.forEach((sh, k) => {
+    noteId(sh, `survey.shots[${k}]`);
+    if (sh.source?.image && !imageIds.has(sh.source.image)) problems.push(`survey.shots[${k}].source: unknown image '${sh.source.image}'`);
+  });
   return problems;
 }

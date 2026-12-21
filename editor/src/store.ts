@@ -126,6 +126,8 @@ export class Store {
       ids.add(s.id);
       for (const kind of KINDS) for (const i of (s[kind] as { id: string }[] | undefined) ?? []) ids.add(i.id);
     }
+    const shots = (this.doc.survey as { shots?: { id?: string }[] } | null | undefined)?.shots ?? [];
+    for (const sh of shots) if (sh.id) ids.add(sh.id);
     return ids;
   }
 

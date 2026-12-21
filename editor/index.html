@@ -46,6 +46,7 @@
         <button data-tool="text" data-key="T" aria-label="Text" title="Text (T): click the middle of the writing and type it. Select a label to turn it or change its size.">Text</button>
         <button data-tool="cut" data-key="X" aria-label="Cross-section cut" title="Cross-section cut (X): click across the passage, then on the side the section looks towards. This adds a cross-section scrap to draw the outline in.">Cut</button>
         <button data-tool="station" data-key="S" aria-label="Survey station" title="Survey station (S): click the station mark and type the label. A bare number takes the letters of the last station. Select it later to place the label on the written number.">Station</button>
+        <button data-tool="shot" data-key="D" aria-label="Survey shot" title="Survey shot (D): click two opposite corners of the row where a shot is written, then type it in the panel: from, to, distance, azimuth, inclination and notes.">Shot</button>
         <button data-tool="scale" data-key="M" aria-label="Scale bar" title="Scale bar (M): click both ends of the scale bar and type its length. Sets the page scale.">Scale</button>
         <button data-tool="north" data-key="N" aria-label="North arrow" title="North arrow (N): click the tail, then the head of the north arrow.">North</button>
       </nav>
@@ -143,6 +144,45 @@
               <button id="calClearScale" class="small" title="Forget the scale">Clear scale</button>
               <button id="calNoNorth" class="small" title="This page has no north arrow">No north arrow</button>
             </div>
+          </div>
+        </section>
+        <section id="shotSection" hidden>
+          <h2>Selected shot</h2>
+          <form id="shotForm" class="form shot-form" autocomplete="off">
+            <div id="shotId" class="mono"></div>
+            <div class="shot-grid">
+              <label>From <input id="shotFrom" data-field="from" spellcheck="false" title="Station the shot is taken from. A bare number takes the letters of the other station or the shot before (125 -> CI125)." /></label>
+              <label>To <input id="shotTo" data-field="to" spellcheck="false" title="Station the shot is taken to. Leave it empty for a splay." /></label>
+              <label>Distance <input id="shotLength" data-field="length" inputmode="decimal" title="Distance as written. ≈ or ~ in front marks it approximate. A decimal comma is fine." /></label>
+              <label>Azimuth <input id="shotAzimuth" data-field="azimuth" inputmode="decimal" title="Compass bearing as written. Leave empty or type - when there is none (a vertical shot)." /></label>
+              <label>Inclination <input id="shotInclination" data-field="inclination" inputmode="decimal" title="Inclination as written, + up and - down." /></label>
+            </div>
+            <label>Notes <input id="shotComment" data-field="comment" title="Notes written with the shot" /></label>
+            <div id="shotMissing" class="sub warn-text"></div>
+            <div id="shotMeta" class="mono sub"></div>
+            <div class="row wrap">
+              <button type="button" id="deleteShot" class="small" title="Delete the shot (Delete)">Delete shot</button>
+              <button type="button" id="confirmShot" class="small" title="Mark as checked by a person">Confirm</button>
+            </div>
+          </form>
+        </section>
+        <section id="surveySection" hidden>
+          <h2>Survey shots</h2>
+          <div class="form">
+            <div class="row">
+              <label>Units
+                <select id="surveyLength" title="Unit of the distances on this page">
+                  <option value="m">m</option>
+                  <option value="ft">ft</option>
+                </select>
+              </label>
+              <select id="surveyAngle" title="Unit of the angles on this page">
+                <option value="deg">degrees</option>
+                <option value="grad">grads</option>
+              </select>
+            </div>
+            <ol id="shotList" class="list shot-list"></ol>
+            <p id="noShots" class="hint">No shots yet. Press D and box a row of the survey notes.</p>
           </div>
         </section>
         <section id="pointSection" hidden>

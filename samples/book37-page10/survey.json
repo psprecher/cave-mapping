@@ -1,0 +1,387 @@
+{
+  "note": "Shots read by hand from the survey table on the left page (columns STA, INC, DIST, AZ), one box per ruled row (2026-12-21). Values as written; station letters filled in where they were left out.",
+  "survey": {
+    "units": {
+      "length": "m",
+      "angle": "deg"
+    },
+    "shots": [
+      {
+        "id": "shot-1",
+        "from": "CI124",
+        "to": "CI123",
+        "length": 4.85,
+        "inclination": -90,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 447, 938, 524]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Vertical shot: the azimuth is written as a dash."
+        }
+      },
+      {
+        "id": "shot-2",
+        "from": "CI123",
+        "length": 3,
+        "azimuth": 217.5,
+        "flags": [
+          "splay",
+          "approximate"
+        ],
+        "source": {
+          "image": "scan",
+          "bbox": [88, 522, 1250, 600]
+        },
+        "comment": "Dive line at sump",
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "To column reads \"Dive line\", not a station, so kept as a splay. No inclination written; distance written as ≈3m."
+        }
+      },
+      {
+        "id": "shot-3",
+        "from": "CI124",
+        "to": "CI125",
+        "length": 8.1,
+        "azimuth": 134,
+        "inclination": 23,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 598, 938, 675]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed"
+        }
+      },
+      {
+        "id": "shot-4",
+        "from": "CI125",
+        "to": "CV58",
+        "length": 5.52,
+        "azimuth": 44,
+        "inclination": 47,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 673, 938, 751]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed"
+        }
+      },
+      {
+        "id": "shot-5",
+        "from": "CV58",
+        "to": "CI126",
+        "length": 6.62,
+        "azimuth": 156.5,
+        "inclination": 3.5,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 749, 938, 826]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed"
+        }
+      },
+      {
+        "id": "shot-6",
+        "from": "CI126",
+        "to": "CI127",
+        "length": 2.55,
+        "azimuth": 165,
+        "inclination": 18.5,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 824, 938, 902]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed"
+        }
+      },
+      {
+        "id": "shot-7",
+        "from": "CI127",
+        "to": "CI128",
+        "length": 4.75,
+        "azimuth": 99.5,
+        "inclination": 33,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 900, 938, 977]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      },
+      {
+        "id": "shot-8",
+        "from": "CI128",
+        "to": "CI129",
+        "length": 3.85,
+        "azimuth": 201,
+        "inclination": -2,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 975, 938, 1053]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127). Sign of the inclination is faint: read as -2, could be +2."
+        }
+      },
+      {
+        "id": "shot-9",
+        "from": "CI129",
+        "to": "CI130",
+        "length": 3.3,
+        "azimuth": 129,
+        "inclination": 29,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 1051, 938, 1128]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      },
+      {
+        "id": "shot-10",
+        "from": "CI130",
+        "to": "CI131",
+        "length": 3.26,
+        "azimuth": 140,
+        "inclination": 2,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 1126, 938, 1204]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      },
+      {
+        "id": "shot-11",
+        "from": "CI131",
+        "to": "CI132",
+        "length": 6.3,
+        "azimuth": 127,
+        "inclination": 24,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 1202, 938, 1279]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      },
+      {
+        "id": "shot-12",
+        "from": "CI132",
+        "to": "CI133",
+        "length": 3.73,
+        "azimuth": 22.5,
+        "inclination": 21.5,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 1277, 938, 1355]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      },
+      {
+        "id": "shot-13",
+        "from": "CI133",
+        "to": "CI134",
+        "length": 5.75,
+        "azimuth": 78,
+        "inclination": 20,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 1353, 938, 1430]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      },
+      {
+        "id": "shot-14",
+        "from": "CI134",
+        "to": "CI135",
+        "length": 5.1,
+        "azimuth": 110,
+        "inclination": 16.5,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 1428, 938, 1506]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      },
+      {
+        "id": "shot-15",
+        "from": "CI135",
+        "to": "CI136",
+        "length": 3.3,
+        "azimuth": 159,
+        "inclination": 5,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 1504, 938, 1581]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      },
+      {
+        "id": "shot-16",
+        "from": "CI136",
+        "to": "CI137",
+        "length": 6.35,
+        "azimuth": 52,
+        "inclination": 22,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 1579, 938, 1657]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      },
+      {
+        "id": "shot-17",
+        "from": "CI137",
+        "to": "CI138",
+        "length": 3.8,
+        "azimuth": 3.5,
+        "inclination": -1.5,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 1655, 938, 1732]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      },
+      {
+        "id": "shot-18",
+        "from": "CI138",
+        "to": "CI139",
+        "length": 4.75,
+        "azimuth": 66,
+        "inclination": 34,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 1730, 938, 1808]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      },
+      {
+        "id": "shot-19",
+        "from": "CI139",
+        "to": "CI140",
+        "length": 0.43,
+        "azimuth": 43.5,
+        "inclination": 5.5,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 1806, 938, 1883]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127). 0.43 is unusually short but is what is written."
+        }
+      },
+      {
+        "id": "shot-20",
+        "from": "CI140",
+        "to": "CI141",
+        "length": 5.5,
+        "azimuth": 124.5,
+        "inclination": -3.5,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 1881, 938, 1959]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      },
+      {
+        "id": "shot-21",
+        "from": "CI141",
+        "to": "CI142",
+        "length": 3.9,
+        "azimuth": 67.5,
+        "inclination": 0,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 1957, 938, 2034]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      },
+      {
+        "id": "shot-22",
+        "from": "CI142",
+        "to": "CI143",
+        "length": 8.25,
+        "azimuth": 96,
+        "inclination": 0,
+        "source": {
+          "image": "scan",
+          "bbox": [88, 2032, 938, 2109]
+        },
+        "meta": {
+          "origin": "page",
+          "review": "unreviewed",
+          "note": "Station letters not written; CI inferred from the shots before (CI126 to CI127)."
+        }
+      }
+    ],
+    "meta": {
+      "origin": "page",
+      "note": "Header: Calenturas: Knee Print Passage, 5/29/95. SK: B. Luke, Inst: C. Sawas, Ch: J. Horton. Note on the page: station markers in many cases are mislabelled \"BI-xx\"."
+    }
+  }
+}

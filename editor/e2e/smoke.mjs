@@ -9,6 +9,7 @@ import { createServer } from 'vite';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..').replace(/\\/g, '/');
 const out = process.argv[2]; // optional: where to write the saved file
+const shotsPng = process.env.SHOTS_PNG; // optional: screenshot of the survey shots
 
 const server = await createServer({ root: resolve(here, '..'), server: { port: 5199, strictPort: true }, logLevel: 'error' });
 await server.listen();
@@ -278,6 +279,43 @@ try {
   const north = Number(await page.locator('#calNorth').inputValue());
   check(north === 0, `north snaps to the page grid (${north}°)`);
 
+  // Survey shots: box the row, type it in the panel; Tab to the next field, Enter when done.
+  await page.keyboard.press('d');
+  await page.waitForTimeout(600);
+  await page.mouse.click(...(await toScreen(85, 612)));
+  await page.mouse.click(...(await toScreen(930, 676)));
+  const shots0 = await page.locator('#shotList li').count();
+  check(shots0 === 23, `the Book 37 file has its 22 shots, plus the new one (${shots0})`);
+  check((await page.locator('#shotFrom').inputValue()) === 'CI143' && (await page.evaluate(() => document.activeElement?.id)) === 'shotLength', 'a new shot starts where the last one ended, at the distance');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  for (const v of ['CI124', '125', '8,10', '134', '+23']) {
+    await page.keyboard.type(v);
+    await page.keyboard.press('Tab');
+  }
+  await page.keyboard.press('Enter');
+  await page.mouse.click(...(await toScreen(85, 680)));
+  await page.mouse.click(...(await toScreen(930, 752)));
+  check((await page.locator('#shotFrom').inputValue()) === 'CI125', 'the next shot follows the one just typed');
+  await page.keyboard.press('Shift+Tab'); // back to To: this row goes to CV58, not CI126
+  await page.keyboard.type('CV58');
+  for (const v of ['5,52', '44', '+47']) {
+    await page.keyboard.press('Tab');
+    await page.keyboard.type(v);
+  }
+  await page.keyboard.press('Enter');
+  check((await page.locator('#overlay .shot').count()) === 24, 'draws the new shot boxes');
+  const rows = (await page.locator('#shotList li').allTextContents()).slice(22);
+  check(rows[0] === 'CI124 → CI125  8.1 m  134°  +23°' && rows[1] === 'CI125 → CV58  5.52 m  44°  +47°', `lists the shots (${rows.join(' | ')})`);
+  await page.keyboard.press('v');
+  await page.mouse.click(...(await toScreen(500, 603)));
+  check((await page.locator('#shotId').textContent()) === 'shot-3', 'clicking a box selects its shot');
+  if (shotsPng) {
+    await page.locator('#shotList li').first().click();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: shotsPng });
+  }
+
   // Save.
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => window.__saved);
@@ -294,6 +332,8 @@ try {
   check(lab?.orientation_deg === 90 && lab.size === 'l', 'saved file has the label with its angle and size');
   const cal = saved.page.calibration?.find((c) => c.image === 'scan');
   check(cal?.px_per_m > 36 && cal.scale_bar?.length === 5 && cal.north_arrow && typeof cal.north_deg === 'number', 'saved file has the scale and north');
+  const shots = (saved.survey?.shots ?? []).slice(22);
+  check(shots.length === 2 && shots[0].from === 'CI124' && shots[0].length === 8.1 && shots[1].to === 'CV58' && shots[1].source?.bbox?.length === 4, 'saved file has the shots with their boxes');
   check(/Saved/.test(await page.locator('#warnings').textContent()), 'reports the save');
   check(!errors.length, `no page errors ${errors.join(' ')}`);
   if (out) writeFileSync(out, await page.evaluate(() => window.__saved));
