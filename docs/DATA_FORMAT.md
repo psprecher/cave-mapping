@@ -167,6 +167,8 @@ Any item (and the file, page, calibration and survey block) can carry a `meta` o
 
 Automatic and manual work share one file. Re-running an extraction tool replaces only items with `origin: auto` that are still `unreviewed`. A `rejected` item stays in the file, so a re-run does not bring back something a person already removed.
 
+An item is **uncertain** (a guess to check) when its `confidence` is under 0.5 or its `note` starts with "Uncertain", and it is not `confirmed`. Tools and people mark guesses this way, such as a station placed where the shots put it because no dot was found.
+
 ### Survey block (optional)
 
 ```json

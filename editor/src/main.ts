@@ -30,7 +30,7 @@ import {
 import { formatJson } from './format';
 import { GridReader, snapToGrid } from './grid';
 import { pathD, round, scalePts } from './geometry';
-import type { Cut, Line, PageImage, Point, Pt, Scrap, Station } from './model';
+import { isRejected, isUncertain, type Cut, type Line, type Meta, type PageImage, type Point, type Pt, type Scrap, type Station } from './model';
 import { drawableScraps, esc, renderCut, renderDoc, renderStation, scrapBox } from './render';
 import {
   addLabel,
@@ -370,6 +370,52 @@ function imageId(): string | undefined {
 
 // ---- Panels ----
 
+/** Provenance under an item's fields; a flagged guess shows its note in orange, with how to clear it. */
+function showMeta(elId: string, item: { meta?: Meta }) {
+  const m = item.meta ?? {};
+  const el = $(elId);
+  const line = [m.origin, m.review, m.confidence !== undefined ? `confidence ${m.confidence}` : '', m.tool].filter(Boolean).join(' · ') || 'no provenance';
+  const unsure = isUncertain(item);
+  el.classList.toggle('uncertain-note', unsure);
+  el.textContent = unsure ? `⚠ ${m.note || 'Uncertain.'} Confirm once checked.\n${line}` : m.note ? `${line}\n${m.note}` : line;
+}
+
+/** Everything flagged as a guess, in file order, for the footer's "uncertain" button. */
+function uncertainItems(): { id: string; at: Pt; scrap?: string }[] {
+  const store = state.store;
+  if (!store) return [];
+  const out: { id: string; at: Pt; scrap?: string }[] = [];
+  for (const sc of store.doc.scraps) {
+    for (const st of sc.stations ?? []) if (isUncertain(st) && !isRejected(st)) out.push({ id: st.id, at: st.at, scrap: sc.id });
+    for (const l of sc.lines ?? []) if (isUncertain(l) && !isRejected(l)) out.push({ id: l.id, at: l.points[0], scrap: sc.id });
+    for (const pt of sc.points ?? []) if (isUncertain(pt) && !isRejected(pt)) out.push({ id: pt.id, at: pt.at, scrap: sc.id });
+    for (const c of sc.cuts ?? []) if (isUncertain(c) && !isRejected(c)) out.push({ id: c.id, at: c.from, scrap: sc.id });
+  }
+  return out;
+}
+
+function renderUncertainButton() {
+  const n = uncertainItems().length;
+  const b = $<HTMLButtonElement>('uncertainNext');
+  b.hidden = n === 0;
+  b.textContent = `⚠ ${n} uncertain`;
+}
+
+$('uncertainNext').onclick = () => {
+  const items = uncertainItems();
+  if (!items.length) return;
+  // Go to the one after the current selection, round and round.
+  const k = items.findIndex((i) => i.id === state.selected[0]);
+  const next = items[(k + 1) % items.length];
+  state.selected = [next.id];
+  state.vertex = null;
+  if (next.scrap) state.active = next.scrap;
+  const [x, y] = next.at;
+  viewport.fitRect([x - 80, y - 80, x + 80, y + 80], 40, 2);
+  showHint();
+  refreshUi();
+};
+
 function refreshUi() {
   const store = state.store;
   $<HTMLButtonElement>('save').disabled = !store;
@@ -391,6 +437,7 @@ function refreshUi() {
   renderStationPanel();
   renderPointPanel();
   renderPagePanel();
+  renderUncertainButton();
   renderCalibrationPanel();
   renderShotPanel();
   renderSurveyPanel();
@@ -552,7 +599,7 @@ function renderLinePanel() {
   closed.checked = !!line.closed;
   closed.disabled = kind === 'block';
   const m = line.meta ?? {};
-  $('lineMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
+  showMeta('lineMeta', line);
   $<HTMLButtonElement>('splitLine').disabled = state.vertex === null;
   $<HTMLButtonElement>('deletePoint').disabled = state.vertex === null || line.points.length <= minPoints(line);
   $<HTMLButtonElement>('confirmLine').disabled = m.review === 'confirmed';
@@ -605,7 +652,7 @@ function renderCutPanel() {
   select.value = cut.section ?? '';
   $<HTMLButtonElement>('showSection').disabled = !cut.section || !state.store.scrap(cut.section);
   const m = cut.meta ?? {};
-  $('cutMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
+  showMeta('cutMeta', cut);
   $<HTMLButtonElement>('confirmCut').disabled = m.review === 'confirmed';
 }
 
@@ -642,7 +689,7 @@ function renderStationPanel() {
   $<HTMLButtonElement>('stationNoLabel').disabled = !st.label_at;
   $('stationPlaceLabel').textContent = st.label_at ? 'Move label' : 'Place label';
   const m = st.meta ?? {};
-  $('stationMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
+  showMeta('stationMeta', st);
   $<HTMLButtonElement>('confirmStation').disabled = m.review === 'confirmed';
 }
 
@@ -705,7 +752,7 @@ function renderPointPanel() {
   if (document.activeElement !== angle) angle.value = String(p.orientation_deg ?? 0);
   $<HTMLSelectElement>('pointSize').value = (p.size as string) ?? 'm';
   const m = p.meta ?? {};
-  $('pointMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
+  showMeta('pointMeta', p);
   $<HTMLButtonElement>('confirmPoint').disabled = m.review === 'confirmed';
 }
 
@@ -837,7 +884,7 @@ function renderShotPanel() {
   const miss = missing(sh);
   $('shotMissing').textContent = miss.length ? `Not filled in: ${miss.join(', ')}.` : '';
   const m = sh.meta ?? {};
-  $('shotMeta').textContent = [m.origin, m.review, m.tool].filter(Boolean).join(' · ') || 'no provenance';
+  showMeta('shotMeta', sh);
   $<HTMLButtonElement>('confirmShot').disabled = m.review === 'confirmed';
 }
 

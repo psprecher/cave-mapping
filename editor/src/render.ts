@@ -2,8 +2,8 @@
 // Coordinates are only scaled here; panning is a transform on the parent group.
 
 import { bboxOf, lookDirection, pathD, round, scalePts, ticksAlong } from './geometry';
-import { isRejected, type Area, type Cut, type Line, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
-import { AREA_FILLS, COLORS, CUT_STYLE, POINT_COLORS, lineStyle } from './styles';
+import { isRejected, isUncertain, type Area, type Cut, type Line, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
+import { AREA_FILLS, COLORS, CUT_STYLE, POINT_COLORS, UNCERTAIN_COLOR, lineStyle } from './styles';
 
 export interface RenderOptions {
   /** Screen pixels per image pixel. */
@@ -84,6 +84,16 @@ function renderBox(scrap: Scrap, s: number): string {
   );
 }
 
+/** The class and tooltip that flag an item as a guess. */
+function flag(item: { meta?: { note?: string } }): { cls: string; title: string } {
+  if (!isUncertain(item as never)) return { cls: '', title: '' };
+  return { cls: ' uncertain', title: `<title>${esc(item.meta?.note || 'Uncertain')}</title>` };
+}
+
+/** A wide orange band under an uncertain line or cut. */
+const uncertainBand = (d: string) =>
+  `<path class="uncertain-band" d="${d}" stroke="${UNCERTAIN_COLOR}" stroke-width="9" stroke-opacity="0.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+
 export function renderLine(line: Line, s: number, selected = false): string {
   const closed = !!line.closed;
   const st = lineStyle(line.type, line.subtype, closed);
@@ -97,8 +107,10 @@ export function renderLine(line: Line, s: number, selected = false): string {
     const segs = ticksAlong(pts, closed, st.ticks.every, st.ticks.length);
     ticks = `<path d="${segs.map(([a, b]) => `M${xy(a)}L${xy(b)}`).join('')}" stroke="${st.stroke}" stroke-width="${st.width}" fill="none"/>`;
   }
+  const f = flag(line);
   return (
-    `<g class="item line${selected ? ' selected' : ''}" data-id="${esc(line.id)}" data-type="${esc(line.type)}">` +
+    `<g class="item line${selected ? ' selected' : ''}${f.cls}" data-id="${esc(line.id)}" data-type="${esc(line.type)}">${f.title}` +
+    (f.cls ? uncertainBand(pathD(pts, closed)) : '') +
     `<path class="hit" d="${pathD(pts, closed)}"/>` +
     `<path d="${pathD(pts, closed)}" ${attrs}/>${ticks}</g>`
   );
@@ -131,8 +143,10 @@ export function renderCut(cut: Cut, s: number, selected = false, linked = false)
   };
   const label = cut.section ?? cut.id;
   const lp: Pt = [b[0] + lx * (arm + 10), b[1] + ly * (arm + 10)];
+  const f = flag(cut);
   return (
-    `<g class="item cut${selected ? ' selected' : ''}${linked ? ' linked' : ''}" data-id="${esc(cut.id)}"${cut.section ? ` data-section="${esc(cut.section)}"` : ''}>` +
+    `<g class="item cut${selected ? ' selected' : ''}${linked ? ' linked' : ''}${f.cls}" data-id="${esc(cut.id)}"${cut.section ? ` data-section="${esc(cut.section)}"` : ''}>${f.title}` +
+    (f.cls ? uncertainBand(`M${xy(a)}L${xy(b)}`) : '') +
     `<path class="hit" d="M${xy(a)}L${xy(b)}${arrow(a)}${arrow(b)}"/>` +
     `<path d="M${xy(a)}L${xy(b)}" stroke="${CUT_STYLE.stroke}" stroke-width="${CUT_STYLE.width}" stroke-dasharray="${CUT_STYLE.dash.join(' ')}" fill="none"/>` +
     `<path d="${arrow(a)}${arrow(b)}" stroke="${CUT_STYLE.stroke}" stroke-width="${CUT_STYLE.width}" fill="none"/>` +
@@ -180,7 +194,9 @@ export function renderPoint(p: Point, s: number, selected = false): string {
   const sym = p.type !== 'label';
   const rot = (p.orientation_deg ? ` rotate(${p.orientation_deg})` : '') + (sym ? ` scale(${POINT_SCALE})` : '');
   const title = p.text && p.type !== 'label' ? `<title>${esc(p.type)}: ${esc(p.text)}</title>` : `<title>${esc(p.type)}</title>`;
-  return `<g class="item point${selected ? ' selected' : ''}" data-id="${esc(p.id)}" data-type="${esc(p.type)}" transform="translate(${round(x)} ${round(y)})${rot}">${title}${pointGlyph(p)}</g>`;
+  const f = flag(p);
+  const ring = f.cls ? `<circle r="9" stroke="${UNCERTAIN_COLOR}" stroke-width="1.5" stroke-dasharray="3 2" fill="none"/>` : '';
+  return `<g class="item point${selected ? ' selected' : ''}${f.cls}" data-id="${esc(p.id)}" data-type="${esc(p.type)}" transform="translate(${round(x)} ${round(y)})${rot}">${f.title || title}${ring}${pointGlyph(p)}</g>`;
 }
 
 export function renderStation(st: Station, s: number, selected = false): string {
@@ -188,12 +204,20 @@ export function renderStation(st: Station, s: number, selected = false): string 
   const text = st.label_text ?? st.name ?? '';
   const [lx, ly] = st.label_at ? pt(st.label_at, s) : [x + 8, y - 8];
   const leader = st.label_at ? `<path d="M${xy([x, y])}L${xy([lx, ly])}" stroke="${COLORS.stationName}" stroke-width="0.5" stroke-dasharray="2 2" fill="none"/>` : '';
+  // A guessed station: dashed orange triangle in a dashed ring, with a "?" beside it.
+  const unsure = isUncertain(st);
+  const tri = unsure
+    ? `<circle cx="${round(x)}" cy="${round(y)}" r="13" stroke="${UNCERTAIN_COLOR}" stroke-width="2" stroke-dasharray="4 3" fill="rgba(239,108,0,0.15)"/>` +
+      `<path d="M${round(x)} ${round(y - 5)}l4.5 8h-9z" stroke="${UNCERTAIN_COLOR}" stroke-width="1.5" stroke-dasharray="2.5 1.5" fill="#fff"/>` +
+      `<text class="halo" x="${round(x - 14)}" y="${round(y - 10)}" fill="${UNCERTAIN_COLOR}" text-anchor="end" style="font-weight:700;font-size:15px">?</text>`
+    : `<path d="M${round(x)} ${round(y - 5)}l4.5 8h-9z" stroke="${COLORS.station}" stroke-width="1.5" fill="#fff"/>`;
+  const tip = unsure ? `${st.name ?? text}: ${st.meta?.note || 'uncertain'}` : st.name ?? text;
   return (
-    `<g class="item station${selected ? ' selected' : ''}" data-id="${esc(st.id)}">` +
-    `<title>${esc(st.name ?? text)}</title>${leader}` +
+    `<g class="item station${selected ? ' selected' : ''}${unsure ? ' uncertain' : ''}" data-id="${esc(st.id)}">` +
+    `<title>${esc(tip)}</title>${leader}` +
     `<circle class="hit" cx="${round(x)}" cy="${round(y)}" r="7"/>` +
-    `<path d="M${round(x)} ${round(y - 5)}l4.5 8h-9z" stroke="${COLORS.station}" stroke-width="1.5" fill="#fff"/>` +
-    `<text class="halo" x="${round(lx)}" y="${round(ly)}" fill="${COLORS.stationName}" dominant-baseline="central"${st.label_at ? ' text-anchor="middle"' : ''}>${esc(text)}</text>` +
+    tri +
+    `<text class="halo" x="${round(lx)}" y="${round(ly)}" fill="${unsure ? UNCERTAIN_COLOR : COLORS.stationName}" dominant-baseline="central"${st.label_at ? ' text-anchor="middle"' : ''}>${esc(text)}</text>` +
     `</g>`
   );
 }

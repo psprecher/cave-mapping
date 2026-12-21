@@ -1,6 +1,6 @@
 ---
 name: annotate-page
-description: Fully annotate one scanned cave sketch page end to end (plan sections, cross sections, scale bar, north arrow, page number, survey info and survey shots) and build its scraps file. Use for a new scan or to redo one.
+description: Fully annotate one scanned cave sketch page end to end (plan sections, cross sections, scale bar, north arrow, page number, survey info, survey shots and stations) and build its scraps file. Use for a new scan or to redo one.
 ---
 
 # Annotate a scanned sketch page end to end
@@ -10,7 +10,8 @@ scraps file, `<page>.scraps.json` ([docs/DATA_FORMAT.md](../../../docs/DATA_FORM
 annotator (`editor/`). Each step below can be rerun on its own. `samples/book37-page10/` is the worked example.
 
 This skill grows step by step. It covers, so far: plan sections, cross sections, the scale bar, the north arrow,
-the page number and the survey info and shots written on the page. Stations, ledges, floor symbols and notes are not part of it yet.
+the page number, the survey info and shots written on the page, and the survey stations on the sketch.
+Ledges, floor symbols and notes are not part of it yet.
 
 ## Setup
 
@@ -29,13 +30,16 @@ the page number and the survey info and shots written on the page. Stations, led
 3. **Scale bar and north arrow.** See below. Output: `calibration.json`.
    **Page number.** See below. Output: `page.json`.
 4. **Survey info and shots.** See below. Output: `survey.json`.
+   **Stations.** See below; needs the shots and the scale, so build the scraps file once first. Output:
+   `stations.spec.json`.
 5. **Build the scraps file:** `python tools/cavemap/build_scraps.py samples/<page>`, then
    `python tools/cavemap/validate.py samples/<page>/<page>.scraps.json`. The build script reads the outputs of
    steps 1 to 4 and replaces the whole scraps file.
 6. **Check it in the annotator.** Run `npm run dev` in `editor/` and open
    `http://localhost:5173/?file=/@fs/<repo path>/samples/<page>/<page>.scraps.json`. The scale bar and north
    arrow are drawn in magenta, and the Scale and north panel shows px/m and north. Shot boxes are drawn in teal
-   with their stations beside them, and the survey info box dashed; check that each box sits on what it holds,
+   with their stations beside them, and the survey info box dashed; stations are black triangles with their
+   labels; check that each box sits on what it holds,
    and that the Survey info panel reads right. Take a screenshot for the person.
 7. **Report.** Give the numbers (scraps, lines, cuts, px/m, north, shots) and list anything you were unsure of. Attach the
    images of each step.
@@ -184,3 +188,53 @@ Write `samples/<page>/survey.json`, with the survey info and the shots:
 - Ids are `shot-<row number>`, in page order. Units come from the page (`5m`, a `ft` heading); default m and degrees.
 - In the annotator, the Shot tool (D) does the same by hand: box a row, type the values, Enter for the next row.
   Use it to fix a box or a value afterwards.
+
+## Stations
+
+Each survey station on the sketch gets its mark (`at`), and its label where one is written. Stations are
+drawn as small dots with a number beside them, but the dot can be some way from the number, stray pencil dots
+look like stations, and some stations are not labelled at all. The shots tell you where each one should be.
+
+1. **Labelled stations.** Find every station number on the sketch, and the dot that goes with it, on zoomed
+   crops (`python tools/cross_sections/crop_grid.py <scan> x0 y0 x1 y1 4 /tmp/c.png`). The full name takes
+   the letters from the survey shots (`137` is `CI137`). Note `label_at` (middle of the number) and
+   `label_text` as written. A label for two stations (`123, 124`, a vertical shot) gives both the same dot.
+2. **Which drawing each station is in.** Each plan scrap covers a run of stations. A station where two
+   drawings meet (Book 37: 130 and 137) is drawn in both, once in each scrap, at different places.
+3. **Write `samples/<page>/stations.spec.json`** with what you found so far:
+
+   ```json
+   {
+     "note": "How the stations were found (<date>).",
+     "stations": [
+       {"scrap": "plan-1", "name": "CI125", "at": [2295, 536], "label_at": [2212, 583], "label_text": "125"},
+       {"scrap": "plan-1", "name": "CI126", "at": [2495, 666], "note": "Not labelled; dot found near the projection."},
+       {"scrap": "plan-3", "name": "CI138", "at": [1665, 1802], "label_at": [1640, 1785], "label_text": "138",
+        "uncertain": true, "note": "No dot found: placed where the shots put it."}
+     ],
+     "scraps": {"plan-1": ["CI123", "CI124", "CI125", "CV58", "CI126", "..."], "plan-2": ["CI130", "..."]}
+   }
+   ```
+
+4. **Project the rest from the shots:**
+   `python tools/stations/project_stations.py samples/<page>/<page>.scraps.json samples/<page>/stations.spec.json --sheet /tmp/sheet.jpg`.
+   For each scrap it fits the line plot (horizontal projection of the shots, at the page scale and north) onto
+   the stations found, prints how far each found station is from the fit, predicts the missing ones and lists
+   dot candidates near each. The sheet has a zoomed tile per station: blue cross = prediction (circle = 0.5 m),
+   red ring = station found, orange = dot candidates.
+   - A found station more than about 1 m off is suspect: a misread dot (Book 37's 132 was first taken at the
+     end of a ledge), or a station in the wrong scrap. Look again.
+   - For each missing station, look at a zoomed crop around its prediction for a dot. The candidate list is
+     only a hint: mud dashes and wall knots come up too. A dot on or by a wall is common, and it can be
+     drawn right on the wall line, showing only as a bulge or thickening of the line (Book 37's 138). Look
+     along any wall near the prediction for one before calling a station dotless.
+   - If there is no dot, place the station at the prediction anyway, with `"uncertain": true` and a note.
+     Two stations very close together (a 0.43 m shot) may share one dot or have none for the second.
+   - Rerun after each change; the fit gets better as stations are added. Stations marked uncertain are left
+     out of the fit.
+5. **Build** (step 5): each station goes into its scrap as `<scrap>-st<n>`, `origin: manual`, with the note.
+   Uncertain ones get `confidence: 0.3`, `review: unreviewed` and a note starting "Uncertain:". The annotator
+   draws them in orange with a "?", and its footer button "⚠ n uncertain" steps through them for the person to
+   check and Confirm.
+6. In the report, list the stations that were not labelled, the ones you are unsure of, and any you moved.
+

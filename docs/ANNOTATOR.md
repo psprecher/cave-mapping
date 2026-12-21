@@ -135,6 +135,7 @@ Shots are not tied to a scrap; their box is on the scan (`source.image`). They a
 - New items get `meta.origin: manual` and `meta.tool: editor/<version>`.
 - Editing an item made by a tool (`origin: auto`) changes it to `manual`, so a re-run of that tool keeps the correction.
 - A **Confirm** button sets `review: confirmed`.
+- Uncertain items (confidence under 0.5 or a note starting "Uncertain", not yet confirmed) are drawn in orange: a station gets a dashed orange triangle in a dashed ring with a "?", a line or cut an orange band under it, a point a dashed orange ring. The panel shows the note in orange. The footer's **⚠ n uncertain** button steps through them; Confirm clears the flag.
 - Deleting an `auto` item sets `review: rejected` and hides it, rather than removing it, as the format asks. Manual items are removed.
 
 ### Keeping what the app doesn't know

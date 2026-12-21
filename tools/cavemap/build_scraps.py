@@ -9,7 +9,8 @@ Reads <sample dir>/plan-sections.json (tools/plan_sections) and <sample dir>/cro
   plan scrap nearest to it.
 If <sample dir>/page.json exists (the notebook page number, read by hand), its "number" and
 "number_on_second_page" go on the page. If <sample dir>/calibration.json exists (scale bar and north arrow, read by hand), its entries become
-page.calibration. If <sample dir>/survey.json exists (the shots and survey info written on the page, read
+page.calibration. If <sample dir>/stations.spec.json exists (stations read by hand, see
+tools/stations), each station goes into its plan scrap. If <sample dir>/survey.json exists (the shots and survey info written on the page, read
 by hand), its "survey" block becomes the file's survey block and its "survey_info" the file's survey_info.
 
 The default output is <sample dir>/<page id>.scraps.json, where the page id is the scan's file name without
@@ -103,6 +104,22 @@ def build(sample_dir):
         plans.append({"id": sid, "title": s["name"], "projection": "plan", "frame": frame, "bbox": s["box"],
                       "lines": lines, "cuts": []})
 
+    # stations, read by hand into stations.spec.json
+    st_path = os.path.join(sample_dir, "stations.spec.json")
+    if os.path.exists(st_path):
+        by_id = {p["id"]: p for p in plans}
+        for st in json.load(open(st_path))["stations"]:
+            scrap = by_id[st["scrap"]]
+            stations = scrap.setdefault("stations", [])
+            item = {"id": f"{scrap['id']}-st{len(stations) + 1}", "name": st["name"], "at": st["at"]}
+            if "label_at" in st: item["label_at"] = st["label_at"]
+            if "label_text" in st: item["label_text"] = st["label_text"]
+            if st.get("uncertain"):
+                item["meta"] = meta("manual", "tools/stations", "unreviewed", "Uncertain: " + st.get("note", ""), confidence=0.3)
+            else:
+                item["meta"] = meta("manual", "tools/stations", note=st.get("note"))
+            stations.append(item)
+
     # cross sections, and their cuts in the plan scraps
     sections = []
     for s in inp["cross_sections"]["sections"]:
@@ -122,8 +139,9 @@ def build(sample_dir):
         "format": "cavemap-scraps", "version": "0.1", "page": page, "scraps": plans + sections, "survey": survey,
         **({"survey_info": survey_info} if survey_info else {}),
         "meta": {"tool": "tools/cavemap/build_scraps.py",
-                 "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts) only. "
-                         "Stations, ledges, floor symbols and notes are not added yet."
+                 "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts). "
+                         + ("Stations from stations.spec.json. " if os.path.exists(st_path) else "Stations are not added yet. ")
+                         + "Ledges, floor symbols and notes are not added yet."
                          + ("" if "calibration" in page else " Calibration is not added yet.")
                          + (" Survey shots and info from survey.json." if survey else "")},
     }
