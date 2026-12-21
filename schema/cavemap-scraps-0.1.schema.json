@@ -259,6 +259,11 @@
     "survey_info": {
       "type": "object",
       "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+          "description": "Therion survey name for this page's survey: station letters and passage name, such as CI_knee_print."
+        },
         "title": {
           "type": "string",
           "description": "The survey's title as written, e.g. cave and passage."
@@ -505,6 +510,14 @@
         "closed": {
           "type": "boolean",
           "default": false
+        },
+        "outline": {
+          "enum": [
+            "out",
+            "in",
+            "none"
+          ],
+          "description": "Role in the scrap outline, as Therion's -outline: 'out' (default for walls) bounds the passage, 'in' cuts a hole such as a column, 'none' is not part of it (default for other lines)."
         },
         "points": {
           "type": "array",

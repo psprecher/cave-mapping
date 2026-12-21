@@ -122,6 +122,11 @@ the number and a "Number is on the second page" box.
 The header of the shot list (top of the left page) gives the survey as a whole. There is one per scraps file.
 
 - `title`: as written, usually cave and passage (`Calenturas: Knee Print Passage`).
+- `id`: the survey's Therion name, derived, not written on the page: the survey designation (the station letters
+  most shots on the page use, `CI`), `_`, then the passage name from the title in lower case with its words
+  joined by `_`, leaving out the cave name and a closing generic word (Passage, Cave, Section). Book 37 is
+  `CI_knee_print`. Letters, digits and `_` only. When the title gives no passage name, use the cave name; say
+  in the report how the id was made.
 - `date`: ISO. Notes from US cavers write month first (`5/29/95` is `1995-05-29`); keep only what is written
   (`1995-05`).
 - `team`: one entry per person, `{"name": ..., "roles": [...]}`, with roles written out: `SK` sketch, `Inst`
@@ -167,7 +172,7 @@ Write `samples/<page>/survey.json`, with the survey info and the shots:
 {
   "note": "Survey info and shots read by hand (columns ...), one box per ruled row (<date>).",
   "survey_info": {
-    "title": "Calenturas: Knee Print Passage", "date": "1995-05-29",
+    "id": "CI_knee_print", "title": "Calenturas: Knee Print Passage", "date": "1995-05-29",
     "team": [{"name": "B. Luke", "roles": ["sketch"]}, {"name": "C. Sawas", "roles": ["instruments"]}],
     "notes": "Station markers in many cases are mislabelled \"BI-xx\".",
     "source": {"image": "scan", "bbox": [300, 168, 1405, 385]},

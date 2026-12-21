@@ -4,7 +4,9 @@ Usage: python tools/cavemap/build_scraps.py <sample dir> [out.scraps.json]
 
 Reads <sample dir>/plan-sections.json (tools/plan_sections) and <sample dir>/cross-sections.json
 (tools/cross_sections), which must both name the same scan:
-- one plan scrap per plan section, with its wall lines;
+- one plan scrap per plan section, with its wall lines. The hand-placed closures across open passage ends and
+  pencil gaps become walls with subtype invisible, and every piece of a column's chain gets outline "in", so
+  each scrap outline closes (see docs/DATA_FORMAT.md, Lines);
 - one cross-section scrap per cross section, its outline(s) as closed walls, and its cut, placed in the
   plan scrap nearest to it.
 If <sample dir>/page.json exists (the notebook page number, read by hand), its "number" and
@@ -25,7 +27,30 @@ WALL_TYPES = {  # plan_sections wall piece type -> (cavemap type, subtype, origi
     "wall": ("wall", None, "auto"),
     "column": ("wall", None, "auto"),
     "dashed_wall": ("wall", "presumed", "manual"),
+    "closure": ("wall", "invisible", "manual"),
 }
+
+
+def column_pieces(walls):
+    """Ids of the wall pieces that make up columns: every piece in a chain (pieces joined end to end) that
+    holds a column piece. Those get outline 'in', so Therion cuts them out of the passage fill."""
+    parent = {w["id"]: w["id"] for w in walls}
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    by_end = {}
+    for w in walls:
+        for p in (w["pts"][0], w["pts"][-1]):
+            by_end.setdefault(tuple(p), []).append(w["id"])
+    for ids in by_end.values():
+        for other in ids[1:]:
+            parent[find(other)] = find(ids[0])
+    roots = {find(w["id"]) for w in walls if w["type"] == "column"}
+    return {w["id"] for w in walls if find(w["id"]) in roots}
 
 
 def thin(pts, eps=1.0, closed=False):
@@ -90,15 +115,16 @@ def build(sample_dir):
     for s in inp["plan_sections"]["sections"]:
         sid = f"plan-{s['id']}"
         lines = []
+        columns = column_pieces(s["walls"])
         for wpiece in s["walls"]:
-            if wpiece["type"] not in WALL_TYPES:  # closures only seal open ends for the fill; not drawn on the sketch
-                continue
             typ, sub, origin = WALL_TYPES[wpiece["type"]]
             line = {"id": f"{sid}-{wpiece['id'].split('-', 1)[1]}", "type": typ}
             if sub: line["subtype"] = sub
             line["closed"] = bool(wpiece["closed"])
+            if wpiece["id"] in columns: line["outline"] = "in"
             line["points"] = thin(wpiece["pts"], closed=wpiece["closed"])
-            note = {"column": "Column outline.", "dashed_wall": "Dashed wall on the sketch, traced by hand."}.get(wpiece["type"])
+            note = {"column": "Column outline.", "dashed_wall": "Dashed wall on the sketch, traced by hand.",
+                    "closure": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."}.get(wpiece["type"])
             line["meta"] = meta(origin, "tools/plan_sections", "confirmed" if origin == "auto" else None, note)
             lines.append(line)
         plans.append({"id": sid, "title": s["name"], "projection": "plan", "frame": frame, "bbox": s["box"],

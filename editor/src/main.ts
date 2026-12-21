@@ -964,6 +964,7 @@ function renderInfoPanel() {
     if (document.activeElement !== el) el.value = v;
   };
   set('infoTitle', info?.title ?? '');
+  set('infoId', info?.id ?? '');
   set('infoDate', info?.date ?? '');
   set('infoTeam', formatTeam(info?.team));
   set('infoNotes', info?.notes ?? '');
@@ -980,6 +981,14 @@ function changeInfo(fn: Parameters<typeof editInfo>[1]) {
 
 const textOrNone = (v: string) => v.trim() || undefined;
 $<HTMLInputElement>('infoTitle').onchange = (e) => changeInfo((i) => (i.title = textOrNone((e.target as HTMLInputElement).value)));
+$<HTMLInputElement>('infoId').onchange = (e) => {
+  const id = (e.target as HTMLInputElement).value.trim();
+  if (id && !/^[A-Za-z][A-Za-z0-9_]*$/.test(id)) {
+    warn('A survey id is letters, digits and _ only, starting with a letter, such as CI_knee_print.');
+    return renderInfoPanel();
+  }
+  changeInfo((i) => (i.id = id || undefined));
+};
 $<HTMLTextAreaElement>('infoNotes').onchange = (e) => changeInfo((i) => (i.notes = textOrNone((e.target as HTMLTextAreaElement).value)));
 $<HTMLInputElement>('infoDate').onchange = (e) => {
   const date = parseDate((e.target as HTMLInputElement).value);

@@ -41,6 +41,8 @@ export function lineStyle(type: string, subtype: string | undefined, closed: boo
   switch (type) {
     case 'wall':
       if (subtype === 'presumed') return { stroke: COLORS.wall, width: 1.5, dash: [15, 5] };
+      // Closes a passage end or a pencil gap for the scrap outline; not drawn on the map.
+      if (subtype === 'invisible') return { stroke: COLORS.wall, width: 0.75, dash: [2, 4] };
       if (subtype === 'underlying' || subtype === 'overlying') return { stroke: COLORS.wall, width: 1, dash: [4, 4] };
       return closed
         ? { stroke: COLORS.wall, width: 2, fill: 'rgba(215, 38, 30, 0.12)' }
