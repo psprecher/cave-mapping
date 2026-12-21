@@ -6,7 +6,8 @@ import { Store } from '../src/store';
 import { addShot, missing, normBox, parseReading, removeShot, renderShots, setShotField, shot, shotSummary, surveyOf } from '../src/survey';
 import { validateDoc } from '../src/validate';
 
-const book37 = readFileSync(new URL('../../samples/book37-page10/book37-page10.scraps.json', import.meta.url), 'utf8');
+// Book 37 without its shots, to add them from scratch.
+const book37 = JSON.stringify({ ...JSON.parse(readFileSync(new URL('../../samples/book37-page10/book37-page10.scraps.json', import.meta.url), 'utf8')), survey: null });
 
 describe('survey shots', () => {
   it('reads numbers as written in survey notes', () => {
@@ -62,6 +63,14 @@ describe('survey shots', () => {
     // Ids are not reused.
     const c = store.change(() => addShot(store, image, [0, 0, 10, 10]));
     expect(c.id).toBe('shot-3');
+  });
+
+  it('reads the Book 37 sample shots', () => {
+    const doc = parseScraps(readFileSync(new URL('../../samples/book37-page10/book37-page10.scraps.json', import.meta.url), 'utf8'));
+    const sv = surveyOf(doc)!;
+    expect(sv.shots).toHaveLength(22);
+    expect(shotSummary(sv.shots[6], sv.units)).toBe('CI127 → CI128  4.75 m  99.5°  +33°');
+    expect(validateDoc(doc)).toEqual([]);
   });
 
   it('flags a shot on an unknown scan', () => {

@@ -1,6 +1,6 @@
 ---
 name: annotate-page
-description: Fully annotate one scanned cave sketch page end to end (plan sections, cross sections, scale bar and north arrow) and build its scraps file. Use for a new scan or to redo one.
+description: Fully annotate one scanned cave sketch page end to end (plan sections, cross sections, scale bar, north arrow and survey shots) and build its scraps file. Use for a new scan or to redo one.
 ---
 
 # Annotate a scanned sketch page end to end
@@ -9,8 +9,8 @@ The result is a folder `samples/<page>/` with the scan, the annotation specs and
 scraps file, `<page>.scraps.json` ([docs/DATA_FORMAT.md](../../../docs/DATA_FORMAT.md)), that opens in the
 annotator (`editor/`). Each step below can be rerun on its own. `samples/book37-page10/` is the worked example.
 
-This skill grows step by step. It covers, so far: plan sections, cross sections, the scale bar and the north arrow.
-Stations, ledges, floor symbols and notes are not part of it yet.
+This skill grows step by step. It covers, so far: plan sections, cross sections, the scale bar, the north arrow
+and the survey shots written on the page. Stations, ledges, floor symbols and notes are not part of it yet.
 
 ## Setup
 
@@ -27,13 +27,15 @@ Stations, ledges, floor symbols and notes are not part of it yet.
 1. **Plan sections.** Follow the `annotate-plan-sections` skill. Output: `plan-sections.json` (boxes, fill and wall lines).
 2. **Cross sections.** Follow the `annotate-cross-sections` skill. Output: `cross-sections.json` (outlines and cuts).
 3. **Scale bar and north arrow.** See below. Output: `calibration.json`.
-4. **Build the scraps file:** `python tools/cavemap/build_scraps.py samples/<page>`, then
+4. **Survey shots.** See below. Output: `survey.json`.
+5. **Build the scraps file:** `python tools/cavemap/build_scraps.py samples/<page>`, then
    `python tools/cavemap/validate.py samples/<page>/<page>.scraps.json`. The build script reads the outputs of
-   steps 1 to 3 and replaces the whole scraps file.
-5. **Check it in the annotator.** Run `npm run dev` in `editor/` and open
+   steps 1 to 4 and replaces the whole scraps file.
+6. **Check it in the annotator.** Run `npm run dev` in `editor/` and open
    `http://localhost:5173/?file=/@fs/<repo path>/samples/<page>/<page>.scraps.json`. The scale bar and north
-   arrow are drawn in magenta, and the Scale and north panel shows px/m and north. Take a screenshot for the person.
-6. **Report.** Give the numbers (scraps, lines, cuts, px/m, north) and list anything you were unsure of. Attach the
+   arrow are drawn in magenta, and the Scale and north panel shows px/m and north. Shot boxes are drawn in teal
+   with their stations beside them; check that each box sits on its row. Take a screenshot for the person.
+7. **Report.** Give the numbers (scraps, lines, cuts, px/m, north, shots) and list anything you were unsure of. Attach the
    images of each step.
 
 ## Scale bar and north arrow
@@ -83,3 +85,55 @@ Write `samples/<page>/calibration.json`:
 - `north_deg` = bearing of tail → head, clockwise from page up. Leave out `north_arrow` (and set `null`) when
   the page has none.
 - Check: `scale_bar.to - from` in px should be a whole number of grid squares when the bar is drawn on the grid.
+
+## Survey shots
+
+The shot list (usually the left page of a spread) has one row per shot. Read every row and box it.
+
+1. **Read the column headings** first. The order varies between sketches: Book 37 is STA, INC, DIST, AZ; Book 47
+   uses VERT for inclination and adds an L/R U/D column. Map each column to `from`, `to`, `length`, `azimuth`,
+   `inclination`. Anything else written on the row (notes, LRUD for now) goes in `comment`.
+2. **Find the rows.** Most notebooks have ruled lines: find their y positions from the row means of a narrow strip
+   with no writing (for Book 37, `x 950-1300`; ruled lines are about 12 grey levels darker than the paper and
+   75.5 px apart). Each row sits between two ruled lines, even where the writing takes two lines (letters over
+   numbers, `CI` over `124`). Box `[x0, line_k + 1, x1, line_k+1 + 3]` (a little past the lower line, where
+   writing touches it). x0/x1 span from the station column to the last reading column; widen a row's box to
+   take in notes written beside it.
+3. **Read the values** from crops at 2x (`crop_grid.py` or PIL), a few rows at a time. Record them as written:
+   - Signs: `+23` is 23, `-3.5` is -3.5. A decimal comma (`6,62`) is a decimal point.
+   - Leave a reading out when nothing is written, such as the azimuth of a vertical (-90) shot shown as a dash.
+   - `≈3m` or `~3`: the value, plus the `approximate` flag.
+   - A target that is not a station (`Dive line`): leave out `to`, add the `splay` flag and say in the note what
+     is written.
+4. **Station names: infer elided prefixes from context.** Names are letters + number (`CI124`, `CV58`). The
+   letters are often written only at first, or only when they change, and then dropped (Book 37 writes `CI` up to
+   `CI127` and bare numbers after). Give every shot the full name: a bare number takes the letters of the
+   station it continues from (the previous row's `to`, which is usually this row's `from`), or of the other
+   station on the row. Where the series changes (`CV58` then `CI126`), the letters are normally written; if they
+   are not, follow the numbering (a number that continues the CI run is CI). Say in the shot's `meta.note` when
+   the letters were inferred, and list any doubtful case in the report.
+5. **Flag doubts** in `meta.note` (faint sign, odd value, unclear digit) and keep `review: unreviewed` on every
+   shot: they are read by hand and still need a person to check them. Values that look odd but are clearly
+   written (a 0.43 m shot) are kept as written.
+
+Write `samples/<page>/survey.json`:
+
+```json
+{
+  "note": "Shots read by hand from the survey table (columns ...), one box per ruled row (<date>).",
+  "survey": {
+    "units": {"length": "m", "angle": "deg"},
+    "shots": [
+      {"id": "shot-7", "from": "CI127", "to": "CI128", "length": 4.75, "azimuth": 99.5, "inclination": 33,
+       "source": {"image": "scan", "bbox": [88, 900, 938, 977]},
+       "meta": {"origin": "page", "review": "unreviewed", "note": "Station letters not written; CI inferred from the shots before."}}
+    ],
+    "meta": {"origin": "page", "note": "Header: cave, passage, date, team. Any page-wide notes."}
+  }
+}
+```
+
+- Ids are `shot-<row number>`, in page order. Units come from the page (`5m`, a `ft` heading); default m and degrees.
+- Put the page header (cave, passage, date, team) and page-wide notes in the survey block's `meta.note`.
+- In the annotator, the Shot tool (D) does the same by hand: box a row, type the values, Enter for the next row.
+  Use it to fix a box or a value afterwards.

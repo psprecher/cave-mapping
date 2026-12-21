@@ -8,7 +8,8 @@ Reads <sample dir>/plan-sections.json (tools/plan_sections) and <sample dir>/cro
 - one cross-section scrap per cross section, its outline(s) as closed walls, and its cut, placed in the
   plan scrap nearest to it.
 If <sample dir>/calibration.json exists (scale bar and north arrow, read by hand), its entries become
-page.calibration.
+page.calibration. If <sample dir>/survey.json exists (the shots written on the page, read by hand), its
+"survey" block becomes the file's survey block.
 
 The default output is <sample dir>/<page id>.scraps.json, where the page id is the scan's file name without
 its extension. Run tools/cavemap/validate.py on it afterwards. Re-running replaces the whole file.
@@ -73,6 +74,9 @@ def build(sample_dir):
     if os.path.exists(cal_path):  # scale bar and north arrow, read by hand
         page["calibration"] = json.load(open(cal_path))["calibration"]
 
+    survey_path = os.path.join(sample_dir, "survey.json")
+    survey = json.load(open(survey_path))["survey"] if os.path.exists(survey_path) else None
+
     # plan scraps
     plans = []
     for s in inp["plan_sections"]["sections"]:
@@ -108,11 +112,12 @@ def build(sample_dir):
             "tick": c["tick"], "meta": meta("manual", "tools/cross_sections", "confirmed")})
 
     return {
-        "format": "cavemap-scraps", "version": "0.1", "page": page, "scraps": plans + sections, "survey": None,
+        "format": "cavemap-scraps", "version": "0.1", "page": page, "scraps": plans + sections, "survey": survey,
         "meta": {"tool": "tools/cavemap/build_scraps.py",
                  "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts) only. "
                          "Stations, ledges, floor symbols and notes are not added yet."
-                         + ("" if "calibration" in page else " Calibration is not added yet.")},
+                         + ("" if "calibration" in page else " Calibration is not added yet.")
+                         + (" Survey shots from survey.json." if survey else "")},
     }
 
 
@@ -133,4 +138,5 @@ if __name__ == "__main__":
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(sample, f"{doc['page']['id']}.scraps.json")
     open(out, "w", encoding="utf-8").write(dump(doc))
     n = {k: sum(len(s.get(k, [])) for s in doc["scraps"]) for k in ("lines", "cuts")}
-    print(f"{out}: {len(doc['scraps'])} scraps,", ", ".join(f"{v} {k}" for k, v in n.items()))
+    shots = len((doc["survey"] or {}).get("shots", []))
+    print(f"{out}: {len(doc['scraps'])} scraps,", ", ".join(f"{v} {k}" for k, v in n.items()) + f", {shots} shots")
