@@ -85,7 +85,8 @@ class ExportTest(unittest.TestCase):
         del doc["survey_info"]["id"]
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "x.scraps.json")
-            json.dump(doc, open(path, "w"))
+            with open(path, "w") as f:
+                json.dump(doc, f)
             with self.assertRaises(SystemExit):
                 ex.export(path, os.path.join(d, "out"))
 
