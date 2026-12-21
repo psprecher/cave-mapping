@@ -41,8 +41,14 @@ Ledges, floor symbols and notes are not part of it yet.
    with their stations beside them, and the survey info box dashed; stations are black triangles with their
    labels; check that each box sits on what it holds,
    and that the Survey info panel reads right. Take a screenshot for the person.
-7. **Report.** Give the numbers (scraps, lines, cuts, px/m, north, shots) and list anything you were unsure of. Attach the
-   images of each step.
+7. **Therion map.** With `therion` installed (`sudo apt install therion poppler-utils`), run
+   `python tools/therion/export_therion.py samples/<page>/<page>.scraps.json --run --png`. It writes
+   `samples/<page>/therion/` (`.th`, `.th2`, `thconfig`, PDF and PNG preview). Check the preview against the scan:
+   passage filled, columns left white, each cross section beside its cut with the arrows pointing the way the
+   tick does. Fix any Therion warning in the scraps data, not in the output (see tools/therion/README.md).
+   Skip this step if Therion can't be installed, and say so.
+8. **Report.** Give the numbers (scraps, lines, cuts, px/m, north, shots) and list anything you were unsure of. Attach the
+   images of each step, and the Therion preview.
 
 ## Scale bar and north arrow
 

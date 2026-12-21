@@ -1,0 +1,43 @@
+# Therion export
+
+[export_therion.py](export_therion.py) turns a cavemap scraps file into a [Therion](https://therion.speleo.sk/) project and, with `--run`, into a PDF map. It uses only the Python standard library; Therion itself is needed only to make the PDF.
+
+## Setup (Ubuntu or WSL)
+
+```
+sudo apt install therion poppler-utils
+```
+
+`therion` brings MetaPost and TeX with it. `poppler-utils` gives `pdftoppm`, used only for the `--png` preview. Ubuntu 24.04 has Therion 6.2.0, which is what the sample was made with.
+
+## Make a map
+
+```
+python tools/therion/export_therion.py samples/book37-page10/book37-page10.scraps.json --run --png
+```
+
+This writes into `samples/book37-page10/therion/`:
+
+| File | What it is |
+|---|---|
+| `book37-page10.th` | The survey `CI_knee_print` (from `survey_info.id`), with title, date, team and the shots read off the page |
+| `book37-page10.th2` | One Therion scrap per cavemap scrap |
+| `thconfig` | Layout (1:200, grey passage fill) and the PDF export |
+| `book37-page10.pdf`, `.png` | The map, and a 100 dpi preview |
+
+Every run rewrites these files, so the process is repeatable: change the scraps file (or this script), then run the command again. Don't edit the output by hand. `--scale N` sets the map scale (default 1:200), and `-o DIR` writes somewhere else. The script fails if Therion reports an error, and prints any Therion warnings.
+
+Tests: `python -m unittest discover tools/therion` (the last test runs Therion on Book 37 when it is installed).
+
+## How the scraps map to Therion
+
+See the conversion notes in [docs/DATA_FORMAT.md](../../docs/DATA_FORMAT.md#conversion-notes). In short:
+
+- Image coordinates are kept in pixels with y flipped. Plan scraps are fitted to the survey through their stations, and cross sections (projection `none`) are scaled with the page's `px_per_m`.
+- Walls keep their subtype (`presumed`, `invisible`), `closed` and `outline`. Therion chains the `outline: out` walls into the passage outline and the `in` walls into holes (columns), closing each chain with a straight line.
+- An open wall piece shorter than 0.2 m is left out (a comment marks it in the `.th2`). Therion bridges the gap, and a tiny piece next to a station that sits on the wall (Book 37 station 138) otherwise makes Therion fold the outline as it fits the station.
+- Each cut becomes `line section -direction both`, reversed for `look: right` because Therion draws the view arrows to the left of the line, plus a `point section -scrap` at the middle of the cross section's box, so the section sits where it is drawn on the page.
+- The centreline uses `declination 0`: sketch north is magnetic north. Vertical shots are written `- down` / `- up`; a shot missing a reading is left out with a comment (Book 37: the "Dive line" splay, which has no inclination).
+- `cm:` types are not exported yet (warned).
+
+Therion is GPL-2; this script only writes Therion's text format and copies none of its code.

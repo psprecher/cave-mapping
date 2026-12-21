@@ -1,0 +1,10 @@
+# Made by tools/therion/export_therion.py. Do not edit: change the script's options instead.
+encoding utf-8
+source book37-page10.th
+
+layout cavemap
+  scale 1 200
+  color map-fg [85]  # grey passage fill
+endlayout
+
+export map -projection plan -layout cavemap -o book37-page10.pdf

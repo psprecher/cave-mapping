@@ -26,6 +26,12 @@ python tools/cavemap/build_scraps.py samples/book37-page10
 python tools/cavemap/validate.py samples/book37-page10/book37-page10.scraps.json
 ```
 
+A Therion map of the walls and cross sections is in [therion/](therion/) ([PDF](therion/book37-page10.pdf), [preview](therion/book37-page10.png)), made with:
+
+```
+python tools/therion/export_therion.py samples/book37-page10/book37-page10.scraps.json --run --png
+```
+
 Source: PEP survey book 37, page 10 of the scanned PDF (300 dpi greyscale scan of a two-page spread). This is the reference sample for the extraction stages described in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
 
 ## Left page: survey notes

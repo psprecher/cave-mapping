@@ -4,7 +4,7 @@ Status: draft v0.1 (2026-12-18). The scraps file is specified in full. The surve
 
 This is how cave-mapping stores digitized sketches. It follows the model of [Therion](https://github.com/therion/therion): survey data and drawings live in separate files, drawings are split into **scraps** made of points, lines and areas, and scraps are tied to the survey through station names. Symbol names are Therion's. The files are JSON instead of Therion's text syntax, and they also record things Therion does not: the source scan, where each item came from, and whether a person has checked it.
 
-Conversion to and from Therion and [TopoDroid](https://github.com/marcocorvi/topodroid) is planned but not built yet. The [conversion notes](#conversion-notes) below say how each part is expected to map.
+Export to Therion is built ([tools/therion](../tools/therion/)). Import from Therion, and conversion to and from [TopoDroid](https://github.com/marcocorvi/topodroid), are planned but not built yet. The [conversion notes](#conversion-notes) below say how each part is expected to map.
 
 ## Files
 
@@ -250,7 +250,7 @@ Types use Therion's names. The schema lists every Therion point, line and area t
 
 ## Conversion notes
 
-Not built yet. These are the planned mappings, to be confirmed when the converters are written.
+The Therion column is built for export by [tools/therion/export_therion.py](../tools/therion/export_therion.py), which has more detail in its README. The TopoDroid column is still a plan.
 
 | cavemap | Therion | TopoDroid |
 |---|---|---|
