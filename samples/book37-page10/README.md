@@ -6,6 +6,8 @@ An annotated copy with each feature numbered and boxed is in [book37-page10-anno
 
 All 8 cross sections, with their cut lines, viewing directions and open-passage regions, are annotated in [book37-page10-cross-sections.jpg](book37-page10-cross-sections.jpg). The data is in [cross-sections.json](cross-sections.json), made from the hand-read [cross-sections.spec.json](cross-sections.spec.json) by [tools/cross_sections](../../tools/cross_sections/).
 
+All 24 station marks (22 stations; 130 and 137 are drawn twice, at the ends of two drawings) are in [stations.spec.json](stations.spec.json). 126, 127, 139, 140 and 141 are not labelled on the sketch: they were found from the survey shots with [tools/stations](../../tools/stations/), which fits the line plot onto the labelled stations (all within 0.7 m) and predicts the rest. 138 (no dot) and 140 (no dot of its own, 0.43 m from 139) are marked uncertain. Each station is checked in [book37-page10-stations.jpg](book37-page10-stations.jpg): blue cross = where the shots put it, red ring = the dot used.
+
 The notebook page number is `37-17`, written only on the right page, so the scraps file has `"number": "37-17", "number_on_second_page": true` (from [page.json](page.json)).
 
 All 22 shots in the survey table are read and boxed in [survey.json](survey.json), one box per ruled row (the `survey` block of the scraps file). Station letters left out from CI127 on are filled in as CI. Doubts are in each shot's `meta.note`: the faint sign of 128 to 129 (read as -2), and the row to the "Dive line", kept as a splay.
