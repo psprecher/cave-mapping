@@ -39,6 +39,7 @@ Example: [schema/examples/book37-page10-excerpt.scraps.json](../schema/examples/
   "page": { },
   "scraps": [ ],
   "survey": null,
+  "survey_info": { },
   "meta": { }
 }
 ```
@@ -51,6 +52,7 @@ Example: [schema/examples/book37-page10-excerpt.scraps.json](../schema/examples/
 | `page` | no | The scanned page spread. Absent when the scraps have no scan behind them, such as a TopoDroid import. |
 | `scraps` | yes | The drawings. |
 | `survey` | no | Shots read off this page, if annotated. `null` or absent otherwise. |
+| `survey_info` | no | Title, date, team and notes of the survey, as written on the page. At most one per file. |
 | `meta` | no | Provenance for the file as a whole. |
 
 ### Page, images and calibration
@@ -59,9 +61,6 @@ Example: [schema/examples/book37-page10-excerpt.scraps.json](../schema/examples/
 "page": {
   "id": "book37-page10",
   "title": "Book 37, page 10",
-  "cave": "…",
-  "date": "2024-03",
-  "team": [{ "name": "…", "roles": ["sketch"] }],
   "images": [{ "id": "scan", "path": "book37-page10.jpg", "sha256": "…", "width": 2880, "height": 2256 }],
   "calibration": [{ "image": "scan", "px_per_m": 92.4, "north_deg": null,
                     "scale_bar": { "from": [2310, 140], "to": [2772, 140], "length": 5, "unit": "m" } }]
@@ -179,6 +178,21 @@ Automatic and manual work share one file. Re-running an extraction tool replaces
 
 Shots written on this page, when someone annotates them. A shot with no `to`, or with the `splay` flag, is a splay. `source.bbox` is where the shot is written on the scan, as `[x0, y0, x1, y1]` around the whole row (stations, readings and notes). Only `from` is required: `length`, `azimuth` and `inclination` are left out when nothing is written (the azimuth of a vertical shot), it can't be read, or it hasn't been typed in yet. An approximate reading (`≈3m`) gets the `approximate` flag. Notes written with the shot go in `comment`. This block will follow the survey file's shot format once that is final.
 
+### Survey info (optional)
+
+```json
+"survey_info": {
+  "title": "Calenturas: Knee Print Passage",
+  "date": "1995-05-29",
+  "team": [{ "name": "B. Luke", "roles": ["sketch"] }, { "name": "C. Sawas", "roles": ["instruments"] }, { "name": "J. Horton", "roles": ["tape"] }],
+  "notes": "Station markers in many cases are mislabelled \"BI-xx\".",
+  "source": { "image": "scan", "bbox": [300, 160, 1460, 400] },
+  "meta": { "origin": "page" }
+}
+```
+
+The survey this page belongs to, usually written at the top of the shot list. There is at most one per file. All keys are optional. `date` is ISO 8601, or as much of it as is known (`1995` or `1995-05`); a date written `5/29/95` is month first. `team` lists the surveyors with their roles, written out in full (`SK` is `sketch`, `Inst` `instruments`, `Ch` (chain) `tape`, `Bk` `book`). `notes` holds notes about the survey as a whole. `source.bbox` is where it is written on the scan. It replaces the `cave`, `date` and `team` keys `page` had in earlier drafts.
+
 ### Ids, extensions and versions
 
 - Every `id` is unique within the file and never reused, so edits and links stay stable.
@@ -243,6 +257,7 @@ Not built yet. These are the planned mappings, to be confirmed when the converte
 | `points[]` | `point x y <type>` with `-orientation`, `-text` | Point path, same type name |
 | `cuts[]` | `line section` plus `point section -scrap <id>` | Section line and x-section plot |
 | `cm:` types | `u:` types | Not stored |
+| `survey_info` | `survey -title`, and `date` and `team` in its `centreline` | Survey title, date and team |
 | `meta` | `#` comments | Not stored |
 
 ## Survey file (draft)

@@ -146,6 +146,21 @@
             </div>
           </div>
         </section>
+        <section id="infoSection" hidden>
+          <h2>Survey info</h2>
+          <div class="form">
+            <label>Title <input id="infoTitle" title="The survey's title as written, e.g. cave and passage" /></label>
+            <label>Date <input id="infoDate" title="As written: 5/29/95 (month first), 1995-05-29, 1995-05 or 1995" /></label>
+            <label>Team <textarea id="infoTeam" rows="3" spellcheck="false" title="One person per line: 'B. Luke: sketch' or 'SK: B. Luke' as written. Roles: sketch (SK), instruments (Inst), tape (Ch), book (Bk), lead (PT)."></textarea></label>
+            <label>Notes <textarea id="infoNotes" rows="2" title="Notes about the survey as a whole"></textarea></label>
+            <div id="infoMeta" class="mono sub"></div>
+            <div class="row wrap">
+              <button type="button" id="infoBox" class="small" title="Click two corners around where the survey info is written">Box on page</button>
+              <button type="button" id="infoNoBox" class="small" title="Forget where it is written">Clear box</button>
+              <button type="button" id="infoConfirm" class="small" title="Mark as checked by a person">Confirm</button>
+            </div>
+          </div>
+        </section>
         <section id="shotSection" hidden>
           <h2>Selected shot</h2>
           <form id="shotForm" class="form shot-form" autocomplete="off">

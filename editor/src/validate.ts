@@ -60,5 +60,7 @@ export function crossChecks(doc: ScrapsDoc): string[] {
     noteId(sh, `survey.shots[${k}]`);
     if (sh.source?.image && !imageIds.has(sh.source.image)) problems.push(`survey.shots[${k}].source: unknown image '${sh.source.image}'`);
   });
+  const info = doc.survey_info as { source?: { image?: string } } | undefined;
+  if (info?.source?.image && !imageIds.has(info.source.image)) problems.push(`survey_info.source: unknown image '${info.source.image}'`);
   return problems;
 }

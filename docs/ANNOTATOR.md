@@ -124,6 +124,8 @@ Shots written in the survey notes on the page go in the file's `survey` block. T
 - The panel lists every shot and marks ones with readings still missing. Click a row to go to its box. Select a box to drag its corners.
 - Units (m or ft, degrees or grads) are set once for the page.
 
+**Survey info** (title, date, team, notes) has its own panel, one per file. Dates are typed as written (`5/29/95` is month first) and stored ISO. The team is one person per line, `B. Luke: sketch` or `SK: B. Luke` as written, with role abbreviations (SK, Inst, Ch, Bk) written out. **Box on page** then two clicks records where it is written.
+
 Shots are not tied to a scrap; their box is on the scan (`source.image`). They are kept with `meta.origin: page`.
 
 ### Provenance

@@ -1,5 +1,39 @@
 {
-  "note": "Shots read by hand from the survey table on the left page (columns STA, INC, DIST, AZ), one box per ruled row (2026-12-21). Values as written; station letters filled in where they were left out.",
+  "note": "Survey info (header) and shots read by hand from the left page. Shots: survey table columns STA, INC, DIST, AZ, one box per ruled row (2026-12-21). Values as written; station letters filled in where they were left out.",
+  "survey_info": {
+    "title": "Calenturas: Knee Print Passage",
+    "date": "1995-05-29",
+    "team": [
+      {
+        "name": "B. Luke",
+        "roles": [
+          "sketch"
+        ]
+      },
+      {
+        "name": "C. Sawas",
+        "roles": [
+          "instruments"
+        ]
+      },
+      {
+        "name": "J. Horton",
+        "roles": [
+          "tape"
+        ]
+      }
+    ],
+    "notes": "Station markers in many cases are mislabelled \"BI-xx\".",
+    "source": {
+      "image": "scan",
+      "bbox": [300, 168, 1405, 385]
+    },
+    "meta": {
+      "origin": "page",
+      "review": "unreviewed",
+      "note": "Date written 5/29/95 (month first). Roles written SK, Inst and Ch (chain, the tape). Surnames are hard to read: Luke, Sawas and Horton are best readings."
+    }
+  },
   "survey": {
     "units": {
       "length": "m",
@@ -380,8 +414,7 @@
       }
     ],
     "meta": {
-      "origin": "page",
-      "note": "Header: Calenturas: Knee Print Passage, 5/29/95. SK: B. Luke, Inst: C. Sawas, Ch: J. Horton. Note on the page: station markers in many cases are mislabelled \"BI-xx\"."
+      "origin": "page"
     }
   }
 }

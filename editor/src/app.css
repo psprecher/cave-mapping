@@ -130,5 +130,5 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 .shot-list li { white-space: pre; }
 .shot-list li.incomplete::after { content: " …"; color: #a35a00; }
 #overlay .shot-box { fill: rgba(0, 105, 92, 0.06); }
-#overlay .shot.selected .shot-box { fill: rgba(0, 105, 92, 0.14); }
+#overlay .selected .shot-box { fill: rgba(0, 105, 92, 0.14); }
 #draft rect { fill: rgba(0, 105, 92, 0.08); stroke: #00695c; stroke-width: 1.5; stroke-dasharray: 4 3; }

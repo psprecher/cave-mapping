@@ -72,8 +72,15 @@ import { nearestJoin, SNAP_RADIUS, type SnapQuery, type SnapTarget } from './sna
 import { CUT_STYLE, lineStyle } from './styles';
 import {
   addShot,
+  editInfo,
   ensureSurvey,
   fieldText,
+  formatTeam,
+  INFO_ID,
+  infoOf,
+  parseDate,
+  parseTeam,
+  renderInfoBox,
   missing,
   normBox,
   removeShot,
@@ -100,7 +107,7 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station' | 'text' | 'shot' | 'scale' | 'north';
+type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north';
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 
@@ -191,7 +198,8 @@ function redraw() {
       selected: new Set(state.selected),
     }) +
     (cal ? renderCalibration(cal, s) : '') +
-    renderShots(surveyOf(store.doc), image, s, new Set(state.selected));
+    renderShots(surveyOf(store.doc), image, s, new Set(state.selected)) +
+    renderInfoBox(infoOf(store.doc), image, s, state.selected[0] === INFO_ID);
   drawHandles();
   drawDraft();
   drawSnap();
@@ -234,12 +242,18 @@ function handlePoints(): Pt[] | null {
   if (st) return [st.station.at, st.station.label_at ?? defaultLabelHandle(st.station.at)];
   const pt = primaryPoint();
   if (pt) return [pt.point.at];
-  const sh = primaryShot();
-  if (sh?.source?.bbox) {
-    const [x0, y0, x1, y1] = sh.source.bbox;
+  const box = selectedBox();
+  if (box) {
+    const [x0, y0, x1, y1] = box;
     return [[x0, y0], [x1, y1]];
   }
   return null;
+}
+
+/** The box of the selected shot or survey info, which can be dragged by its corners. */
+function selectedBox(): [number, number, number, number] | null {
+  if (state.selected[0] === INFO_ID) return (state.store && infoOf(state.store.doc)?.source?.bbox) || null;
+  return primaryShot()?.source?.bbox ?? null;
 }
 
 function primaryShot(): Shot | null {
@@ -276,7 +290,7 @@ function drawDraft() {
   if (state.tool === 'station') return drawStationDraft();
   if (state.tool === 'text') return;
   if (state.tool === 'scale' || state.tool === 'north') return drawCalibrationDraft();
-  if (state.tool === 'shot') return drawShotDraft();
+  if (state.tool === 'shot' || state.tool === 'info') return drawShotDraft();
   const kind = LINE_KINDS[state.tool];
   const st = lineStyle(kind.type, kind.subtype, kind.closed);
   const s = viewport.scale;
@@ -364,7 +378,7 @@ function refreshUi() {
   $('docName').classList.toggle('dirty', !!store?.dirty);
   // Drop selections that no longer exist (after undo, delete, rename).
   state.selected = state.selected.filter(
-    (id) => store?.line(id) || (store && (findCut(store, id) || findStation(store, id) || findPoint(store, id) || findShot(store.doc, id))),
+    (id) => store?.line(id) || (store && (findCut(store, id) || findStation(store, id) || findPoint(store, id) || findShot(store.doc, id) || (id === INFO_ID && infoOf(store.doc)?.source?.bbox))),
   );
   if (!state.selected.length) state.vertex = null;
   const pl = primaryLine();
@@ -379,6 +393,7 @@ function refreshUi() {
   renderCalibrationPanel();
   renderShotPanel();
   renderSurveyPanel();
+  renderInfoPanel();
   redraw();
 }
 
@@ -862,6 +877,52 @@ function renderSurveyPanel() {
   }
 }
 
+function renderInfoPanel() {
+  const store = state.store;
+  $('infoSection').hidden = !store;
+  if (!store) return;
+  const info = infoOf(store.doc);
+  const set = (id: string, v: string) => {
+    const el = $<HTMLInputElement | HTMLTextAreaElement>(id);
+    if (document.activeElement !== el) el.value = v;
+  };
+  set('infoTitle', info?.title ?? '');
+  set('infoDate', info?.date ?? '');
+  set('infoTeam', formatTeam(info?.team));
+  set('infoNotes', info?.notes ?? '');
+  const m = info?.meta ?? {};
+  $('infoMeta').textContent = info ? [m.origin, m.review, m.tool].filter(Boolean).join(' · ') : 'Not filled in.';
+  $('infoBox').textContent = info?.source?.bbox ? 'Box again' : 'Box on page';
+  $<HTMLButtonElement>('infoNoBox').disabled = !info?.source?.bbox;
+  $<HTMLButtonElement>('infoConfirm').disabled = !info || m.review === 'confirmed';
+}
+
+function changeInfo(fn: Parameters<typeof editInfo>[1]) {
+  state.store?.change((doc) => editInfo(doc, fn));
+}
+
+const textOrNone = (v: string) => v.trim() || undefined;
+$<HTMLInputElement>('infoTitle').onchange = (e) => changeInfo((i) => (i.title = textOrNone((e.target as HTMLInputElement).value)));
+$<HTMLTextAreaElement>('infoNotes').onchange = (e) => changeInfo((i) => (i.notes = textOrNone((e.target as HTMLTextAreaElement).value)));
+$<HTMLInputElement>('infoDate').onchange = (e) => {
+  const date = parseDate((e.target as HTMLInputElement).value);
+  if (date === null) {
+    warn('Type the date as written, such as 5/29/95 (month first) or 1995-05-29.');
+    return renderInfoPanel();
+  }
+  changeInfo((i) => (i.date = date || undefined));
+};
+$<HTMLTextAreaElement>('infoTeam').onchange = (e) => {
+  const team = parseTeam((e.target as HTMLTextAreaElement).value);
+  changeInfo((i) => (i.team = team.length ? team : undefined));
+};
+$('infoBox').onclick = () => setTool('info');
+$('infoNoBox').onclick = () => {
+  if (state.selected[0] === INFO_ID) state.selected = [];
+  changeInfo((i) => delete i.source);
+};
+$('infoConfirm').onclick = () => changeInfo((i) => (i.meta = { ...(i.meta ?? {}), review: 'confirmed' }));
+
 function editUnits(fn: (units: { length: 'm' | 'ft'; angle: 'deg' | 'grad' }) => void) {
   state.store?.change((doc) => fn(ensureSurvey(doc).units));
 }
@@ -883,6 +944,10 @@ function deleteSelection() {
   if (!store || !state.selected.length) return;
   store.change(() => {
     for (const id of state.selected) {
+      if (id === INFO_ID) {
+        editInfo(store.doc, (i) => delete i.source);
+        continue;
+      }
       if (findShot(store.doc, id)) {
         removeShot(store.doc, id);
         continue;
@@ -950,6 +1015,10 @@ function showHint() {
           : 'Drag the dashed handle onto the written number (or press Place label) to record where the label is.';
       return;
     }
+    if (state.selected[0] === INFO_ID) {
+      hint.textContent = 'Drag a corner to move the box. Edit the survey info in the panel.';
+      return;
+    }
     if (primaryShot()) {
       hint.textContent = 'Drag a corner to move the box. Type the shot in the panel.';
       return;
@@ -974,6 +1043,12 @@ function showHint() {
     hint.textContent = state.draft.length
       ? 'Click the head of the north arrow. It snaps along the page grid; hold Alt to place it freely. Esc cancels.'
       : 'Click the tail of the north arrow.';
+    return;
+  }
+  if (state.tool === 'info') {
+    hint.textContent = state.draft.length
+      ? 'Click the opposite corner. Esc cancels.'
+      : 'Click one corner around where the survey title, date and team are written, then the opposite corner.';
     return;
   }
   if (state.tool === 'shot') {
@@ -1074,7 +1149,7 @@ function onCanvasClick(e: PointerEvent) {
   if (state.tool === 'station') return stationClick(p);
   if (state.tool === 'text') return textClick(p);
   if (state.tool === 'scale' || state.tool === 'north') return calibrationClick(p, e.altKey);
-  if (state.tool === 'shot') return shotClick(p);
+  if (state.tool === 'shot' || state.tool === 'info') return shotClick(p);
   if (state.tool !== 'select') {
     if (state.draft.length === 0 && !drawingScrap(p)) return;
     const snap = e.shiftKey ? drawSnapTarget(p) : null;
@@ -1099,7 +1174,7 @@ function onCanvasClick(e: PointerEvent) {
   const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('#overlay .item') as SVGElement | null;
   const id = hit?.dataset.id;
   const double = isDoubleClick(e);
-  if (id && findShot(store.doc, id)) {
+  if (id && (findShot(store.doc, id) || id === INFO_ID)) {
     state.selected = [id];
     state.vertex = null;
     showHint();
@@ -1231,6 +1306,16 @@ function shotClick(p: Pt) {
   const box = normBox(state.draft[0], p);
   state.draft = [];
   state.cursor = null;
+  if (state.tool === 'info') {
+    const image = imageId()!;
+    store.change((doc) => editInfo(doc, (i) => (i.source = { image, bbox: box })));
+    setTool('select');
+    state.selected = [INFO_ID];
+    showHint();
+    refreshUi();
+    $('infoTitle').focus();
+    return;
+  }
   const sh = store.change(() => addShot(store, imageId()!, box));
   state.selected = [sh.id];
   state.vertex = null;
@@ -1429,7 +1514,7 @@ function drawSnapTarget(p: Pt): SnapTarget | null {
 function finishDraft(closedByClick: boolean, endOn: SnapTarget | null = null) {
   if (state.tool === 'cut') return;
   if (state.tool === 'station') return;
-  if (state.tool === 'shot') { state.draft = []; return drawDraft(); }
+  if (state.tool === 'shot' || state.tool === 'info') { state.draft = []; return drawDraft(); }
   const store = state.store;
   const startOn = state.draftStart;
   state.draftStart = null;
@@ -1483,14 +1568,15 @@ handlesG.addEventListener('pointermove', (e) => {
     touchItem(ptSel.point);
     return scheduleRedraw();
   }
-  const shSel = primaryShot();
-  if (shSel?.source?.bbox && state.store) {
+  const b = selectedBox();
+  if (b && state.store) {
     pointDrag.moved = true;
     const [x, y] = viewport.toImage(e.clientX, e.clientY);
-    const b = shSel.source.bbox;
     if (pointDrag.index === 0) [b[0], b[1]] = [Math.round(x), Math.round(y)];
     else [b[2], b[3]] = [Math.round(x), Math.round(y)];
-    touchShot(shSel);
+    const shSel = primaryShot();
+    if (shSel) touchShot(shSel);
+    else editInfo(state.store.doc, () => {});
     return scheduleRedraw();
   }
   const stSel = primaryStation();
@@ -1531,7 +1617,7 @@ const endPointDrag = (e: PointerEvent) => {
   if (!pointDrag || e.pointerId !== pointDrag.id) return;
   const snap = pointDrag.snap;
   const sel = primaryLine();
-  const box = primaryShot()?.source?.bbox;
+  const box = selectedBox();
   if (box && pointDrag.moved) box.splice(0, 4, ...normBox([box[0], box[1]], [box[2], box[3]]));
   if (!pointDrag.moved) state.store?.dropCheckpoint();
   else if (snap?.join && sel && snap.lineId) {
@@ -1588,6 +1674,10 @@ $('showAll').onclick = () => {
 overlay.addEventListener('pointerover', (e) => {
   const el = (e.target as Element).closest('.item') as SVGElement | null;
   const id = el?.dataset.id;
+  if (id === INFO_ID && state.store) {
+    $('itemInfo').textContent = 'survey_info\n' + JSON.stringify(infoOf(state.store.doc), null, 1);
+    return;
+  }
   const sh = id && state.store ? findShot(state.store.doc, id) : null;
   if (sh) {
     $('itemInfo').textContent = 'survey shot\n' + JSON.stringify(sh, null, 1);
@@ -1861,7 +1951,7 @@ window.addEventListener('keydown', (e) => {
   if (state.tool !== 'select' && state.draft.length) {
     if (e.key === 'Enter') return finishDraft(e.shiftKey);
     if (e.key === 'Escape') { state.draft = []; showHint(); return drawDraft(); }
-    if (state.tool === 'station' || state.tool === 'scale' || state.tool === 'north' || state.tool === 'shot') return;
+    if (state.tool === 'station' || state.tool === 'scale' || state.tool === 'north' || state.tool === 'shot' || state.tool === 'info') return;
     if (e.key === 'Backspace') { e.preventDefault(); state.draft.pop(); showHint(); return drawDraft(); }
   }
   if (e.key === 'Escape' && placingLabel) return stopPlacingLabel();

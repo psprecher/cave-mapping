@@ -8,8 +8,8 @@ Reads <sample dir>/plan-sections.json (tools/plan_sections) and <sample dir>/cro
 - one cross-section scrap per cross section, its outline(s) as closed walls, and its cut, placed in the
   plan scrap nearest to it.
 If <sample dir>/calibration.json exists (scale bar and north arrow, read by hand), its entries become
-page.calibration. If <sample dir>/survey.json exists (the shots written on the page, read by hand), its
-"survey" block becomes the file's survey block.
+page.calibration. If <sample dir>/survey.json exists (the shots and survey info written on the page, read
+by hand), its "survey" block becomes the file's survey block and its "survey_info" the file's survey_info.
 
 The default output is <sample dir>/<page id>.scraps.json, where the page id is the scan's file name without
 its extension. Run tools/cavemap/validate.py on it afterwards. Re-running replaces the whole file.
@@ -75,7 +75,9 @@ def build(sample_dir):
         page["calibration"] = json.load(open(cal_path))["calibration"]
 
     survey_path = os.path.join(sample_dir, "survey.json")
-    survey = json.load(open(survey_path))["survey"] if os.path.exists(survey_path) else None
+    survey_in = json.load(open(survey_path)) if os.path.exists(survey_path) else {}
+    survey = survey_in.get("survey")
+    survey_info = survey_in.get("survey_info")
 
     # plan scraps
     plans = []
@@ -113,11 +115,12 @@ def build(sample_dir):
 
     return {
         "format": "cavemap-scraps", "version": "0.1", "page": page, "scraps": plans + sections, "survey": survey,
+        **({"survey_info": survey_info} if survey_info else {}),
         "meta": {"tool": "tools/cavemap/build_scraps.py",
                  "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts) only. "
                          "Stations, ledges, floor symbols and notes are not added yet."
                          + ("" if "calibration" in page else " Calibration is not added yet.")
-                         + (" Survey shots from survey.json." if survey else "")},
+                         + (" Survey shots and info from survey.json." if survey else "")},
     }
 
 
