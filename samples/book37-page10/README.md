@@ -16,14 +16,20 @@ The 3 plan view passage sections are boxed and their open passage is filled in [
 
 The plan sections and cross sections together as one [scraps file](../../docs/DATA_FORMAT.md) are in [book37-page10.scraps.json](book37-page10.scraps.json), built by [tools/cavemap/build_scraps.py](../../tools/cavemap/build_scraps.py) from `plan-sections.json` and `cross-sections.json`:
 
-- 3 plan scraps with their wall lines (dashed walls as `wall` subtype `presumed`; the closures used only for the fill are left out).
+- 3 plan scraps with their wall lines (dashed walls as `wall` subtype `presumed`). The hand-placed closures across open passage ends and pencil gaps are walls with subtype `invisible`, and the pieces of each column have `outline: in`, so every scrap outline closes, as Therion needs.
 - 8 cross-section scraps, each outline region as a closed wall, linked to its cut in the plan scrap.
 
-Stations, ledges, floor symbols and notes are not in it yet. The scale bar and north arrow are read by hand into `calibration.json` (37.6 px/m, north along the page grid, straight up), which the build script copies into `page.calibration`.
+Ledges, floor symbols and notes are not in it yet. The survey info has the Therion survey id `CI_knee_print` (station letters and passage name). The scale bar and north arrow are read by hand into `calibration.json` (37.6 px/m, north along the page grid, straight up), which the build script copies into `page.calibration`.
 
 ```
 python tools/cavemap/build_scraps.py samples/book37-page10
 python tools/cavemap/validate.py samples/book37-page10/book37-page10.scraps.json
+```
+
+A Therion map of the walls and cross sections is in [therion/](therion/) ([PDF](therion/book37-page10.pdf), [preview](therion/book37-page10.png)), made with:
+
+```
+python tools/therion/export_therion.py samples/book37-page10/book37-page10.scraps.json --run --png
 ```
 
 Source: PEP survey book 37, page 10 of the scanned PDF (300 dpi greyscale scan of a two-page spread). This is the reference sample for the extraction stages described in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).

@@ -221,6 +221,8 @@ export interface Person {
 }
 
 export interface SurveyInfo {
+  /** Therion survey name, such as CI_knee_print. */
+  id?: string;
   title?: string;
   date?: string;
   team?: Person[];
@@ -248,7 +250,7 @@ export function editInfo(doc: ScrapsDoc, fn: (info: SurveyInfo) => void) {
   }
   meta.tool = EDITOR_TOOL;
   info.meta = meta;
-  const empty = ['title', 'date', 'team', 'notes', 'source'].every((k) => info[k] === undefined);
+  const empty = ['id', 'title', 'date', 'team', 'notes', 'source'].every((k) => info[k] === undefined);
   if (empty) delete doc.survey_info;
   else doc.survey_info = info;
 }

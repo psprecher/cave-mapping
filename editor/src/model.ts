@@ -17,6 +17,8 @@ export interface Line {
   type: string;
   subtype?: string;
   closed?: boolean;
+  /** Therion scrap outline role: walls are 'out' by default; column walls are 'in'. */
+  outline?: 'out' | 'in' | 'none';
   points: Pt[];
   meta?: Meta;
   [key: string]: unknown;

@@ -4,7 +4,7 @@ Status: draft v0.1 (2026-12-18). The scraps file is specified in full. The surve
 
 This is how cave-mapping stores digitized sketches. It follows the model of [Therion](https://github.com/therion/therion): survey data and drawings live in separate files, drawings are split into **scraps** made of points, lines and areas, and scraps are tied to the survey through station names. Symbol names are Therion's. The files are JSON instead of Therion's text syntax, and they also record things Therion does not: the source scan, where each item came from, and whether a person has checked it.
 
-Conversion to and from Therion and [TopoDroid](https://github.com/marcocorvi/topodroid) is planned but not built yet. The [conversion notes](#conversion-notes) below say how each part is expected to map.
+Export to Therion is built ([tools/therion](../tools/therion/)). Import from Therion, and conversion to and from [TopoDroid](https://github.com/marcocorvi/topodroid), are planned but not built yet. The [conversion notes](#conversion-notes) below say how each part is expected to map.
 
 ## Files
 
@@ -118,6 +118,7 @@ Where a survey station sits on the drawing. These anchors are what fit the scrap
 - `type`: a Therion line type (see [symbols](#symbols)) or a `cm:` extension.
 - `subtype`: optional Therion subtype, for example `presumed`, `underlying` or `overlying` for walls.
 - `closed`: `true` for a loop, such as a column outline.
+- `outline`: the line's part in the scrap outline, as Therion's `-outline`. `out` (the default for walls) bounds the passage, `in` cuts a hole in it, such as a column, and `none` (the default for other lines) is not part of it. Therion chains the `out` walls end to end into the passage outline and the `in` walls into holes, closing each chain with a straight line, so every piece of a column, solid or dashed, needs `in`.
 - `points`: a polyline with at least two points. Curves are not supported in v0.1.
 - Direction matters for lines with ticks (`pit`, `floor-step`, `ceiling-step` and others): the ticks sit on the **left** as seen on the page when following the points in order. This matches Therion's rendering (ticks drawn at 90° counter-clockwise from the line direction in its y-up map), so converters do not need to reverse lines.
 
@@ -187,6 +188,7 @@ Shots written on this page, when someone annotates them. A shot with no `to`, or
 
 ```json
 "survey_info": {
+  "id": "CI_knee_print",
   "title": "Calenturas: Knee Print Passage",
   "date": "1995-05-29",
   "team": [{ "name": "B. Luke", "roles": ["sketch"] }, { "name": "C. Sawas", "roles": ["instruments"] }, { "name": "J. Horton", "roles": ["tape"] }],
@@ -196,7 +198,7 @@ Shots written on this page, when someone annotates them. A shot with no `to`, or
 }
 ```
 
-The survey this page belongs to, usually written at the top of the shot list. There is at most one per file. All keys are optional. `date` is ISO 8601, or as much of it as is known (`1995` or `1995-05`); a date written `5/29/95` is month first. `team` lists the surveyors with their roles, written out in full (`SK` is `sketch`, `Inst` `instruments`, `Ch` (chain) `tape`, `Bk` `book`). `notes` holds notes about the survey as a whole. `source.bbox` is where it is written on the scan. It replaces the `cave`, `date` and `team` keys `page` had in earlier drafts.
+The survey this page belongs to, usually written at the top of the shot list. There is at most one per file. All keys are optional. `id` is the survey's Therion name, made from the survey designation (the station letters most shots use, `CI`) and the passage name from the title in lower case with words joined by `_`, leaving out the cave name and a closing generic word such as "Passage": `CI_knee_print`. It is letters, digits and `_` only. `date` is ISO 8601, or as much of it as is known (`1995` or `1995-05`); a date written `5/29/95` is month first. `team` lists the surveyors with their roles, written out in full (`SK` is `sketch`, `Inst` `instruments`, `Ch` (chain) `tape`, `Bk` `book`). `notes` holds notes about the survey as a whole. `source.bbox` is where it is written on the scan. It replaces the `cave`, `date` and `team` keys `page` had in earlier drafts.
 
 ### Ids, extensions and versions
 
@@ -214,7 +216,8 @@ Types use Therion's names. The schema lists every Therion point, line and area t
 | Passage wall (solid) | line | `wall` | |
 | Presumed wall (dashed) | line | `wall`, subtype `presumed` | Dashed lines are assumed to be passage walls. |
 | Underlying / overlying passage | line | `wall`, subtype `underlying` / `overlying` | |
-| Column (empty closed outline) | line | `wall`, `closed: true` | A column is an outline with nothing inside. |
+| Column (empty closed outline) | line | `wall`, `closed: true`, `outline: in` | A column is an outline with nothing inside. When it is drawn in pieces, each piece has `outline: in`. |
+| Closure (open passage end, gap in the pencil) | line | `wall`, subtype `invisible` | Not drawn. Closes the scrap outline where the sketch leaves it open, so the passage can be filled. |
 | Breakdown block (closed outline with floor symbol inside) | line | `rock-border`, `closed: true` | |
 | Breakdown / boulders | point or area | `blocks` | |
 | Ledge or small drop (ticks pointing down) | line | `floor-step` | Ticks on the left of the line direction. |
@@ -247,7 +250,7 @@ Types use Therion's names. The schema lists every Therion point, line and area t
 
 ## Conversion notes
 
-Not built yet. These are the planned mappings, to be confirmed when the converters are written.
+The Therion column is built for export by [tools/therion/export_therion.py](../tools/therion/export_therion.py), which has more detail in its README. The TopoDroid column is still a plan.
 
 | cavemap | Therion | TopoDroid |
 |---|---|---|
@@ -262,7 +265,8 @@ Not built yet. These are the planned mappings, to be confirmed when the converte
 | `points[]` | `point x y <type>` with `-orientation`, `-text` | Point path, same type name |
 | `cuts[]` | `line section` plus `point section -scrap <id>` | Section line and x-section plot |
 | `cm:` types | `u:` types | Not stored |
-| `survey_info` | `survey -title`, and `date` and `team` in its `centreline` | Survey title, date and team |
+| `survey_info` | `survey <id> -title`, and `date` and `team` in its `centreline` | Survey title, date and team |
+| `outline` | `-outline in` / `out` / `none` | Not stored |
 | `meta` | `#` comments | Not stored |
 
 ## Survey file (draft)

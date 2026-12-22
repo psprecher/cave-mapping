@@ -60,6 +60,18 @@
           }
         },
         {
+          "id": "plan-1-w2",
+          "type": "wall",
+          "subtype": "invisible",
+          "closed": false,
+          "points": [[2709, 1016], [2712, 1015], [2767, 956], [2768, 950], [2765, 944]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
+          }
+        },
+        {
           "id": "plan-1-w3",
           "type": "wall",
           "closed": false,
@@ -68,6 +80,18 @@
             "origin": "auto",
             "tool": "tools/plan_sections",
             "review": "confirmed"
+          }
+        },
+        {
+          "id": "plan-1-w4",
+          "type": "wall",
+          "subtype": "invisible",
+          "closed": false,
+          "points": [[2676, 756], [2678, 754], [2679, 748], [2678, 739]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
           }
         },
         {
@@ -82,6 +106,18 @@
           }
         },
         {
+          "id": "plan-1-w6",
+          "type": "wall",
+          "subtype": "invisible",
+          "closed": false,
+          "points": [[2420, 399], [2383, 385], [2379, 385], [2371, 396]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
+          }
+        },
+        {
           "id": "plan-1-w7",
           "type": "wall",
           "closed": false,
@@ -90,6 +126,18 @@
             "origin": "auto",
             "tool": "tools/plan_sections",
             "review": "confirmed"
+          }
+        },
+        {
+          "id": "plan-1-w8",
+          "type": "wall",
+          "subtype": "invisible",
+          "closed": false,
+          "points": [[2104, 254], [2102, 252], [2054, 249], [2053, 259]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
           }
         }
       ],
@@ -269,6 +317,18 @@
           }
         },
         {
+          "id": "plan-2-w4",
+          "type": "wall",
+          "subtype": "invisible",
+          "closed": false,
+          "points": [[2517, 1128], [2516, 1119], [2512, 1116], [2494, 1091], [2482, 1097]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
+          }
+        },
+        {
           "id": "plan-2-w5",
           "type": "wall",
           "closed": false,
@@ -277,6 +337,18 @@
             "origin": "auto",
             "tool": "tools/plan_sections",
             "review": "confirmed"
+          }
+        },
+        {
+          "id": "plan-2-w6",
+          "type": "wall",
+          "subtype": "invisible",
+          "closed": false,
+          "points": [[1737, 968], [1727, 963], [1711, 949], [1707, 947], [1701, 947], [1626, 993], [1622, 998], [1622, 1013]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
           }
         }
       ],
@@ -461,6 +533,18 @@
           }
         },
         {
+          "id": "plan-3-w3",
+          "type": "wall",
+          "subtype": "invisible",
+          "closed": false,
+          "points": [[1831, 1960], [1834, 1961], [1859, 1953], [1862, 1950], [1864, 1944]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
+          }
+        },
+        {
           "id": "plan-3-w4",
           "type": "wall",
           "subtype": "presumed",
@@ -484,6 +568,18 @@
           }
         },
         {
+          "id": "plan-3-w6",
+          "type": "wall",
+          "subtype": "invisible",
+          "closed": false,
+          "points": [[2598, 1888], [2602, 1888], [2610, 1879], [2610, 1876], [2598, 1865]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
+          }
+        },
+        {
           "id": "plan-3-w7",
           "type": "wall",
           "closed": false,
@@ -492,6 +588,18 @@
             "origin": "auto",
             "tool": "tools/plan_sections",
             "review": "confirmed"
+          }
+        },
+        {
+          "id": "plan-3-w8",
+          "type": "wall",
+          "subtype": "invisible",
+          "closed": false,
+          "points": [[2564, 1824], [2562, 1824], [2552, 1834], [2552, 1837], [2557, 1843]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
           }
         },
         {
@@ -515,6 +623,18 @@
             "origin": "manual",
             "tool": "tools/plan_sections",
             "note": "Dashed wall on the sketch, traced by hand."
+          }
+        },
+        {
+          "id": "plan-3-w11",
+          "type": "wall",
+          "subtype": "invisible",
+          "closed": false,
+          "points": [[1848, 1640], [1846, 1638], [1841, 1638], [1838, 1641]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
           }
         },
         {
@@ -550,6 +670,18 @@
             "origin": "manual",
             "tool": "tools/plan_sections",
             "note": "Dashed wall on the sketch, traced by hand."
+          }
+        },
+        {
+          "id": "plan-3-w15",
+          "type": "wall",
+          "subtype": "invisible",
+          "closed": false,
+          "points": [[1681, 1697], [1678, 1697], [1671, 1705], [1672, 1708], [1677, 1710]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
           }
         },
         {
@@ -599,9 +731,22 @@
           }
         },
         {
+          "id": "plan-3-w20",
+          "type": "wall",
+          "subtype": "invisible",
+          "closed": false,
+          "points": [[1592, 1950], [1592, 1953], [1621, 1983], [1632, 1978]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
+          }
+        },
+        {
           "id": "plan-3-w21",
           "type": "wall",
           "closed": true,
+          "outline": "in",
           "points": [[1710, 1853], [1714, 1857], [1715, 1861], [1709, 1872], [1701, 1880], [1692, 1886], [1683, 1887], [1680, 1884], [1679, 1879], [1687, 1863], [1697, 1853]],
           "meta": {
             "origin": "auto",
@@ -611,9 +756,23 @@
           }
         },
         {
+          "id": "plan-3-w22",
+          "type": "wall",
+          "subtype": "invisible",
+          "closed": false,
+          "outline": "in",
+          "points": [[1686, 1791], [1701, 1772], [1702, 1767], [1704, 1765]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/plan_sections",
+            "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
+          }
+        },
+        {
           "id": "plan-3-w23",
           "type": "wall",
           "closed": false,
+          "outline": "in",
           "points": [[1704, 1765], [1712, 1766], [1718, 1771], [1719, 1774], [1718, 1780], [1713, 1785], [1710, 1793], [1699, 1802], [1694, 1804], [1686, 1804], [1679, 1800], [1679, 1798], [1686, 1791]],
           "meta": {
             "origin": "auto",
@@ -627,6 +786,7 @@
           "type": "wall",
           "subtype": "presumed",
           "closed": false,
+          "outline": "in",
           "points": [[1945, 1876], [1940, 1874], [1931, 1874], [1923, 1876], [1919, 1874], [1885, 1873], [1869, 1866], [1865, 1866]],
           "meta": {
             "origin": "manual",
@@ -638,6 +798,7 @@
           "id": "plan-3-w25",
           "type": "wall",
           "closed": false,
+          "outline": "in",
           "points": [[1865, 1866], [1844, 1866], [1829, 1841], [1831, 1836], [1831, 1826], [1828, 1799], [1833, 1791], [1821, 1768], [1821, 1755], [1817, 1747], [1822, 1733], [1826, 1727], [1832, 1727], [1845, 1734], [1853, 1741], [1859, 1752], [1861, 1763], [1865, 1770], [1878, 1783], [1897, 1798], [1927, 1830], [1936, 1835], [1949, 1848], [1951, 1855], [1959, 1864], [1961, 1870], [1959, 1873], [1953, 1876], [1945, 1876]],
           "meta": {
             "origin": "auto",
@@ -1373,6 +1534,7 @@
     }
   },
   "survey_info": {
+    "id": "CI_knee_print",
     "title": "Calenturas: Knee Print Passage",
     "date": "1995-05-29",
     "team": [

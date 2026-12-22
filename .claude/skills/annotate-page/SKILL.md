@@ -41,8 +41,14 @@ Ledges, floor symbols and notes are not part of it yet.
    with their stations beside them, and the survey info box dashed; stations are black triangles with their
    labels; check that each box sits on what it holds,
    and that the Survey info panel reads right. Take a screenshot for the person.
-7. **Report.** Give the numbers (scraps, lines, cuts, px/m, north, shots) and list anything you were unsure of. Attach the
-   images of each step.
+7. **Therion map.** With `therion` installed (`sudo apt install therion poppler-utils`), run
+   `python tools/therion/export_therion.py samples/<page>/<page>.scraps.json --run --png`. It writes
+   `samples/<page>/therion/` (`.th`, `.th2`, `thconfig`, PDF and PNG preview). Check the preview against the scan:
+   passage filled, columns left white, each cross section beside its cut with the arrows pointing the way the
+   tick does. Fix any Therion warning in the scraps data, not in the output (see tools/therion/README.md).
+   Skip this step if Therion can't be installed, and say so.
+8. **Report.** Give the numbers (scraps, lines, cuts, px/m, north, shots) and list anything you were unsure of. Attach the
+   images of each step, and the Therion preview.
 
 ## Scale bar and north arrow
 
@@ -122,6 +128,11 @@ the number and a "Number is on the second page" box.
 The header of the shot list (top of the left page) gives the survey as a whole. There is one per scraps file.
 
 - `title`: as written, usually cave and passage (`Calenturas: Knee Print Passage`).
+- `id`: the survey's Therion name, derived, not written on the page: the survey designation (the station letters
+  most shots on the page use, `CI`), `_`, then the passage name from the title in lower case with its words
+  joined by `_`, leaving out the cave name and a closing generic word (Passage, Cave, Section). Book 37 is
+  `CI_knee_print`. Letters, digits and `_` only. When the title gives no passage name, use the cave name; say
+  in the report how the id was made.
 - `date`: ISO. Notes from US cavers write month first (`5/29/95` is `1995-05-29`); keep only what is written
   (`1995-05`).
 - `team`: one entry per person, `{"name": ..., "roles": [...]}`, with roles written out: `SK` sketch, `Inst`
@@ -167,7 +178,7 @@ Write `samples/<page>/survey.json`, with the survey info and the shots:
 {
   "note": "Survey info and shots read by hand (columns ...), one box per ruled row (<date>).",
   "survey_info": {
-    "title": "Calenturas: Knee Print Passage", "date": "1995-05-29",
+    "id": "CI_knee_print", "title": "Calenturas: Knee Print Passage", "date": "1995-05-29",
     "team": [{"name": "B. Luke", "roles": ["sketch"]}, {"name": "C. Sawas", "roles": ["instruments"]}],
     "notes": "Station markers in many cases are mislabelled \"BI-xx\".",
     "source": {"image": "scan", "bbox": [300, 168, 1405, 385]},
