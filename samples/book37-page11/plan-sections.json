@@ -1667,7 +1667,7 @@
         ]
       },
       "pencil_groups": 1,
-      "confidence": "medium",
+      "confidence": "high",
       "note": "The long profile from CV58 at the right edge to 141 at the left, across the gutter. It runs right to left, so it doubles back over the first one at CV58. The excluded boxes are the profile 1 drawing and the 126 and 127 labels, which touch the floor line.",
       "passage": [
         {
@@ -7672,7 +7672,7 @@
           ]
         ]
       ],
-      "fill_note": "Left white as rock: the empty outline by 138 and the hatched oval by 128. Shaded as open passage: the thin circle under the ceiling by 138 and the small oval on the floor by 134. All four are readings to check. The heavy ceiling line between 131 and 132 is used, not the faint erased one under it. Two of the column points are outside the passage, where walls and grid lines pen off a pocket."
+      "fill_note": "Left white as rock, a common convention in profiles (confirmed by Peter): the empty outline by 138 and the hatched oval by 128. Shaded as open passage and left unlabelled for now: the small oval on the floor by 134, which is a stalagmite, and the thin circle under the ceiling by 138, whose meaning is unknown. The heavy ceiling line between 131 and 132 is used, not the faint erased one under it. Two of the column points are outside the passage, where walls and grid lines pen off a pocket."
     },
     {
       "id": 3,

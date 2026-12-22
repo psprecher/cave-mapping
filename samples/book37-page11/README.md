@@ -18,10 +18,11 @@ How it is annotated:
 - **Stations.** 24 marks, 22 stations (CV58 and 141 are drawn twice). Checked in [book37-page11-stations.jpg](book37-page11-stations.jpg): blue cross = where the shots put it, red ring = the mark used. All are within 0.8 m.
 - **Shot directions.** 124 to 123 is vertical, 124 to CV58 runs right, and everything after CV58 runs left. These are stored with the shots, in page 10's [survey.json](../book37-page10/survey.json).
 
-Readings to check:
+Readings, confirmed by Peter (2026-12-21):
 
-- The lowest station is labelled `CI 125`, which must be a slip for 123. It is 4.8 m straight below 124, and the shot 124 to 123 is 4.85 m straight down.
-- The empty outline by 138 and the hatched oval by 128 are taken as rock. The thin circle under the ceiling by 138 and the small oval on the floor by 134 are left as open passage.
+- The lowest station is labelled `CI 125`, a slip for 123. The shots show it: it is 4.8 m straight below 124, and the shot 124 to 123 is 4.85 m straight down.
+- The empty outline by 138 and the hatched oval by 128 are rock, a common convention in profile sketches.
+- The small oval on the floor by 134 is a stalagmite. What the thin circle under the ceiling by 138 means is unknown. Both are left unlabelled for now, inside the open passage.
 
 Rebuild it with:
 

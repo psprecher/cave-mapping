@@ -264,7 +264,7 @@ look like stations, and some stations are not labelled at all. The shots tell yo
    crops (`python tools/cross_sections/crop_grid.py <scan> x0 y0 x1 y1 4 /tmp/c.png`). The full name takes
    the letters from the survey shots (`137` is `CI137`). Note `label_at` (middle of the number) and
    `label_text` as written. A label for two stations (`123, 124`, a vertical shot) gives both the same dot.
-   The writing can be wrong: Book 37 page 11 has "CI 125" twice, and the lower one is 123. Go by the shots, keep
+   The writing can be wrong: Book 37 page 11 has "CI 125" twice, and the lower one is 123. Verify a doubtful label with the shot data, go by the shots, keep
    `label_text` as written and explain it in the `note`.
 2. **Which drawing each station is in.** Each plan scrap covers a run of stations. A station where two
    drawings meet (Book 37: 130 and 137) is drawn in both, once in each scrap, at different places.

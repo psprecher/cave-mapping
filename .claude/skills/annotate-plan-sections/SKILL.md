@@ -21,7 +21,8 @@ The same tool traces plan sections and extended profiles, since both are walls a
 In a profile the lines are floor and ceiling instead of side walls, and a few things read differently:
 - A **water level** (a straight line with a small triangle on it) closes the bottom of a flooded passage. It is not a wall: put a closure over it, and exclude the short lines under it if they widen the box.
 - **Ledges and pits** show as steps in the floor line itself, without ticks.
-- An empty closed outline, or a hatched one, is rock seen in section: put a `columns` point in it. Hatching needs an `exclude_polys` polygon just inside the outline first, or the point has no clear area to land in. Say in the note which outlines you took as rock; they are easy to misread.
+- An empty closed outline, or a hatched one, inside the passage is rock seen in section, a common convention in profiles: put a `columns` point in it. Hatching needs an `exclude_polys` polygon just inside the outline first, or the point has no clear area to land in. Say in the note which outlines you took as rock.
+- A small outline standing on the floor can be a stalagmite (Book 37 p11, by 134). Leave it, and any mark you can't explain, inside the open passage and unlabelled, and list it in the note and the report.
 - A profile often runs across the gutter onto the facing page, and stays one section.
 
 A **projected profile** (`elevation`) is not annotated. List it under the spec's `manual_review`, `[{"box": [x0, y0, x1, y1], "note": "Projected profile, stations 12-18"}]`: it is outlined in grey on the image and noted on the page in the scraps file.
