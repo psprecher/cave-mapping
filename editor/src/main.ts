@@ -45,7 +45,7 @@ import {
   addScrap,
   cut as findCut,
   flipCut,
-  isProfile,
+  directionOf,
   moveCutEnd,
   sectionScraps,
   sideOf,
@@ -66,7 +66,7 @@ import {
   setClosed,
   setLineKind,
   setProjection,
-  setUpDeg,
+  setDirection,
   splitLine,
   Store,
   touchItem,
@@ -341,6 +341,12 @@ function drawShotDraft() {
   draftG.innerHTML = `<rect x="${round(x0)}" y="${round(y0)}" width="${round(x1 - x0)}" height="${round(y1 - y0)}"/>` + dot;
 }
 
+/** The direction the Up tool sets: up or north, by the active scrap's view. */
+function activeDirection() {
+  const scrap = state.active ? state.store?.scrap(state.active) : undefined;
+  return scrap ? directionOf(scrap) : null;
+}
+
 /** The scale bar, north arrow or up direction being drawn, to the pointer. */
 function drawCalibrationDraft() {
   const s = viewport.scale;
@@ -351,7 +357,7 @@ function drawCalibrationDraft() {
   draftG.innerHTML =
     (state.tool === 'scale'
       ? renderScaleBar({ from, to, length: 0, unit: 'm' }, s).replace(/<text[^>]*>[^<]*<\/text>/, '')
-      : renderCalibration({ image: '', north_arrow: { from, to }, north_deg: bearing(from, to) }, s, state.tool === 'up' ? 'Up' : 'N')) + dot;
+      : renderCalibration({ image: '', north_arrow: { from, to }, north_deg: bearing(from, to) }, s, state.tool === 'up' && activeDirection()?.name === 'Up' ? 'Up' : 'N')) + dot;
 }
 
 /** Reads the grid angle from the open scan, for snapping scale bars and north arrows. */
@@ -506,9 +512,19 @@ function renderScrapPanel() {
   if (document.activeElement !== idInput) idInput.value = scrap.id;
   if (document.activeElement !== titleInput) titleInput.value = scrap.title ?? '';
   $<HTMLSelectElement>('scrapProjection').value = scrap.projection;
-  $('scrapUpRow').hidden = !isProfile(scrap.projection);
-  const up = $<HTMLInputElement>('scrapUp');
-  if (document.activeElement !== up) up.value = String(scrap.up_deg ?? 0);
+  const dir = directionOf(scrap);
+  $('scrapDirRow').hidden = !dir;
+  if (dir) {
+    const input = $<HTMLInputElement>('scrapDir');
+    const pageNorth = scrap.frame.image ? calibrationOf(state.store!.doc, scrap.frame.image)?.north_deg : undefined;
+    $('scrapDirName').textContent = dir.name;
+    input.placeholder = dir.key === 'up_deg' ? '0' : pageNorth == null ? 'not set' : `${pageNorth} (page)`;
+    input.title =
+      dir.key === 'up_deg'
+        ? 'Which way is up in this profile, degrees clockwise from page up. The Up tool (U) sets it on the page.'
+        : "Which way is north in this plan, degrees clockwise from page up. Empty: the page's north applies. The Up tool (U) sets it on the page.";
+    if (document.activeElement !== input) input.value = String(scrap[dir.key] ?? (dir.key === 'up_deg' ? 0 : ''));
+  }
   // A cross section lists the cuts that point at it; a click selects one.
   const cutsHere = state.store!.doc.scraps.flatMap((p) => (p.cuts ?? []).filter((c) => c.section === scrap.id && c.meta?.review !== 'rejected').map((c) => ({ c, p })));
   const box = $('scrapCuts');
@@ -564,13 +580,14 @@ $<HTMLSelectElement>('scrapProjection').onchange = (e) => {
   });
 };
 
-$<HTMLInputElement>('scrapUp').onchange = (e) => {
+$<HTMLInputElement>('scrapDir').onchange = (e) => {
   const scrap = state.active ? state.store?.scrap(state.active) : undefined;
-  const raw = (e.target as HTMLInputElement).value.trim();
+  const input = e.target as HTMLInputElement;
+  const raw = input.value.trim();
   const v = Number(raw);
-  if (!scrap || raw === '' || !Number.isFinite(v)) return renderScrapPanel();
+  if (!scrap || input.validity.badInput || !Number.isFinite(v)) return renderScrapPanel();
   state.store!.change(() => {
-    setUpDeg(scrap, v);
+    setDirection(scrap, raw === '' ? null : v);
     touchItem(scrap);
   });
 };
@@ -1154,8 +1171,8 @@ function showHint() {
   }
   if (state.tool === 'up') {
     hint.textContent = state.draft.length
-      ? 'Click a point straight above the first, as the profile is drawn. It snaps along the page grid; hold Alt to place it freely. Esc cancels.'
-      : 'Click a point in or beside the profile, then one straight above it.';
+      ? `Click a point straight ${activeDirection()?.name === 'North' ? 'north of' : 'above'} the first, as the scrap is drawn. It snaps along the page grid; hold Alt to place it freely. Esc cancels.`
+      : `Click a point in or beside the scrap, then one straight ${activeDirection()?.name === 'North' ? 'north of' : 'above'} it.`;
     return;
   }
   if (state.tool === 'info') {
@@ -1449,10 +1466,11 @@ function calibrationClick(p: Pt, free = false) {
   if (lengthPending) return;
   const store = state.store!;
   if (!imageId()) return warn('Open the scan first: the scale and north belong to it.');
-  const profile = state.active ? store.scrap(state.active) : undefined;
-  if (state.tool === 'up' && !(profile && isProfile(profile.projection))) {
+  const scrap = state.active ? store.scrap(state.active) : undefined;
+  const dir = activeDirection();
+  if (state.tool === 'up' && !dir) {
     state.draft = [];
-    return flashHint('Pick a profile scrap in the list first: up is set for one profile at a time.');
+    return flashHint('Pick a plan or profile scrap in the list first: north or up is set for one scrap at a time.');
   }
   if (state.draft.length === 0) {
     state.draft = [p];
@@ -1474,10 +1492,10 @@ function calibrationClick(p: Pt, free = false) {
     state.draft = [];
     state.cursor = null;
     store.change(() => {
-      setUpDeg(profile!, deg);
-      touchItem(profile!);
+      setDirection(scrap!, deg);
+      touchItem(scrap!);
     });
-    flashHint(`Up in ${profile!.id} is ${deg}° clockwise from page up.`);
+    flashHint(`${dir!.name} in ${scrap!.id} is ${deg}° clockwise from page up.`);
     return drawDraft();
   }
   // Scale: ask for the length of the bar.

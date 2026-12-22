@@ -49,7 +49,7 @@
         <button data-tool="shot" data-key="D" aria-label="Survey shot" title="Survey shot (D): click two opposite corners of the row where a shot is written, then type it in the panel: from, to, distance, azimuth, inclination and notes.">Shot</button>
         <button data-tool="scale" data-key="M" aria-label="Scale bar" title="Scale bar (M): click both ends of the scale bar and type its length. Sets the page scale.">Scale</button>
         <button data-tool="north" data-key="N" aria-label="North arrow" title="North arrow (N): click the tail, then the head of the north arrow.">North</button>
-        <button data-tool="up" data-key="U" aria-label="Up direction" title="Up direction (U): for a profile. Click a point, then a second one straight above it as the profile is drawn. Sets up for the active profile scrap only.">Up</button>
+        <button data-tool="up" data-key="U" aria-label="Up or north of a scrap" title="Up or north of one scrap (U): click a point, then a second one straight above it (profile) or straight north of it (plan). Sets the active scrap only.">Up</button>
       </nav>
 
       <div id="stage" class="stage">
@@ -101,7 +101,7 @@
                 <option value="elevation">projected profile</option>
               </select>
             </label>
-            <label id="scrapUpRow" hidden>Up <input id="scrapUp" type="number" step="1" title="Which way is up in this profile, degrees clockwise from page up. The Up tool (U) sets it on the page." /> °</label>
+            <label id="scrapDirRow" hidden><span id="scrapDirName">Up</span> <input id="scrapDir" type="number" step="0.1" /> °</label>
             <div id="scrapCuts" class="row wrap" hidden></div>
             <div class="row"><button id="deleteScrap" class="small">Delete scrap</button></div>
           </div>

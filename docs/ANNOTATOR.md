@@ -65,7 +65,7 @@ The earlier Wall tracer artifact (used for the Book 37 wall ground truth) proved
 ### Scraps
 
 - Create, rename (id and title), delete and switch scraps.
-- `projection`: `plan`, `extended` (extended profile) or `cross-section`. An extended profile has `up_deg`, set with the Up tool or typed in the scrap panel. (`elevation`, a projected profile, can be picked but nothing else supports it yet.)
+- `projection`: `plan`, `extended` (extended profile) or `cross-section`. An extended profile has `up_deg`, and a plan can have its own `north_deg` (without one, the page's north applies). Both are set with the Up tool or typed in the scrap panel. (`elevation`, a projected profile, can be picked but nothing else supports it yet.)
 - `frame` is always the opened scan.
 - `bbox` is updated on save for edited scraps, to cover their lines, stations and symbols (not labels or cuts). An existing box is only grown, never shrunk, because a fitted box can be tighter than the items. (TODO: draw or reset a box by hand.)
 
@@ -100,7 +100,7 @@ Done 2026-12-20, at Peter's request. They fill `page.calibration` for the open s
 
 - **Scale (M):** click both ends of the scale bar, then type its length (`5 m`, `10 ft`). This records `scale_bar` and works out `px_per_m`. The panel can change the length later.
 - Both are almost always drawn along the page grid, so the second point snaps to the nearest grid direction. The grid angle is measured from the scan around the first point (`editor/src/grid.ts`, same method as `tools/calibration/grid_angle.py`). Alt places the point freely (Peter, 2026-12-20).
-- **North (N):** click the tail, then the head of the north arrow. This records `north_arrow` and `north_deg` (clockwise from page up). The panel can also take a typed angle, or "No north arrow" (`north_deg: null`).
+- **North (N):** click the tail, then the head of the north arrow. This records `north_arrow` and `north_deg` (clockwise from page up). The panel can also take a typed angle, or "No north arrow" (`north_deg: null`). This is the page's north; a plan scrap can have its own, set with the Up tool (U).
 
 ### Cross sections
 

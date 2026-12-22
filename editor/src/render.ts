@@ -3,7 +3,7 @@
 
 import { bboxOf, lookDirection, pathD, round, scalePts, ticksAlong } from './geometry';
 import { isRejected, isUncertain, type Area, type Cut, type Line, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
-import { isProfile } from './store';
+import { directionOf } from './store';
 import { AREA_FILLS, COLORS, CUT_STYLE, POINT_COLORS, UNCERTAIN_COLOR, UP_COLOR, lineStyle } from './styles';
 
 export interface RenderOptions {
@@ -55,7 +55,7 @@ export function renderScrap(scrap: Scrap, opts: RenderOptions, faded = false): s
   const byId = new Map(lines.map((l) => [l.id, l]));
 
   if (opts.showBoxes) out.push(renderBox(scrap, s));
-  if (opts.showBoxes && isProfile(scrap.projection)) out.push(renderUp(scrap, s));
+  if (opts.showBoxes) out.push(renderDirection(scrap, s));
   for (const a of scrap.areas ?? []) if (!isRejected(a)) out.push(renderArea(a, byId, s));
   for (const l of lines) out.push(renderLine(l, s, opts.selected?.has(l.id)));
   for (const c of scrap.cuts ?? []) if (!isRejected(c) && !(faded && c.section === opts.active)) out.push(renderCut(c, s, opts.selected?.has(c.id)));
@@ -86,23 +86,25 @@ function renderBox(scrap: Scrap, s: number): string {
   );
 }
 
-/** An arrow showing which way is up in a profile, by the top right corner of its box. */
-function renderUp(scrap: Scrap, s: number): string {
+/** An arrow by the top right corner of a scrap's box: up in a profile, north in a plan that has its own. */
+function renderDirection(scrap: Scrap, s: number): string {
   const b = scrapBox(scrap);
-  if (!b) return '';
-  const deg = scrap.up_deg ?? 0;
-  return upArrow([b[2] * s + 18, b[1] * s + 14], deg);
+  const dir = directionOf(scrap);
+  if (!b || !dir) return '';
+  const deg = scrap[dir.key] ?? (dir.key === 'up_deg' ? 0 : undefined);
+  if (deg === undefined) return '';
+  return directionArrow([b[2] * s + 18, b[1] * s + 14], deg, `${dir.name === 'Up' ? 'Up' : 'N'}${deg ? ` ${deg}°` : ''}`);
 }
 
-/** A short "Up" arrow centred on `at` (screen px), pointing `deg` clockwise from page up. */
-export function upArrow([x, y]: Pt, deg: number, label = `Up${deg ? ` ${deg}°` : ''}`): string {
+/** A short labelled arrow centred on `at` (screen px), pointing `deg` clockwise from page up. */
+export function directionArrow([x, y]: Pt, deg: number, label = ''): string {
   const t = (deg * Math.PI) / 180;
   const [ux, uy] = [Math.sin(t), -Math.cos(t)];
   const tail: Pt = [x - ux * 12, y - uy * 12];
   const head: Pt = [x + ux * 12, y + uy * 12];
   const barb = (side: number): Pt => [head[0] - ux * 7 - uy * side * 4, head[1] - uy * 7 + ux * side * 4];
   return (
-    `<g class="up-arrow"><path d="M${xy(tail)}L${xy(head)}M${xy(barb(1))}L${xy(head)}L${xy(barb(-1))}" stroke="${UP_COLOR}" stroke-width="2" fill="none"/>` +
+    `<g class="direction-arrow"><path d="M${xy(tail)}L${xy(head)}M${xy(barb(1))}L${xy(head)}L${xy(barb(-1))}" stroke="${UP_COLOR}" stroke-width="2" fill="none"/>` +
     (label ? `<text class="halo" x="${round(x)}" y="${round(y + 24)}" fill="${UP_COLOR}" font-size="11" font-weight="700" text-anchor="middle" dominant-baseline="central">${label}</text>` : '') +
     `</g>`
   );

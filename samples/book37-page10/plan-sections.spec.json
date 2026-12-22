@@ -6,6 +6,7 @@
     {
       "id": 1,
       "name": "Sump to 130 (stations 123-130)",
+      "north_deg": 0,
       "search_box": [
         2020,
         225,
@@ -85,6 +86,7 @@
     {
       "id": 2,
       "name": "130 to 137",
+      "north_deg": 0,
       "search_box": [
         1540,
         900,
@@ -189,6 +191,7 @@
     {
       "id": 3,
       "name": "137 to 143",
+      "north_deg": 0,
       "search_box": [
         1560,
         1600,

@@ -71,7 +71,7 @@ Example: [schema/examples/book37-page10-excerpt.scraps.json](../schema/examples/
 
 - `number`: the page number as written in the notebook, kept as text (`37-17`). A scan is usually a two-page spread: by convention the number is the first page's, and when only the second page is numbered, that number is used and `number_on_second_page` is `true`. Absent when neither page is numbered.
 - `images`: the scans of this spread. `path` is relative to the scraps file. `sha256` lets a tool notice when a scan was replaced.
-- `calibration`: one entry per image. `px_per_m` turns pixels into metres; it is absent until the scale has been measured. `north_deg` is the direction of north, clockwise from page up, or `null` when the page has no north arrow. `scale_bar` records the bar it was measured from, and `north_arrow` (`from` tail, `to` head) the arrow north was measured from.
+- `calibration`: one entry per image. `px_per_m` turns pixels into metres; it is absent until the scale has been measured. `north_deg` is the direction of north, clockwise from page up, or `null` when the page has no north arrow. A plan scrap can have its own `north_deg`, which wins. `scale_bar` records the bar it was measured from, and `north_arrow` (`from` tail, `to` head) the arrow north was measured from.
 
 ### Scraps
 
@@ -83,6 +83,7 @@ A scrap is one connected drawing in one view, the same as a Therion scrap. On Bo
   "title": "130 to 137",
   "projection": "plan",
   "frame": { "kind": "image", "image": "scan" },
+  "north_deg": 0,
   "bbox": [1618, 940, 2528, 1301],
   "stations": [],
   "lines": [],
@@ -94,7 +95,8 @@ A scrap is one connected drawing in one view, the same as a Therion scrap. On Bo
 
 - `projection`: `plan`, `elevation` (projected profile), `extended` (extended profile) or `cross-section` (Therion's `none`).
   Profiles are taken to be extended (unrolled) unless known otherwise. The annotation tools do not trace projected profiles yet; they note them for a person to look at.
-- `up_deg`: profiles only, the direction of up on the drawing, clockwise from page up (default 0). It normally follows the page grid, including the scan's slight tilt (`0.7`), or that plus a multiple of 90. It takes the place of north, which belongs to the page's plans, and it is set per scrap because a page can hold plans and profiles drawn at different angles.
+- `north_deg`: plans on a scan only, the direction of north on this drawing, clockwise from page up. When it is absent, the page's `calibration` north applies. It is set per scrap because each page of a spread can sit at a slightly different angle in the scan, and a sketcher can turn the notebook between drawings.
+- `up_deg`: profiles only, the direction of up on the drawing, clockwise from page up (default 0). It normally follows the page grid, including the scan's slight tilt (`0.7`), or that plus a multiple of 90. It takes the place of north, which only plans have.
 - `frame`: the coordinate system of everything in the scrap.
   - `{"kind": "image", "image": "scan"}`: pixels of that scan, origin top-left, x right, y down. This is the normal case, so geometry can be drawn straight back over the scan.
   - `{"kind": "local", "unit": "m"}`: real-world units, y up, for scraps with no scan, such as imports. `north_deg` (clockwise from +y, default 0) gives north.
@@ -252,7 +254,7 @@ Types use Therion's names. The schema lists every Therion point, line and area t
 | Survey shot drawn on the sketch | line | `survey` | |
 | Cross-section cut | cut | `cuts[]` | Exported as Therion `line section`. |
 | Scale bar | page | `page.calibration[].scale_bar` | |
-| North arrow | page | `page.calibration[].north_deg` | |
+| North arrow | page | `page.calibration[].north_deg` | A plan scrap can have its own `north_deg`. |
 
 ## Conversion notes
 
@@ -262,7 +264,7 @@ The Therion column is built for export by [tools/therion/export_therion.py](../t
 |---|---|---|
 | Scraps file | `.th2` file | Plot sketches |
 | Shot `extend` | `extend left` / `right` / `vertical` before the shot | Left/right/vertical of the shot |
-| `up_deg` | Not needed: the scrap is fitted through its stations | Not stored |
+| `north_deg`, `up_deg` | Not needed: the scrap is fitted through its stations | Not stored |
 | `scrap` | `scrap <id> -projection plan` (`extended`, `elevation` the same; `cross-section` → `none`) | Plot of the matching view |
 | `frame: image` + `calibration` | Coordinates with y flipped, and `-scale` from `px_per_m` | Scene units, 20 per metre |
 | `frame: local` | Coordinates as they are, with `-scale` | Plot coordinates |

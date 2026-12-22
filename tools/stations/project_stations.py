@@ -205,7 +205,7 @@ def main():
             turn0 = scraps[scrap].get("up_deg", 0)
             plot = extended_plot(survey, shot_directions(survey, found, ppm, turn0))
         else:
-            plot, turn0 = plan_plot, north
+            plot, turn0 = plan_plot, scraps.get(scrap, {}).get("north_deg", north)  # its own north, or the page's
         page_plot = {k: to_page_vec(e, n, ppm, turn0) for k, (e, n) in plot.items()}
         anchors = [n for n in names if n in found and n in page_plot]
         if not anchors:

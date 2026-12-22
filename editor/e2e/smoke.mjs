@@ -379,22 +379,29 @@ try {
   page.on('dialog', (d) => d.accept());
   await page.goto(`http://localhost:5199/?file=/@fs${repo}/samples/book37-page11/book37-page11.scraps.json`);
   await page.waitForSelector('#overlay .line');
-  check((await page.locator('#overlay .up-arrow').count()) === 3, 'draws an up arrow on each profile');
+  check((await page.locator('#overlay .direction-arrow').count()) === 3, 'draws an up arrow on each profile');
   await page.locator('#scrapList li', { hasText: 'extended-1' }).click();
   await page.waitForTimeout(300);
   if (process.env.PROFILE_PNG) {
     await page.keyboard.press('0');
     await page.screenshot({ path: process.env.PROFILE_PNG });
   }
-  check((await page.locator('#scrapUp').inputValue()) === '0', 'the scrap panel shows up');
+  check((await page.locator('#scrapDir').inputValue()) === '0.7', 'the scrap panel shows up');
   await page.keyboard.press('u');
   await page.mouse.click(cx, cy);
   await page.keyboard.down('Alt');
   await page.mouse.click(cx + 100, cy);
   await page.keyboard.up('Alt');
-  check((await page.locator('#scrapUp').inputValue()) === '90', 'the Up tool sets the up direction');
+  check((await page.locator('#scrapDir').inputValue()) === '90', 'the Up tool sets the up direction');
   await page.locator('#scrapProjection').selectOption('plan');
-  check(!(await page.locator('#scrapUpRow').isVisible()), 'a plan has no up direction');
+  check((await page.locator('#scrapDirName').textContent()) === 'North' && (await page.locator('#scrapDir').inputValue()) === '', 'a plan has north instead of up, not set yet');
+  await page.keyboard.press('u');
+  await page.mouse.click(cx, cy);
+  await page.mouse.click(cx + 5, cy - 100);
+  const planNorth = await page.locator('#scrapDir').inputValue();
+  check(Number(planNorth) > 0 && Number(planNorth) < 1.5, `the Up tool sets a plan's north along the grid (${planNorth})`);
+  await page.locator('#scrapProjection').selectOption('cross-section');
+  check(!(await page.locator('#scrapDirRow').isVisible()), 'a cross section has neither');
   check(!errors.length, `no page errors ${errors.join(' ')}`);
   if (out) writeFileSync(out, await page.evaluate(() => window.__saved));
 } finally {

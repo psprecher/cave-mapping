@@ -2,7 +2,7 @@
 
 import { renderCalibration, renderScaleBar } from './calibration';
 import type { Line, Pt } from './model';
-import { renderCut, renderLine, renderPoint, renderStation, upArrow } from './render';
+import { renderCut, renderLine, renderPoint, renderStation, directionArrow } from './render';
 import { LINE_KINDS } from './store';
 import { SHOT_COLOR } from './survey';
 
@@ -25,7 +25,7 @@ export function toolIcon(tool: string): string {
   } else if (tool === 'north') {
     body = renderCalibration({ image: '', north_arrow: { from: [16, 25], to: [16, 8] } }, 1).replace(/<text[^>]*>[^<]*<\/text>/, '') + `<text x="29" y="15" font-size="12" font-weight="700" fill="#c2185b" text-anchor="middle" dominant-baseline="central">N</text>`;
   } else if (tool === 'up') {
-    body = upArrow([14, 15], 0, '') + `<text x="29" y="15" font-size="12" font-weight="700" fill="#c2185b" text-anchor="middle" dominant-baseline="central">Up</text>`;
+    body = directionArrow([14, 15], 0) + `<text x="29" y="15" font-size="12" font-weight="700" fill="#c2185b" text-anchor="middle" dominant-baseline="central">Up</text>`;
   } else if (tool === 'text') {
     body = renderPoint({ id: '', type: 'label', at: [22, 14], text: 'Abc', size: 'l' }, 1).replace(/<title>[^<]*<\/title>/, '');
   } else if (tool === 'station') {

@@ -169,7 +169,7 @@
             "number",
             "null"
           ],
-          "description": "Direction of north, clockwise from page up, in degrees. Null if not known."
+          "description": "Direction of north, clockwise from page up, in degrees. Null if not known. A plan scrap can have its own north_deg, which wins."
         },
         "scale_bar": {
           "type": "object",
@@ -841,6 +841,10 @@
         },
         "frame": {
           "$ref": "#/$defs/frame"
+        },
+        "north_deg": {
+          "type": "number",
+          "description": "Plans on a scan only: the direction of north on this drawing, clockwise from page up, in degrees. When absent, the image's calibration north_deg applies. A plan in a local frame has its north in frame.north_deg."
         },
         "up_deg": {
           "type": "number",

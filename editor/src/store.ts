@@ -200,20 +200,31 @@ export function addScrap(store: Store, projection: 'plan' | 'extended' | 'cross-
   return scrap;
 }
 
-/** Profiles have an up direction on the page; plans and cross sections don't. */
+/** Profiles have an up direction on the page; plans have north instead, and cross sections have neither. */
 export function isProfile(projection: string): boolean {
   return projection === 'extended' || projection === 'elevation';
 }
 
-/** Change a scrap's view. Up only makes sense in a profile, so it goes when the scrap stops being one. */
+/** The direction a scrap is set to on the page: up in a profile, north in a plan drawn on a scan, none otherwise. */
+export function directionOf(scrap: Scrap): { key: 'up_deg' | 'north_deg'; name: 'Up' | 'North' } | null {
+  if (isProfile(scrap.projection)) return { key: 'up_deg', name: 'Up' };
+  if (scrap.projection === 'plan' && scrap.frame.kind === 'image') return { key: 'north_deg', name: 'North' };
+  return null;
+}
+
+/** Change a scrap's view. Up only makes sense in a profile and north in a plan, so each goes with its view. */
 export function setProjection(scrap: Scrap, projection: string) {
   scrap.projection = projection;
   if (!isProfile(projection)) delete scrap.up_deg;
+  if (projection !== 'plan') delete scrap.north_deg;
 }
 
-/** Set a profile's up direction, in degrees clockwise from page up (kept within 0 to 360). */
-export function setUpDeg(scrap: Scrap, deg: number) {
-  scrap.up_deg = Math.round((((deg % 360) + 360) % 360) * 10) / 10;
+/** Set a profile's up or a plan's north, in degrees clockwise from page up (kept within 0 to 360). Null clears it. */
+export function setDirection(scrap: Scrap, deg: number | null) {
+  const dir = directionOf(scrap);
+  if (!dir) return;
+  if (deg === null) delete scrap[dir.key];
+  else scrap[dir.key] = (Math.round((((deg % 360) + 360) % 360) * 10) / 10) % 360;
 }
 
 /** Rename a scrap and the cuts that point at it. Returns an error message, or null. */

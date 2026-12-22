@@ -46,6 +46,7 @@
         "kind": "image",
         "image": "scan"
       },
+      "north_deg": 0,
       "bbox": [2048, 243, 2774, 1021],
       "lines": [
         {
@@ -280,6 +281,7 @@
         "kind": "image",
         "image": "scan"
       },
+      "north_deg": 0,
       "bbox": [1618, 940, 2528, 1301],
       "lines": [
         {
@@ -507,6 +509,7 @@
         "kind": "image",
         "image": "scan"
       },
+      "north_deg": 0,
       "bbox": [1586, 1633, 2617, 1987],
       "lines": [
         {

@@ -38,7 +38,7 @@ The tool buttons on the left show a sample of the line each one draws, with its 
 | Text | T | A text label (see below). |
 | Scale | M | The scale bar: click both ends, type its length (`5 m`, `10 ft`). Sets `page.calibration` `px_per_m`. The second end snaps along the page grid (Alt: free). |
 | North | N | The north arrow: click its tail, then its head, which snaps along the page grid (Alt: free). Sets `north_deg`. |
-| Up | U | Which way is up in the active profile scrap: click a point, then one straight above it, which snaps along the page grid (Alt: free). Sets the scrap's `up_deg`, shown as an arrow by its box. |
+| Up | U | Which way is up in the active profile scrap, or north in the active plan scrap: click a point, then one straight above (or north of) it, which snaps along the page grid (Alt: free). Sets the scrap's `up_deg` or `north_deg`, shown as an arrow by its box. A plan without its own north uses the page's. |
 | Station | S | A survey station (see below). |
 | Shot | D | A survey shot written on the page: click two corners around its row, then type from, to, distance, azimuth, inclination and notes in the panel (Tab: next field, Enter: done). **Profile** says which way the shot runs in the extended profile (`extend`: left, right, vertical). Goes in the `survey` block with the box as `source.bbox`. The next shot's stations are guessed from the last one. |
 | (Survey info panel) | | Title, date, team and notes of the survey, one per file. **Box on page** and two clicks records where they are written. |

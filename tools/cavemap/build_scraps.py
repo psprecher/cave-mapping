@@ -4,7 +4,7 @@ Usage: python tools/cavemap/build_scraps.py <sample dir> [out.scraps.json]
 
 Reads <sample dir>/plan-sections.json (tools/plan_sections) and <sample dir>/cross-sections.json
 (tools/cross_sections, optional: a page may have none), which must both name the same scan:
-- one scrap per plan section (plan-1) or extended profile (extended-2, with its up_deg), with its wall lines. The hand-placed closures across open passage ends and
+- one scrap per plan section (plan-1) (with its north_deg) or extended profile (extended-2, with its up_deg), with its wall lines. The hand-placed closures across open passage ends and
   pencil gaps become walls with subtype invisible, and every piece of a column's chain gets outline "in", so
   each scrap outline closes (see docs/DATA_FORMAT.md, Lines);
 - one cross-section scrap per cross section, its outline(s) as closed walls, and its cut, placed in the
@@ -138,7 +138,7 @@ def build(sample_dir):
             line["meta"] = meta(origin, "tools/plan_sections", "confirmed" if origin == "auto" else None, note)
             lines.append(line)
         plans.append({"id": sid, "title": s["name"], "projection": view, "frame": frame,
-                      **({"up_deg": s["up_deg"]} if view != "plan" else {}), "bbox": s["box"], "lines": lines, "cuts": []})
+                      **{k: s[k] for k in ("north_deg", "up_deg") if k in s}, "bbox": s["box"], "lines": lines, "cuts": []})
 
     # stations, read by hand into stations.spec.json
     st_path = os.path.join(sample_dir, "stations.spec.json")

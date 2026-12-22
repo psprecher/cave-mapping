@@ -84,6 +84,15 @@ When a page has no shots of its own, find the page that does (the station names 
 set `"survey_ref"` in `page.json` to that page's `survey_info.id`, and pass its scraps file with `--survey` to this
 script and to `project_stations.py`.
 
+**North of each plan.** Set `north_deg` on every plan section, as precisely as the grid allows. The page's north arrow
+says which quarter north is in (0, 90, 180 or 270 degrees from page up). Measure the grid angle beside each plan with
+`tools/calibration/grid_angle.py`, at a few points around it, and add it to that quarter. Don't copy the arrow's own
+angle: the plan can be on the other page of the spread, which has its own tilt. For a plan that runs across the gutter,
+use the middle of the two pages' angles and say so in the note. If a plan has its own north arrow, or its numbers read
+another way than the page's, the sketcher may have turned the notebook: check the quarter against the shots. When the
+page has no north arrow, `project_stations.py` prints how far the shots are turned on each plan, which gives the
+quarter; say in the note that north comes from the shots. A page's `calibration.json` still records the arrow itself.
+
 **Up instead of north.** A profile has no north. Set `up_deg` on each profile section. Up is almost always along the
 page grid or ruled lines: straight up the page, or turned by 90, 180 or 270 degrees when the sketcher turned
 the notebook. **Measure the grid angle** beside the profile (`tools/calibration/grid_angle.py`, as for the north arrow)

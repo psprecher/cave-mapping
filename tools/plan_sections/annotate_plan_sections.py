@@ -10,6 +10,8 @@ For each plan section the spec gives:
   - "note": one line for the legend.
   - "view": "plan" (the default) or "extended" (an extended profile). Copied to the
     output; the walls of both are found the same way.
+  - "north_deg": plans only, the direction of north on the drawing, clockwise from page
+    up. Copied to the output. Leave it out when the page has no north.
   - "up_deg": profiles only, the direction of up on the drawing, clockwise from page
     up (default 0). Copied to the output.
 The spec may also name a cross-sections JSON ("cross_sections"); every
@@ -370,7 +372,8 @@ def main(scan, spec_path, out_img, out_json=None):
             sys.exit(f"section {s['id']}: view must be one of {', '.join(VIEWS)}, not {view!r}. "
                      "List a projected profile under manual_review instead.")
         results.append({"id": s["id"], "name": s.get("name", ""),
-                        **({"view": view, "up_deg": s.get("up_deg", 0)} if view != "plan" else {}), "box": box,
+                        **({"view": view, "up_deg": s.get("up_deg", 0)} if view != "plan" else
+                           {"north_deg": s["north_deg"]} if "north_deg" in s else {}), "box": box,
                         "edge_set_by": set_by, "pencil_groups": groups,
                         "confidence": s.get("confidence", "high"), "note": s.get("note", ""),
                         "passage": polys, "passage_area_px": area,
