@@ -31,7 +31,7 @@ The earlier Wall tracer artifact (used for the Book 37 wall ground truth) proved
 - **Open image** (JPEG or PNG): starts a new scraps file. The app fills `page.images` with the file name, width, height and `sha256`, and asks for a page id (suggested from the file name, such as `book37-page10`).
 - **Open scraps file**: loads the JSON, then finds the image from `page.images[].path`, relative to the file. If the browser can't reach it (no folder access), it asks the user to pick the image and warns if the `sha256` doesn't match.
 - **Open folder** (Chrome and Edge): lists the images and scraps files in it, so both are found together.
-- Scraps with `frame.kind: local` (no scan behind them) are shown read only in v1.
+- Scraps with `frame.kind: local` (no scan behind them) are drawn on sheets of their own, below the scan if there is one, and saved in their own units.
 - PDF scans are converted to JPEG before opening (one image per page spread). Opening PDFs directly is TODO.
 
 ## Layout
@@ -192,7 +192,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 - More point types (formations, `air-draught`, `height`, `water-flow` with direction, `remark`), with `orientation_deg` and `size`.
 - Page metadata form (title, cave, date, team).
 - Survey shots: backsights, LRUD, choosing the field order to match the page, and reading the rows automatically.
-- `elevation` (projected) profiles, and editing `local` frame scraps.
+- `elevation` (projected) profiles.
 - PDF input (pdf.js), choosing the page and the resolution. Until then, PDFs are converted to JPEG first.
 - Several images per page spread.
 - Load the output of the automatic tools (cross sections, plan sections) and review it item by item.

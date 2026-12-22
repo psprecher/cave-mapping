@@ -135,3 +135,19 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 /* Items flagged as guesses (model.isUncertain) */
 .uncertain-note { color: #b34d00; white-space: pre-wrap; }
 .uncertain-next { color: #b34d00; border-color: #ef6c00; background: #fff3e0; padding: 0 8px; }
+
+/* Scraps without a scan: each on its own sheet (local.ts) */
+#overlay .sheet { fill: #fff; stroke: #777; stroke-width: 1; }
+#overlay .sheet-grid { fill: none; stroke: #dfe6ea; stroke-width: 1; }
+#overlay .sheet-note { font-size: 11px; fill: #78909c; }
+
+/* A hosted copy that comes with its files (openBundled in main.ts) */
+.bundled #openImage, .bundled #openScraps, .bundled #openFolder, .bundled #save { display: none; }
+
+#canvas { touch-action: none; }
+@media (max-width: 760px) {
+  .toolbar { gap: 8px; }
+  .workspace { grid-template-columns: auto 1fr; grid-template-rows: minmax(0, 1fr) 34%; }
+  .tools { overflow-y: auto; }
+  .panel { grid-column: 1 / -1; border-left: 0; border-top: 1px solid #ddd; }
+}

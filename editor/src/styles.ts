@@ -50,8 +50,10 @@ export function lineStyle(type: string, subtype: string | undefined, closed: boo
     case 'rock-border':
       return { stroke: COLORS.rockBorder, width: 1.5 };
     case 'floor-step':
+    case 'pit':
       return { stroke: COLORS.floorStep, width: 1.5, ticks: TICKS };
     case 'ceiling-step':
+    case 'chimney':
       // Dashed with ticks, as ceiling ledges are drawn on sketches (SACS, Derek Bristol's sheet).
       // One dash per tick: the pattern repeats with the ticks, and each gap falls halfway
       // between two ticks, so a tick always stands on a dash.

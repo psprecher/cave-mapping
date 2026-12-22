@@ -31,7 +31,8 @@ import { formatJson } from './format';
 import { GridReader, snapToGrid } from './grid';
 import { pathD, round, scalePts } from './geometry';
 import { isRejected, isUncertain, type Cut, type Line, type Meta, type PageImage, type Point, type Pt, type Scrap, type Station } from './model';
-import { drawableScraps, esc, renderCut, renderDoc, renderStation, scrapBox } from './render';
+import { placementOf, toLocal, unplacedDoc } from './local';
+import { esc, renderCut, renderDoc, renderStation, scrapBox } from './render';
 import {
   addLabel,
   point as findPoint,
@@ -156,9 +157,11 @@ function contentSize(): { width: number; height: number } | null {
   if (!l || !state.store) return null;
   if (l.image) return { width: l.image.width, height: l.image.height };
   let w = 0, h = 0;
-  for (const s of drawableScraps(state.store.doc)) {
-    const b = scrapBox(s);
-    if (b) { w = Math.max(w, b[2] + 50); h = Math.max(h, b[3] + 50); }
+  for (const s of state.store.doc.scraps) {
+    const sheet = placementOf(s)?.sheet;
+    const b = sheet ?? scrapBox(s);
+    const pad = sheet ? 0 : 50;
+    if (b) { w = Math.max(w, b[2] + pad); h = Math.max(h, b[3] + pad); }
   }
   return w && h ? { width: w, height: h } : null;
 }
@@ -474,11 +477,10 @@ function renderScrapList() {
   $('noScraps').hidden = scraps.length > 0 || !state.store;
   for (const s of scraps) {
     const li = document.createElement('li');
-    const local = s.frame?.kind === 'local';
     li.className = s.id === state.active ? 'active' : '';
-    li.title = `${s.projection}${local ? ', local frame (not drawn yet)' : ''}\n${counts(s)}`;
+    li.title = `${s.projection}${placementOf(s) ? ', no scan behind it' : ''}\n${counts(s)}`;
     li.innerHTML =
-      `<input type="checkbox" ${state.visible.has(s.id) ? 'checked' : ''} ${local ? 'disabled' : ''}/>` +
+      `<input type="checkbox" ${state.visible.has(s.id) ? 'checked' : ''}/>` +
       `<span class="grow">${esc(s.id)}${s.title ? ` <span class="sub">${esc(s.title)}</span>` : ''}</span>` +
       `<span class="sub">${s.projection === 'cross-section' ? 'xs' : esc(s.projection)}</span>`;
     const box = li.querySelector('input')!;
@@ -1231,7 +1233,7 @@ function drawingScrap(p: Pt): Scrap | null {
   if (!store) return null;
   const active = state.active ? store.scrap(state.active) : undefined;
   if (active && active.frame.kind === 'image') return active;
-  const candidates = drawableScraps(store.doc).filter((s) => state.visible.has(s.id));
+  const candidates = store.doc.scraps.filter((s) => state.visible.has(s.id));
   let best: Scrap | null = null;
   let bestScore = Infinity;
   for (const s of candidates) {
@@ -1591,7 +1593,7 @@ function cutScrap(p: Pt): Scrap | null {
   if (active && isPlan(active)) return active;
   let best: Scrap | null = null;
   let bestScore = Infinity;
-  for (const s of drawableScraps(store.doc).filter((s) => isPlan(s) && state.visible.has(s.id))) {
+  for (const s of store.doc.scraps.filter((s) => isPlan(s) && state.visible.has(s.id))) {
     const b = scrapBox(s);
     if (!b) continue;
     const outside = Math.hypot(Math.max(b[0] - p[0], 0, p[0] - b[2]), Math.max(b[1] - p[1], 0, p[1] - b[3]));
@@ -1799,7 +1801,7 @@ const FOCUS_MAX_SCALE = 2;
 const FOCUS_WITH_CUT_MIN_SCALE = 0.8;
 
 function zoomToScrap(s: Scrap) {
-  const b = scrapBox(s);
+  const b = placementOf(s)?.sheet ?? scrapBox(s);
   if (!b) return;
   const cuts = state.store!.doc.scraps.flatMap((p) => (p.cuts ?? []).filter((c) => c.section === s.id));
   if (cuts.length) {
@@ -1832,18 +1834,31 @@ overlay.addEventListener('pointerover', (e) => {
   }
   const found = id ? state.store?.find(id) : null;
   if (!found) return;
-  const item = { ...(found.item as Record<string, unknown>) };
+  // Shown as it is stored: in metres on a sheet without a scan.
+  const stored = unplacedDoc({ ...state.store!.doc, scraps: [found.scrap] }).scraps[0][found.kind]!.find((i) => i.id === id);
+  const item = { ...(stored as unknown as Record<string, unknown>) };
   if (Array.isArray(item.points) && item.points.length > 4) item.points = `${item.points.length} points`;
   $('itemInfo').textContent = `scrap: ${found.scrap.id}\n` + JSON.stringify(item, null, 1);
 });
 
 svg.addEventListener('pointermove', (e) => {
   const p = viewport.toImage(e.clientX, e.clientY);
-  $('coords').textContent = state.store ? `x ${Math.round(p[0])}  y ${Math.round(p[1])} px` : '–';
+  $('coords').textContent = state.store ? cursorText(p) : '–';
   lastPointer = { x: e.clientX, y: e.clientY, shift: e.shiftKey, alt: e.altKey };
   if (pointDrag) return;
   if (state.tool !== 'select') updateDrawSnap(p, e.shiftKey);
 });
+
+/** The cursor position: in the scrap's own units on a sheet without a scan, else in scan pixels. */
+function cursorText(p: Pt): string {
+  for (const s of state.store!.doc.scraps) {
+    const at = placementOf(s);
+    if (!at || p[0] < at.sheet[0] || p[1] < at.sheet[1] || p[0] > at.sheet[2] || p[1] > at.sheet[3]) continue;
+    const [x, y] = toLocal(at, p);
+    return `x ${x.toFixed(2)}  y ${y.toFixed(2)} ${s.frame.unit ?? 'm'}`;
+  }
+  return `x ${Math.round(p[0])}  y ${Math.round(p[1])} px`;
+}
 
 let lastPointer = { x: 0, y: 0, shift: false, alt: false };
 /** While drawing, show the snap under the pointer (Shift) and the rubber band to it. */
@@ -2036,14 +2051,15 @@ async function save() {
   if (!store || !loaded) return;
   if (state.draft.length) finishDraft(false);
   refreshBboxes(store);
-  const problems = validateDoc(store.doc);
+  const doc = unplacedDoc(store.doc);
+  const problems = validateDoc(doc);
   if (problems.length) {
     const list = problems.slice(0, 6).map(esc).join('<br>') + (problems.length > 6 ? `<br>…and ${problems.length - 6} more` : '');
     const choice = await ask(`<b>${problems.length} problem(s) found:</b><br>${list}`, ['Save anyway', 'Cancel']);
     if (choice !== 0) return;
   }
   try {
-    const target = await saveText(formatJson(store.doc), loaded.name, loaded.target);
+    const target = await saveText(formatJson(doc), loaded.name, loaded.target);
     loaded.target = target;
     if (target?.kind === 'handle') loaded.name = target.handle.name;
     if (target?.kind === 'folder') loaded.name = target.path.split('/').pop()!;
@@ -2130,7 +2146,32 @@ if (exampleUrl) {
     if (await okToDiscard()) loadScrapsFromUrl(exampleUrl, pickImage).then(show, fail);
   };
 }
+/**
+ * A hosted, view-only copy can come with files: <meta name="cavemap-files" content="a.scraps.json b.scraps.json">,
+ * relative to the page. It lists them and opens the first. Saving and opening other files is hidden there.
+ */
+const bundled = document.querySelector<HTMLMetaElement>('meta[name="cavemap-files"]')?.content.trim();
+function openBundled(files: string[]) {
+  document.body.classList.add('bundled');
+  const list = $('folderList');
+  $('folderSection').hidden = false;
+  const open = async (file: string) => {
+    if (!(await okToDiscard())) return;
+    await loadScrapsFromUrl(file, pickImage).then(show, fail);
+    for (const li of list.children) li.classList.toggle('active', (li as HTMLElement).dataset.file === file);
+  };
+  for (const file of files) {
+    const li = document.createElement('li');
+    li.dataset.file = file;
+    li.innerHTML = `<span class="grow">${esc(file.replace(/\.scraps\.json$/, ''))}</span>`;
+    li.onclick = () => open(file);
+    list.appendChild(li);
+  }
+  open(files[0]);
+}
+
 const params = new URLSearchParams(location.search);
 const fileParam = params.get('file');
 if (fileParam) loadScrapsFromUrl(fileParam, pickImage).then(show, fail);
+else if (bundled) openBundled(bundled.split(/\s+/));
 else if (params.has('example') && exampleUrl) loadScrapsFromUrl(exampleUrl, pickImage).then(show, fail);

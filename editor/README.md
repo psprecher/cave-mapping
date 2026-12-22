@@ -21,7 +21,9 @@ Then open http://localhost:5173/.
 - **Open folder**: lists the scans and scraps files in a folder (three levels down) and finds each scan next to its scraps file.
 - **Example** (dev server only): the Book 37 excerpt from `schema/examples/`. `?example` in the address loads it at start, and `?file=<url>` loads any scraps file by URL.
 
-Drag to pan, scroll to zoom, `0` to fit. Click a scrap to focus it. Double-click a cross-section cut to jump to its section. Hover an item to see its data.
+Scraps with no scan behind them, such as [TopoDroid imports](../tools/topodroid/), are each drawn on a white sheet with a grid in metres, one below the other. They are edited like any other scrap and saved in metres again. `examples/local-demo.scraps.json` is a small one.
+
+Drag to pan, scroll or pinch to zoom, `0` to fit. Click a scrap to focus it. Double-click a cross-section cut to jump to its section. Hover an item to see its data.
 
 ## Drawing and editing
 
@@ -89,6 +91,8 @@ Ctrl+S or **Save** checks the file against the JSON Schema and the same cross ch
 
 - Opened with **Open folder** or **Open scraps file** in Chrome or Edge: saves in place. A new file started from a scan in a folder is saved next to the scan.
 - Otherwise: asks where to save, or downloads the file in browsers without the File System Access API. Keep it next to its scan, because the scan's path is stored relative to the file.
+
+A build can also be hosted as a view-only copy with its files beside it: add `<meta name="cavemap-files" content="a.scraps.json b.scraps.json">` to the built `index.html`. It lists those files, opens the first, and hides opening and saving.
 
 `examples/symbols-demo.scraps.json` shows every symbol over Book 37 page 10, at made-up positions: open `http://localhost:5173/?file=/@fs/<repo path>/editor/examples/symbols-demo.scraps.json`, or open the repo folder with Open folder.
 

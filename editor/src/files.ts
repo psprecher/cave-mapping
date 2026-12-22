@@ -1,5 +1,6 @@
 // Opening scans and scraps files: from a picked file, a picked folder, or a URL.
 
+import { placeLocalScraps } from './local';
 import { newScrapsDoc, pageIdFromFileName, parseScraps, type PageImage, type ScrapsDoc } from './model';
 
 export interface Loaded {
@@ -100,8 +101,7 @@ export async function loadScraps(
     if (blob) image = await checkImage(blob, expected, warnings);
     else warnings.push(`The scan ${expected.path} was not found, so the scraps are drawn without it.`);
   }
-  const local = doc.scraps.filter((s) => s.frame?.kind === 'local').length;
-  if (local) warnings.push(`${local} scrap(s) have no scan behind them (local frame) and are not drawn yet.`);
+  placeLocalScraps(doc);
   return { doc, name, image, warnings, target: null };
 }
 

@@ -13,7 +13,7 @@ python tools/cavemap/preview_local.py My_Cave/My_Cave-Main.scraps.json --survey 
 | `My_Cave.survey.json` | The survey: title, date, team, notes, declination, legs, splays, station comments and GPS fixes |
 | `My_Cave-Main.scraps.json` | One per TopoDroid sketch, with its plan and extended profile as two scraps, `Main-plan` and `Main-extended` |
 
-The last command draws an SVG to check the import by eye. The annotator does not show these scraps yet, because there is no scan behind them.
+The last command draws an SVG to check the import by eye. To edit the scraps, open their folder in the [annotator](../../editor/), which draws each one on its own sheet with a metre grid.
 
 An import does not overwrite earlier files unless told to with `--force`, because the scraps may have been edited since. What was left out or looks wrong is printed as a `note:`.
 

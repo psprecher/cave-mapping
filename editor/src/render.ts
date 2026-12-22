@@ -3,6 +3,7 @@
 
 import { bboxOf, lookDirection, pathD, round, scalePts, ticksAlong } from './geometry';
 import { isRejected, isUncertain, type Area, type Cut, type Line, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
+import { placementOf, renderSheet } from './local';
 import { directionOf } from './store';
 import { AREA_FILLS, COLORS, CUT_STYLE, POINT_COLORS, UNCERTAIN_COLOR, UP_COLOR, lineStyle } from './styles';
 
@@ -26,15 +27,13 @@ export function esc(s: string): string {
 const pt = ([x, y]: Pt, s: number): Pt => [x * s, y * s];
 const xy = ([x, y]: Pt) => `${round(x)} ${round(y)}`;
 
-/** Scraps that can be drawn over the scan (image frame). Local-frame scraps have no scan position. */
-export function drawableScraps(doc: ScrapsDoc): Scrap[] {
-  return doc.scraps.filter((s) => s.frame?.kind !== 'local');
-}
-
 export function renderDoc(doc: ScrapsDoc, opts: RenderOptions): string {
   const parts: string[] = [];
   const linked: string[] = [];
-  for (const scrap of drawableScraps(doc)) {
+  for (const scrap of doc.scraps) {
+    if (!opts.visible || opts.visible.has(scrap.id)) parts.push(renderSheet(scrap, opts.scale));
+  }
+  for (const scrap of doc.scraps) {
     if (opts.visible && !opts.visible.has(scrap.id)) continue;
     const faded = opts.active !== undefined && opts.active !== scrap.id;
     parts.push(renderScrap(scrap, opts, faded));
@@ -89,6 +88,11 @@ function renderBox(scrap: Scrap, s: number): string {
 /** An arrow by the top right corner of a scrap's box: up in a profile, north in a plan that has its own. */
 function renderDirection(scrap: Scrap, s: number): string {
   const b = scrapBox(scrap);
+  // A plan without a scan has its north in the frame. It is not set in the editor, only shown.
+  if (b && placementOf(scrap) && scrap.projection === 'plan') {
+    const north = scrap.frame.north_deg ?? 0;
+    return directionArrow([b[2] * s + 18, b[1] * s + 14], north, `N${north ? ` ${north}°` : ''}`);
+  }
   const dir = directionOf(scrap);
   if (!b || !dir) return '';
   const deg = scrap[dir.key] ?? (dir.key === 'up_deg' ? 0 : undefined);

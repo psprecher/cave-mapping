@@ -1,13 +1,15 @@
 // Validation before saving: the JSON Schema, then the cross checks from tools/cavemap/validate.py.
 
-import Ajv2020 from 'ajv/dist/2020';
+import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
 import schema from '../../schema/cavemap-scraps-0.1.schema.json';
 import type { ScrapsDoc } from './model';
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
-const schemaCheck = ajv.compile(schema);
+/** Compiled on first use: it needs eval, which a hosted copy may not allow, and only saving needs it. */
+let schemaCheck: ValidateFunction | null = null;
 
 export function validateDoc(doc: ScrapsDoc): string[] {
+  schemaCheck ??= ajv.compile(schema);
   if (!schemaCheck(doc)) {
     return (schemaCheck.errors ?? []).map((e) => `${e.instancePath.slice(1) || '(root)'}: ${e.message ?? 'invalid'}`);
   }
