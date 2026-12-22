@@ -85,10 +85,14 @@ set `"survey_ref"` in `page.json` to that page's `survey_info.id`, and pass its 
 script and to `project_stations.py`.
 
 **Up instead of north.** A profile has no north. Set `up_deg` on each profile section. Up is almost always along the
-page grid or ruled lines, so it is one of `0`, `90`, `180` or `270`: straight up the page, or turned by a quarter when
-the sketcher turned the notebook. Tell which from the way the station numbers read, the water level (always level) and
-the shots (a -90 shot points down). Ignore a scan tilt of a degree or so. If a profile really seems to be drawn at
-another angle, look again; keep such an angle only when the shots confirm it, and say so in the note and the report. A
+page grid or ruled lines: straight up the page, or turned by 90, 180 or 270 degrees when the sketcher turned
+the notebook. **Measure the grid angle** beside the profile (`tools/calibration/grid_angle.py`, as for the north arrow)
+and set `up_deg` to it plus that multiple of 90: scans are rarely quite straight, and each page of a spread has its own
+tilt (Book 37 page 11: 0.7 on the left page, 0.2 on the right). Don't assume 0. For a profile that runs across the
+gutter, use the middle of the two pages' angles and say so in the note.
+Tell which quarter from the way the station numbers read, the water level (always level) and
+the shots (a -90 shot points down). If a profile really seems to be drawn at
+an angle to the grid, look again; keep such an angle only when the shots confirm it, and say so in the note and the report. A
 page with only profiles has `"north_deg": null`. The scale is the page's own; if none is drawn, use the shots page's
 when the notebook grid is the same, and check that the stations fit at scale x0.95 to x1.05.
 

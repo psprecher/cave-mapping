@@ -94,7 +94,7 @@ A scrap is one connected drawing in one view, the same as a Therion scrap. On Bo
 
 - `projection`: `plan`, `elevation` (projected profile), `extended` (extended profile) or `cross-section` (Therion's `none`).
   Profiles are taken to be extended (unrolled) unless known otherwise. The annotation tools do not trace projected profiles yet; they note them for a person to look at.
-- `up_deg`: profiles only, the direction of up on the drawing, clockwise from page up (default 0). It takes the place of north, which belongs to the page's plans, and it is set per scrap because a page can hold plans and profiles drawn at different angles.
+- `up_deg`: profiles only, the direction of up on the drawing, clockwise from page up (default 0). It normally follows the page grid, including the scan's slight tilt (`0.7`), or that plus a multiple of 90. It takes the place of north, which belongs to the page's plans, and it is set per scrap because a page can hold plans and profiles drawn at different angles.
 - `frame`: the coordinate system of everything in the scrap.
   - `{"kind": "image", "image": "scan"}`: pixels of that scan, origin top-left, x right, y down. This is the normal case, so geometry can be drawn straight back over the scan.
   - `{"kind": "local", "unit": "m"}`: real-world units, y up, for scraps with no scan, such as imports. `north_deg` (clockwise from +y, default 0) gives north.

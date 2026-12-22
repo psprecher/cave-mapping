@@ -7,7 +7,7 @@
       "id": 1,
       "name": "Sump to CV58 (stations 123-CV58)",
       "view": "extended",
-      "up_deg": 0,
+      "up_deg": 0.7,
       "box": [
         258,
         1518,
@@ -1641,7 +1641,7 @@
       "id": 2,
       "name": "CV58 to 141",
       "view": "extended",
-      "up_deg": 0,
+      "up_deg": 0.4,
       "box": [
         206,
         1104,
@@ -1668,7 +1668,7 @@
       },
       "pencil_groups": 1,
       "confidence": "high",
-      "note": "The long profile from CV58 at the right edge to 141 at the left, across the gutter. It runs right to left, so it doubles back over the first one at CV58. The excluded boxes are the profile 1 drawing and the 126 and 127 labels, which touch the floor line.",
+      "note": "The long profile from CV58 at the right edge to 141 at the left, across the gutter. It runs right to left, so it doubles back over the first one at CV58. Its left half is on a page tilted 0.6 degrees and its right half on one tilted 0.2, so up is the middle, 0.4. The excluded boxes are the profile 1 drawing and the 126 and 127 labels, which touch the floor line.",
       "passage": [
         {
           "outer": [
@@ -7678,7 +7678,7 @@
       "id": 3,
       "name": "141 to 143",
       "view": "extended",
-      "up_deg": 0,
+      "up_deg": 0.2,
       "box": [
         2134,
         1022,
