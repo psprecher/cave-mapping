@@ -5,8 +5,8 @@ Usage:
 
 Writes, into the output folder (default: a folder named after the survey, next to the zip):
 - <survey>.survey.json: title, date, team, declination, stations and shots (legs and splays);
-- <survey>-<sketch>.scraps.json: one per TopoDroid sketch, with its plan and its extended profile as two
-  scraps in metres (frame "local"). Their station names belong to the survey named by survey_ref.
+- <survey>-<sketch>.scraps.json: one per TopoDroid sketch, with its plan, its extended profile and the cross
+  sections cut across them, each a scrap in metres (frame "local"). Their station names belong to the survey named by survey_ref.
 
 Existing files are left alone unless --force is given, because a scraps file may have been edited since.
 Everything the importer leaves out or is unsure of is printed. Uses only the standard library.
@@ -23,7 +23,10 @@ MAX_UNPACKED = 200_000_000  # bytes read from one zip
 # TopoDroid's scene: 20 units per metre, y down, with the sketch's start station at (100, 120).
 SCENE_SCALE, SCENE_X, SCENE_Y = 20.0, 100.0, 120.0
 
-PLAN, EXTENDED = 1, 2  # plot types; the others are cross sections, projected profiles and photos
+PLAN, EXTENDED = 1, 2  # plot types
+PROFILE_SECTION, PLAN_SECTION = 3, 5  # cross sections cut by a section line on a profile or a plan
+OTHER_PLOTS = {0: "a cross section at a station", 4: "a photo", 7: "a cross section at a station",
+               8: "a projected profile"}
 PROJECTIONS = {PLAN: "plan", EXTENDED: "extended"}
 EXTENDS = {-1: "left", 0: "vertical", 1: "right", 2: "ignore", 3: "hide"}
 SURFACE, DUPLICATE, COMMENTED, NO_PLAN, NO_PROFILE, APPROXIMATE = 1, 2, 4, 8, 16, 512  # shot flags
@@ -75,16 +78,17 @@ def convert_shots(rows, report):
         sid, start, end = r[1], r[2], r[3]
         values = tuple(float(v) for v in r[4:7])
         extend, flag, leg_type, status = (int(v) for v in r[11:15])
-        if not start and not end:
-            if leg is not None and leg_type == LEG_EXTRA and status == 0:
-                readings_of[leg["id"]].append(values)
-            else:
-                skipped["with no stations"] += 1
-            continue
-        leg = None
         if status != 0:
             skipped["deleted or marked as a blunder"] += 1
+            if start or end: leg = None
             continue
+        if not start and not end:
+            if leg is not None and leg_type == LEG_EXTRA:
+                readings_of[leg["id"]].append(values)
+            else:
+                skipped["with no stations, such as repeat readings of a left-out leg"] += 1
+            continue
+        leg = None
         if flag & COMMENTED:
             skipped["commented out"] += 1
             continue
@@ -140,7 +144,7 @@ def convert_survey(rows, report):
         raise ImportFailed("this is a diving-mode survey (depths instead of inclinations), which is not supported")
     declination = float(s[4])
     survey = {"id": keyword(s[1]), "title": s[1].replace("_", " "), "date": s[2].replace(".", "-")}
-    team = [{"name": n.strip()} for n in re.split(r"[;,]", s[3]) if n.strip()]
+    team = [{"name": n.strip()} for n in re.split(r"[;,+&]|\sand\s", s[3]) if n.strip()]
     if team: survey["team"] = team
     if s[5].strip(): survey["notes"] = s[5].strip()
     survey["units"] = {"length": "m", "azimuth": "deg", "inclination": "deg"}
@@ -186,6 +190,14 @@ def station_positions(shots, start, projection, declination):
             at[s["to"] if sign == 1 else s["from"]] = (px + sign * x, py + sign * y)
             grew = True
     return at
+
+
+def section_positions(shots, origin, azimuth):
+    """Station positions in metres from `origin` on an upright cross section viewed towards `azimuth`."""
+    east_north = station_positions(shots, origin, "plan", 0)
+    heights = station_positions([{**s, "extend": "vertical"} for s in shots], origin, "extended", 0)
+    a = math.radians(azimuth)
+    return {n: (x * math.cos(a) - y * math.sin(a), heights[n][1]) for n, (x, y) in east_north.items()}
 
 
 # --- .tdr drawings ------------------------------------------------------------------------------------
@@ -362,9 +374,52 @@ def bounds(lines):
     return [min(xs), min(ys), max(xs), max(ys)]
 
 
-def build_scrap(scrap_id, title, projection, items, known, report):
+def option(options, name):
+    """The value of a Therion option, such as "xx0" for "id" in "-direction both -id xx0"."""
+    m = re.search(rf"(?:^|\s)-{name}\s+(\S+)", options)
+    return m[1] if m else None
+
+
+def make_cut(line, section, items):
+    """The cut for a section line. The view is stored as an azimuth, which is square to the line."""
+    a, b = to_metres(line["points"][0]), to_metres(line["points"][-1])
+    look = "left"  # the side TopoDroid draws the arrows on
+    if section["type"] == PLAN_SECTION:
+        t = math.radians(section["azimuth"])
+        if (b[0] - a[0]) * math.cos(t) - (b[1] - a[1]) * math.sin(t) < 0: look = "right"
+    cut = {"id": f"cut-{section['id']}", "from": a, "to": b, "look": look, "section": section["id"]}
+    # The sketch shows the section with its own origin on this mark. The format wants the middle of it.
+    mark = next((it for it in items if is_section_mark(it, [section["name"]])), None)
+    lines = [it for it in section["drawing"]["items"] if it["kind"] in ("line", "area") and it["points"]]
+    lines = [it for it in lines if it["type"].startswith("wall")] or lines
+    if mark and lines:
+        x, y = to_metres(mark["at"])
+        x0, y0, x1, y1 = bounds([{"points": [to_metres(p) for p in it["points"]]} for it in lines])
+        cut["section_at"] = [round(x + (x0 + x1) / 2, 3), round(y + (y0 + y1) / 2, 3)]
+    return cut
+
+
+def is_section_mark(it, names):
+    """Whether a drawn item is the point that goes with one of the cross sections."""
+    return (it["kind"] == "point" and it["type"] == "section"
+            and (option(it["options"], "scrap") or "").endswith(tuple("-" + n for n in names)))
+
+
+def build_scrap(scrap_id, title, projection, items, sections, known, report):
+    """One scrap. Its section lines become cuts, and the sections they cut are marked as "cut"."""
     scrap = {"id": scrap_id, "title": title, "projection": projection, "frame": {"kind": "local", "unit": "m"},
              "stations": [], "lines": [], "areas": [], "points": []}
+    cuts, cut_lines, cut_names = [], [], []
+    for it in items:
+        if it["kind"] != "line" or it["type"] != "section" or len(it["points"]) < 2: continue
+        section = sections.get(option(it["options"], "id"))
+        if section and not section["cut"]:
+            section["cut"] = True
+            cuts.append(make_cut(it, section, items))
+            cut_lines.append(it)
+            cut_names.append(section["name"])
+    if cuts: scrap["cuts"] = cuts
+    items = [it for it in items if not any(it is ln for ln in cut_lines) and not is_section_mark(it, cut_names)]
     lost = collections.Counter()
 
     def finish(out, it, kind):
@@ -420,7 +475,7 @@ def build_scrap(scrap_id, title, projection, items, known, report):
     return scrap
 
 
-def convert_drawing(drawing, scrap_id, title, projection, start, survey, known, report):
+def convert_drawing(drawing, scrap_id, title, projection, start, survey, sections, known, report):
     """The scraps of one drawing: usually one, or one per TopoDroid scrap when it was split."""
     items = drawing["items"]
     declination = survey["declination"]["value"] or 0
@@ -450,8 +505,28 @@ def convert_drawing(drawing, scrap_id, title, projection, start, survey, known, 
             near = [st for st in stations if st["scrap"] == i or (st["scrap"] is None and pts and all(
                 min(p[a] for p in pts) - SCENE_SCALE <= st["at"][a] <= max(p[a] for p in pts) + SCENE_SCALE
                 for a in (0, 1)))]
-        scraps.append(build_scrap(sid, title, projection, near + mine, known, report))
+        scraps.append(build_scrap(sid, title, projection, near + mine, sections, known, report))
     return scraps
+
+
+def convert_section(section, survey, known, report):
+    """The scrap of a cross section. Its stations are the ends of the cut leg, seen along the view."""
+    # The special mark is where the leg crosses the section, which the stations already give.
+    items = [it for it in section["drawing"]["items"] if it["kind"] != "special mark"]
+    at = {it["name"]: to_metres(it["at"]) for it in items if it["kind"] == "station"}
+    origin, start = section["to"], section["from"]
+    if section["type"] == PLAN_SECTION and origin and start in at:
+        expected = section_positions(survey["shots"], origin, section["azimuth"]).get(start)
+        if expected and math.dist(at[start], expected) > STATION_TOLERANCE_M:
+            note = f"{section['id']}: station {start} is {math.dist(at[start], expected):.2f} m from where the shots put it"
+            ends = {frozenset((s["from"], s["to"])) for s in survey["shots"] if "to" in s}
+            positions = section_positions(survey["shots"], origin, section["azimuth"])
+            fits = [n for n, p in positions.items() if frozenset((n, origin)) in ends and math.dist(at[start], p) < 0.03]
+            if len(fits) == 1:
+                note += f"; it fits station {fits[0]}, so the leg was probably renamed after the section was drawn"
+            report.append(note)
+    title = f"leg {start}-{origin}" if origin else section["name"]
+    return build_scrap(section["id"], title, "cross-section", items, {}, known, report)
 
 
 # --- the zip ------------------------------------------------------------------------------------------
@@ -490,31 +565,50 @@ def convert(path):
     docs = {f"{survey['id']}.survey.json":
             {"format": "cavemap-survey", "version": "0.1", "source": source, "surveys": [survey]}}
 
-    known = therion_types()
-    sketches = collections.OrderedDict()
-    used = set()
-    for r in rows["plots"]:  # surveyId, id, name, type, status, start station, ...
-        name, plot_type, status, start = r[2], int(r[3]), r[4], r[5]
+    def drawing_of(name):
+        """The plot's drawing, or None when nothing was drawn."""
         file_name = f"{survey_name}-{name}.tdr"
-        used.add(file_name)
-        if status != "0": continue  # deleted
-        if plot_type not in PROJECTIONS:
-            report.append(f"drawing {name}: cross sections and projected profiles are not imported yet (type {plot_type})")
-            continue
         if file_name not in files:
             report.append(f"drawing {name}: nothing was drawn, left out")
-            continue
+            return None
         try:
-            drawing = read_tdr(files[file_name])
+            return read_tdr(files[file_name])
         except ImportFailed as e:
             raise ImportFailed(f"{file_name}: {e}")
+
+    known = therion_types()
+    # surveyId, id, name, type, status, start station, view station, 4 view settings and azimuth in 10, ...
+    sections = {}
+    for r in rows["plots"]:
+        if int(r[3]) not in (PLAN_SECTION, PROFILE_SECTION) or r[4] != "0": continue
+        drawing = drawing_of(r[2])
+        if drawing:
+            sections[r[2]] = {"id": re.sub(r"[^A-Za-z0-9_.-]+", "_", r[2]), "name": r[2], "type": int(r[3]), "from": r[5],
+                              "to": r[6], "azimuth": float(r[10]), "drawing": drawing, "cut": False}
+    sketches = collections.OrderedDict()
+    used = set()
+    for r in rows["plots"]:
+        name, plot_type, status, start = r[2], int(r[3]), r[4], r[5]
+        used.add(f"{survey_name}-{name}.tdr")
+        if status != "0": continue  # deleted
+        if plot_type not in PROJECTIONS:
+            if plot_type not in (PLAN_SECTION, PROFILE_SECTION):
+                report.append(f"drawing {name}: {OTHER_PLOTS.get(plot_type, 'this kind of drawing')} is not imported yet (type {plot_type})")
+            continue
+        drawing = drawing_of(name)
+        if not drawing: continue
         # A TopoDroid sketch is a pair of drawings: <name>p, the plan, and <name>s, the profile.
         suffix = "p" if plot_type == PLAN else "s"
         sketch = name[:-1] if name.endswith(suffix) and len(name) > 1 else name
         projection = PROJECTIONS[plot_type]
         base = re.sub(r"[^A-Za-z0-9_.-]+", "_", sketch)
         sketches.setdefault(base, []).extend(convert_drawing(
-            drawing, f"{base}-{projection}", sketch.replace("_", " "), projection, start, survey, known, report))
+            drawing, f"{base}-{projection}", sketch.replace("_", " "), projection, start, survey, sections, known, report))
+    by_id = {s["id"]: s for s in sections.values()}
+    for scraps in sketches.values():  # a cross section goes in the same file as its cut
+        cuts = [c for s in scraps for c in s.get("cuts", [])]
+        scraps += [convert_section(by_id[c["section"]], survey, known, report) for c in cuts]
+    report += [f"cross section {n}: no sketch has its section line, left out" for n, s in sections.items() if not s["cut"]]
     report += [f"{n}: not listed in survey.sql, left out" for n in files if n.endswith(".tdr") and n not in used]
     for base, scraps in sketches.items():
         docs[f"{survey['id']}-{base}.scraps.json"] = {

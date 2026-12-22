@@ -46,7 +46,8 @@ def draw_scrap(scrap, shots, declination):
             t = math.radians(s["azimuth"] + declination)
             segments.append((a, (a[0] + h * math.sin(t), a[1] + h * math.cos(t)), "#a5d6a7", 0.8))
     pts = ([p for ln in scrap.get("lines", []) for p in ln["points"]] + list(at.values())
-           + [p["at"] for p in scrap.get("points", [])] + [s[1] for s in segments])
+           + [p["at"] for p in scrap.get("points", [])]
+           + [p for c in scrap.get("cuts", []) for p in (c["from"], c["to"])] + [s[1] for s in segments])
     x0, y1 = min(p[0] for p in pts) - MARGIN, max(p[1] for p in pts) + MARGIN
     width = (max(p[0] for p in pts) + MARGIN - x0) * PX_PER_M
     height = (y1 - min(p[1] for p in pts) + MARGIN) * PX_PER_M
@@ -63,11 +64,20 @@ def draw_scrap(scrap, shots, declination):
         dash = ' stroke-dasharray="6 4"' if ln.get("subtype") in ("presumed", "invisible") else ""
         out.append(path(points, colour, w, dash))
         if ln["type"] in TICKED: out += [path(t, colour, 1.2) for t in ticks(points)]
+    for c in scrap.get("cuts", []):
+        (x0_, y0_), (x1_, y1_) = c["from"], c["to"]
+        d = (math.dist(c["from"], c["to"]) or 1) * (1 if c["look"] == "left" else -1)
+        side = (-(y1_ - y0_) / d * 0.4, (x1_ - x0_) / d * 0.4)
+        out.append(path([(x + side[0], y + side[1]) if k in (0, 3) else (x, y)
+                         for k, (x, y) in enumerate((c["from"], c["from"], c["to"], c["to"]))], "#00838f", 1.6))
+
     def text(p, s, colour, size, dx=0):
         x, y = xy(p).split(",")
         return f'<text x="{float(x) + dx}" y="{y}" fill="{colour}" font-size="{size}">{escape(s)}</text>'
     for p in scrap.get("points", []):
         out.append(text(p["at"], p.get("text") or p["type"], "#4e342e", 11))
+    for c in scrap.get("cuts", []):
+        out.append(text(c["to"], c["section"], "#00838f", 12, dx=6))
     for name, p in at.items():
         x, y = xy(p).split(",")
         out += [f'<circle cx="{x}" cy="{y}" r="3.5" fill="#2e7d32"/>', text(p, name, "#1b5e20", 14, dx=6)]

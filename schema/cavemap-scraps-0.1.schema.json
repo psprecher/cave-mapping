@@ -847,6 +847,10 @@
           "$ref": "#/$defs/xy",
           "description": "Optional: tip of the drawn view tick, kept as traced."
         },
+        "section_at": {
+          "$ref": "#/$defs/xy",
+          "description": "Optional: where the middle of the cross section goes on the map, in this scrap's coordinates. For sections in a frame of their own, which are not drawn beside the cut."
+        },
         "meta": {
           "$ref": "#/$defs/meta"
         }

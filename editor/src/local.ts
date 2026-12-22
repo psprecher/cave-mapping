@@ -43,6 +43,7 @@ function mapPoints(scrap: Scrap, f: (p: Pt) => Pt) {
     c.from = f(c.from);
     c.to = f(c.to);
     if (c.tick) c.tick = f(c.tick);
+    if (c.section_at) c.section_at = f(c.section_at);
   }
   if (scrap.bbox) {
     const [x0, y0, x1, y1] = scrap.bbox;

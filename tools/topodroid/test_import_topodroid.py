@@ -47,6 +47,10 @@ def label(words, x, y):
     return b"T" + scene(x, y) + struct.pack(">fiii", 0, 0, 1, 0) + text(words) + text("")
 
 
+def section_mark(name, x, y):
+    return b"P" + scene(x, y) + text("section") + text("") + struct.pack(">fiii", 0, 0, 1, 0) + text("") + text(f"-scrap Test-Cave-{name}")
+
+
 def station(name, x, y):
     return b"X" + scene(x, y) + text(name) + struct.pack(">iii", 1, 0, -1)
 
@@ -75,12 +79,14 @@ class ImportTest(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.addCleanup(self.dir.cleanup)
 
-    def make(self, drawings, shots=SHOTS, declination=1080, extra="", datamode=0):
+    def make(self, drawings, shots=SHOTS, declination=1080, extra="", datamode=0, views={}):
         """A zip with the given drawings, {plot name: (type, tdr bytes)}."""
         path = os.path.join(self.dir.name, "Test Cave.zip")
         sql = (f'INSERT into surveys values( 1, "Test-Cave", "2024.03.09", "Ann; Bob", {declination:.4f}, "wet day", "1", 0, {datamode}, 0 );\n')
         for k, (name, (kind, _)) in enumerate(drawings.items()):
-            sql += f'INSERT into plots values( 1, {k}, "{name}", {kind}, 0, "1", "", 0.00, 0.00, 1.00 );\n'
+            view, azimuth = views.get(name, (("1", ""), 0))
+            sql += (f'INSERT into plots values( 1, {k}, "{name}", {kind}, 0, "{view[0]}", "{view[1]}", 0.00, 0.00, 1.00, '
+                    f'{azimuth:.2f}, 0.00, "", "", 0, 0, -1.00 );\n')
         with zipfile.ZipFile(path, "w") as z:
             z.writestr("manifest", "6.2.4 602004\n49\nTest-Cave\n2024.03.10\n")
             z.writestr("survey.sql", sql + shots + extra)
@@ -126,10 +132,16 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(shots["s7"]["extend"], "vertical")
         self.assertIn("1 shot(s) deleted or marked as a blunder: left out", self.report)
 
+    def test_deleted_leg_with_its_readings(self):
+        self.convert({}, shots=shot(1, "1", "2", 5, 0, 0) + shot(2, "2", "3", 9, 0, 0, status=1)
+                     + shot(3, "", "", 9, 0, 0, leg=1, status=1) + shot(4, "", "", 9, 0, 0, leg=1))
+        self.assertEqual([(s["id"], "readings" in s) for s in self.survey["shots"]], [("s1", False)])
+        self.assertIn("2 shot(s) deleted or marked as a blunder: left out", self.report)
+
     def test_sketch_pairs(self):
         docs = self.convert({"Mainp": (1, tdr(1, [line("wall", [(0, 1), (2, 1)], outline=1)], AT_PLAN)),
                              "Mains": (2, tdr(2, [line("wall", [(0, 1), (2, 1)], outline=1)], AT_PROFILE)),
-                             "Emptyp": (1, None), "xs1": (5, None)})
+                             "Emptyp": (1, None), "xx1": (5, None), "Sidex": (8, None)})
         self.assertEqual(set(docs), {"Test_Cave.survey.json", "Test_Cave-Main.scraps.json"})
         doc = docs["Test_Cave-Main.scraps.json"]
         self.assertEqual(doc["survey_ref"], "Test_Cave")
@@ -138,7 +150,31 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(doc["scraps"][1]["stations"][3], {"id": "Main-extended-st-4", "name": "4", "at": [5, -2]})
         self.assertFalse([r for r in self.report if "from where the shots" in r])
         self.assertTrue([r for r in self.report if "Emptyp: nothing was drawn" in r])
-        self.assertTrue([r for r in self.report if "xs1: cross sections" in r])
+        self.assertTrue([r for r in self.report if "xx1: nothing was drawn" in r])
+        self.assertTrue([r for r in self.report if "Sidex: a projected profile is not imported" in r])
+
+    def test_cross_sections(self):
+        """Leg 1-2 runs 10 m north. xx0 looks north at 2, and xx1 looks back south from the same place."""
+        wall = [line("wall", [(-1, 0), (0, 2), (1, 0)], outline=1)]
+        lines = [line("section", [(-2, 5), (2, 5)], options="-direction both -id xx0"),
+                 line("section", [(-2, 6), (2, 6)], options="-direction both -id xx1"),
+                 line("section", [(-2, 7), (2, 7)], options="-direction both -id xx7")]
+        docs = self.convert({
+            "Mainp": (1, tdr(1, [*lines, section_mark("xx0", 4, 5), section_mark("xx7", 9, 9)], AT_PLAN)),
+            "xx0": (5, tdr(5, wall + [b"J" + struct.pack(">iffii", 1, 0, 0, 1, 0)], [station("1", 0, 0), station("2", 0, 0)])),
+            "xx1": (5, tdr(5, wall, [station("1", 3, 0), station("2", 0, 0)])),
+            "xx2": (5, tdr(5, wall, []))}, views={"xx0": (("1", "2"), 0), "xx1": (("1", "2"), 180), "xx2": (("1", "2"), 0)})
+        plan, north, south = docs["Test_Cave-Main.scraps.json"]["scraps"]
+        self.assertEqual(plan["cuts"], [
+            {"id": "cut-xx0", "from": [-2, 5], "to": [2, 5], "look": "left", "section": "xx0", "section_at": [4, 6]},
+            {"id": "cut-xx1", "from": [-2, 6], "to": [2, 6], "look": "right", "section": "xx1"}])
+        self.assertEqual([ln["type"] for ln in plan["lines"]], ["section"])  # xx7 has no drawing: kept as it was
+        self.assertEqual([p["type"] for p in plan["points"]], ["section"])
+        self.assertEqual((north["id"], north["projection"], north["bbox"]), ("xx0", "cross-section", [-1, 0, 1, 2]))
+        self.assertEqual([st["name"] for st in north["stations"]], ["1", "2"])
+        self.assertEqual(len(south["lines"]), 1)
+        self.assertEqual([r for r in self.report if "xx" in r], [
+            "xx1: station 1 is 3.00 m from where the shots put it", "cross section xx2: no sketch has its section line, left out"])
 
     def test_lines(self):
         scrap, = self.plan([

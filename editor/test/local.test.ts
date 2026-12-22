@@ -54,6 +54,16 @@ describe('scraps without a scan', () => {
     expect(formatJson(unplacedDoc(store.doc))).toBe(text);
   });
 
+  it('keep their cuts, and the spot of a cross section, through a save', () => {
+    const doc = parseScraps(text);
+    doc.scraps[0].cuts = [{ id: 'c1', from: [1, -1], to: [1, 2], look: 'left', section: 'xs', section_at: [2.5, 3] }];
+    const before = structuredClone(doc.scraps[0].cuts);
+    placeLocalScraps(doc);
+    const { origin } = placementOf(doc.scraps[0])!;
+    expect(doc.scraps[0].cuts[0].section_at).toEqual([origin[0] + 250, origin[1] - 300]);
+    expect(unplacedDoc(doc).scraps[0].cuts).toEqual(before);
+  });
+
   it('are drawn on a sheet with a grid', () => {
     const svg = renderDoc(open(), { scale: 1 });
     expect(svg.match(/class="sheet"/g)).toHaveLength(2);

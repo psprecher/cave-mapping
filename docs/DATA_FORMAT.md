@@ -155,6 +155,8 @@ The filled open passage that our fill tools compute is not stored. It is rebuilt
 
 A cut sits in a plan or profile scrap and links to the cross-section scrap drawn for it. It runs across the passage from `from` to `to`. `look` says which way the cross section is viewed: towards the left or right of `from` → `to`, as seen on the page. `tick` optionally keeps the tip of the sketcher's view tick as traced.
 
+`section_at` optionally says where the middle of the cross section goes on the map, in the cut's own scrap. It is for scraps without a scan, where the cross section has a frame of its own. On a scan it is not needed, because the section is drawn on the page.
+
 ### Provenance: `meta`
 
 Any item (and the file, page, calibration and survey block) can carry a `meta` object:
@@ -263,23 +265,23 @@ The Therion column is built for export by [tools/therion](../tools/therion/), an
 
 | cavemap | Therion | TopoDroid |
 |---|---|---|
-| Survey file | `.th` file (not exported yet: the exporter reads the scraps file's `survey` block) | `survey.sql` |
+| Survey file | `.th` file | `survey.sql` |
 | Scraps file | `.th2` file | One sketch: `<name>p.tdr` and `<name>s.tdr` |
 | Shot `extend` | `extend left` / `right` / `vertical` before the shot | Left/right/vertical of the shot |
 | `north_deg`, `up_deg` | Not needed: the scrap is fitted through its stations | Not stored |
 | `scrap` | `scrap <id> -projection plan` (`extended`, `elevation` the same; `cross-section` → `none`) | Plot of the matching view |
 | `frame: image` + `calibration` | Coordinates with y flipped, and `-scale` from `px_per_m` | Scene units, 20 per metre |
-| `frame: local` | Coordinates as they are, with `-scale` | Plot coordinates |
+| `frame: local` | Coordinates in cm, with `-scale` | Plot coordinates |
 | `page.images` | `-sketch <image> <x> <y>` on the scrap | Not stored |
 | `stations[]` | `point x y station -name <name>` | Station names on the plot |
 | `lines[]` | `line <type> -subtype <subtype>` … `endline` (`-close on` when closed) | Line path, same type name |
 | `areas[]` | `area <type>` with border line ids | Area path |
 | `points[]` | `point x y <type>` with `-orientation`, `-text` | Point path, same type name |
-| `cuts[]` | `line section` plus `point section -scrap <id>` | Section line and x-section plot (not imported yet) |
-| `cm:` types | `u:` types | `cm:pencil` is a `user` line; other symbols Therion does not have |
+| `cuts[]` | `line section` plus `point section -scrap <id>`, at `section_at` if given | Section line, its section point and the x-section plot |
+| `cm:` types | `u:` types (only `cm:pencil` so far) | `cm:pencil` is a `user` line; other symbols Therion does not have |
 | `survey_info` | `survey <id> -title`, and `date` and `team` in its `centreline` | Survey title, date and team |
 | `outline` | `-outline in` / `out` / `none` | The line's outline setting |
-| Shot `readings` | Not exported yet | The repeated shots of a leg |
+| Shot `readings` | Not exported: the shot has their mean | The repeated shots of a leg |
 | `meta` | `#` comments | Not stored |
 
 ## Survey file
@@ -327,6 +329,5 @@ A survey file holds centreline data for one or more surveys, independent of any 
 ## Not decided yet
 
 - Which survey databases to import from after TopoDroid.
-- How TopoDroid's cross sections are linked to their cuts. A cut and its cross section must be in the same scraps file. To settle with a sample export that has some.
 - Whether to keep instrument data (roll, magnetic field, dip, time) for checking shots. For now it stays in the imported file.
 - Whether a `<cave>.cave.json` index file is needed. To revisit when the compose stage starts.

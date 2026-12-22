@@ -62,6 +62,7 @@ export interface Cut {
   look: 'left' | 'right';
   section?: string;
   tick?: Pt;
+  section_at?: Pt;
   meta?: Meta;
   [key: string]: unknown;
 }
