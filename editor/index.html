@@ -49,6 +49,7 @@
         <button data-tool="shot" data-key="D" aria-label="Survey shot" title="Survey shot (D): click two opposite corners of the row where a shot is written, then type it in the panel: from, to, distance, azimuth, inclination and notes.">Shot</button>
         <button data-tool="scale" data-key="M" aria-label="Scale bar" title="Scale bar (M): click both ends of the scale bar and type its length. Sets the page scale.">Scale</button>
         <button data-tool="north" data-key="N" aria-label="North arrow" title="North arrow (N): click the tail, then the head of the north arrow.">North</button>
+        <button data-tool="up" data-key="U" aria-label="Up or north of a scrap" title="Up or north of one scrap (U): click a point, then a second one straight above it (profile) or straight north of it (plan). Sets the active scrap only.">Up</button>
       </nav>
 
       <div id="stage" class="stage">
@@ -80,6 +81,7 @@
           <h2>Scraps</h2>
           <div class="row">
             <button id="addPlan" class="small" title="Add a plan view scrap">+ Plan</button>
+            <button id="addProfile" class="small" title="Add an extended profile scrap">+ Profile</button>
             <button id="addSection" class="small" title="Add a cross-section scrap">+ Cross section</button>
             <button id="showAll" class="small">Show all</button>
           </div>
@@ -95,10 +97,11 @@
               <select id="scrapProjection">
                 <option value="plan">plan</option>
                 <option value="cross-section">cross-section</option>
-                <option value="elevation">elevation</option>
-                <option value="extended">extended</option>
+                <option value="extended">extended profile</option>
+                <option value="elevation">projected profile</option>
               </select>
             </label>
+            <label id="scrapDirRow" hidden><span id="scrapDirName">Up</span> <input id="scrapDir" type="number" step="0.1" /> °</label>
             <div id="scrapCuts" class="row wrap" hidden></div>
             <div class="row"><button id="deleteScrap" class="small">Delete scrap</button></div>
           </div>
@@ -179,6 +182,14 @@
               <label>Distance <input id="shotLength" data-field="length" inputmode="decimal" title="Distance as written. ≈ or ~ in front marks it approximate. A decimal comma is fine." /></label>
               <label>Azimuth <input id="shotAzimuth" data-field="azimuth" inputmode="decimal" title="Compass bearing as written. Leave empty or type - when there is none (a vertical shot)." /></label>
               <label>Inclination <input id="shotInclination" data-field="inclination" inputmode="decimal" title="Inclination as written, + up and - down." /></label>
+              <label>Profile
+                <select id="shotExtend" title="Which way the shot runs in the extended profile, from its from-station, as sketched (Therion's extend)">
+                  <option value="">not drawn</option>
+                  <option value="left">← left</option>
+                  <option value="right">→ right</option>
+                  <option value="vertical">↕ vertical</option>
+                </select>
+              </label>
             </div>
             <label>Notes <input id="shotComment" data-field="comment" title="Notes written with the shot" /></label>
             <div id="shotMissing" class="sub warn-text"></div>

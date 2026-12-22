@@ -69,7 +69,7 @@ describe('survey shots', () => {
     const doc = parseScraps(readFileSync(new URL('../../samples/book37-page10/book37-page10.scraps.json', import.meta.url), 'utf8'));
     const sv = surveyOf(doc)!;
     expect(sv.shots).toHaveLength(22);
-    expect(shotSummary(sv.shots[6], sv.units)).toBe('CI127 → CI128  4.75 m  99.5°  +33°');
+    expect(shotSummary(sv.shots[6], sv.units)).toBe('CI127 → CI128  4.75 m  99.5°  +33°  ←');
     expect(validateDoc(doc)).toEqual([]);
   });
 

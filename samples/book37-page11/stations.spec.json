@@ -1,0 +1,209 @@
+{
+  "note": "Stations on the profile sketches, read by hand (2026-12-22) and checked against the shots on book37-page10 with tools/stations/project_stations.py.",
+  "stations": [
+    {
+      "scrap": "extended-1",
+      "name": "CI123",
+      "at": [307, 1990],
+      "label_at": [302, 1961],
+      "label_text": "CI 125",
+      "note": "Labelled 'CI 125' on the sketch, a slip for 123: it is 4.8 m straight below 124, where the vertical shot 124 to 123 (4.85 m) puts it, and the real 125 is labelled further up. Confirmed by Peter."
+    },
+    {
+      "scrap": "extended-1",
+      "name": "CI124",
+      "at": [306, 1808],
+      "label_at": [348, 1807],
+      "label_text": "CI 124"
+    },
+    {
+      "scrap": "extended-1",
+      "name": "CI125",
+      "at": [616, 1691],
+      "label_at": [616, 1656],
+      "label_text": "CI 125"
+    },
+    {
+      "scrap": "extended-1",
+      "name": "CV58",
+      "at": [752, 1534],
+      "label_at": [752, 1476],
+      "label_text": "CV 58",
+      "note": "On the ceiling line, at the tip of the notch."
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CV58",
+      "at": [2667, 1816],
+      "label_at": [2680, 1718],
+      "label_text": "CV 58",
+      "note": "On the ceiling line, at the tip of the notch."
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI126",
+      "at": [2424, 1798],
+      "label_at": [2437, 1865],
+      "label_text": "126"
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI127",
+      "at": [2338, 1772],
+      "label_at": [2338, 1850],
+      "label_text": "127",
+      "note": "The dark spot on the tip of the ceiling notch. A stray dot sits 0.8 m above it, outside the passage; the shots fit the notch."
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI128",
+      "at": [2184, 1671],
+      "label_at": [2177, 1757],
+      "label_text": "128"
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI129",
+      "at": [2041, 1686],
+      "label_at": [2045, 1774],
+      "label_text": "129"
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI130",
+      "at": [1921, 1631],
+      "label_at": [1916, 1766],
+      "label_text": "130",
+      "note": "The dark spot on the tip of the ceiling notch. A fainter dot sits just above it."
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI131",
+      "at": [1791, 1622],
+      "label_at": [1785, 1712],
+      "label_text": "131"
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI132",
+      "at": [1583, 1526],
+      "label_at": [1571, 1633],
+      "label_text": "132"
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI133",
+      "at": [1475, 1480],
+      "label_at": [1483, 1546],
+      "label_text": "133"
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI134",
+      "at": [1251, 1405],
+      "label_at": [1257, 1481],
+      "label_text": "134",
+      "note": "The dark spot on the ceiling line."
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI135",
+      "at": [1048, 1344],
+      "label_at": [1050, 1418],
+      "label_text": "135"
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI136",
+      "at": [940, 1324],
+      "label_at": [941, 1391],
+      "label_text": "136"
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI137",
+      "at": [700, 1217],
+      "label_at": [688, 1299],
+      "label_text": "137"
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI138",
+      "at": [544, 1224],
+      "label_at": [552, 1297],
+      "label_text": "138"
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI139",
+      "at": [406, 1129],
+      "note": "Not labelled; the right one of the two dots 0.4 m apart, where the shots put 139 and 140."
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI140",
+      "at": [391, 1124],
+      "note": "Not labelled; the left one of the two dots."
+    },
+    {
+      "scrap": "extended-2",
+      "name": "CI141",
+      "at": [215, 1143],
+      "label_at": [224, 1200],
+      "label_text": "141"
+    },
+    {
+      "scrap": "extended-3",
+      "name": "CI141",
+      "at": [2717, 1047],
+      "label_at": [2714, 1121],
+      "label_text": "141"
+    },
+    {
+      "scrap": "extended-3",
+      "name": "CI142",
+      "at": [2572, 1045],
+      "label_at": [2577, 1119],
+      "label_text": "142"
+    },
+    {
+      "scrap": "extended-3",
+      "name": "CI143",
+      "at": [2244, 1043],
+      "label_at": [2249, 1121],
+      "label_text": "143"
+    }
+  ],
+  "scraps": {
+    "extended-1": [
+      "CI123",
+      "CI124",
+      "CI125",
+      "CV58"
+    ],
+    "extended-2": [
+      "CV58",
+      "CI126",
+      "CI127",
+      "CI128",
+      "CI129",
+      "CI130",
+      "CI131",
+      "CI132",
+      "CI133",
+      "CI134",
+      "CI135",
+      "CI136",
+      "CI137",
+      "CI138",
+      "CI139",
+      "CI140",
+      "CI141"
+    ],
+    "extended-3": [
+      "CI141",
+      "CI142",
+      "CI143"
+    ]
+  }
+}

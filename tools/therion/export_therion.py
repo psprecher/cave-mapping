@@ -1,14 +1,18 @@
 """Export a cavemap scraps file to a Therion project: a survey (.th), its scraps (.th2) and a thconfig.
 
 Usage:
-  python tools/therion/export_therion.py <file.scraps.json> [-o <out dir>] [--scale 200] [--run] [--png]
+  python tools/therion/export_therion.py <file.scraps.json> [--with <other.scraps.json> ...] [-o <out dir>]
+      [--scale 200] [--run] [--png]
 
 The output folder (default: a "therion" folder next to the scraps file) gets:
 - <page>.th: the survey, named by survey_info.id, with its title, date, team and a centreline from the
   file's survey block (the shots written on the page);
 - <page>.th2: one Therion scrap per cavemap scrap;
-- thconfig: a layout at 1:<scale> that exports <page>.pdf.
-All three are rewritten on every run, so change the scraps file or this script, never the output.
+- thconfig: a layout at 1:<scale> that exports <page>.pdf (the plan), and <page>-extended.pdf when there
+  are extended profile scraps.
+--with adds the sketches of another page of the same survey, whose shots are on the first page (a profile
+page, say): each gets its own <other page>.th2, with the page id in front of its ids to keep them apart.
+All of these are rewritten on every run, so change the scraps file or this script, never the output.
 
 --run runs `therion` in the output folder (install it with `sudo apt install therion`) and fails if Therion
 reports an error. --png also writes <page>.png from the PDF with pdftoppm (poppler-utils).
@@ -22,6 +26,7 @@ ROLES = {  # cavemap role -> Therion team role
     "compass": "compass", "clino": "clino", "station": "station", "assistant": "assistant",
 }
 SIZES = {"xs": "xs", "s": "s", "m": "m", "l": "l", "xl": "xl"}
+MAPS = {"plan": "", "extended": "-extended"}  # projection -> what its PDF is called after the page id
 MIN_PIECE_M = 0.2  # open wall pieces shorter than this are left out; Therion bridges the gap in the outline
 
 
@@ -78,7 +83,10 @@ def length(points, closed=False):
     return sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
 
 
-def export_th2(doc, warnings):
+def export_th2(doc, warnings, prefix=""):
+    def key(i):
+        return keyword(prefix + i)
+
     out = ["encoding utf-8", "# Made by tools/therion/export_therion.py from the cavemap scraps file. Do not edit.", ""]
     scraps = {s["id"]: s for s in doc["scraps"]}
     for scrap in doc["scraps"]:
@@ -93,7 +101,7 @@ def export_th2(doc, warnings):
             else:
                 opts.append(s)
         out += comment((scrap.get("meta") or {}).get("note", ""))
-        out.append(f"scrap {keyword(scrap['id'])} " + " ".join(opts))
+        out.append(f"scrap {key(scrap['id'])} " + " ".join(opts))
 
         for st in scrap.get("stations", []):
             out.append(f"  point {fr.xy(st['at'])} station -name {st['name']}")
@@ -109,7 +117,7 @@ def export_th2(doc, warnings):
             if is_open_wall and line.get("subtype") != "invisible" and length(line["points"]) < min_px:
                 out.append(f"  # {line['id']} left out: shorter than {MIN_PIECE_M} m (Therion closes the gap)")
                 continue
-            lid = keyword(line["id"])
+            lid = key(line["id"])
             line_ids[line["id"]] = lid
             opts = [typ, f"-id {lid}"]
             if line.get("subtype"): opts.append(f"-subtype {line['subtype']}")
@@ -139,8 +147,8 @@ def export_th2(doc, warnings):
             if "orientation_deg" in pt: opts.append(f"-orientation {num(float(pt['orientation_deg']))}")
             if pt.get("size") in SIZES: opts.append(f"-scale {SIZES[pt['size']]}")
             if "text" in pt:
-                key = "-value" if typ in ("height", "passage-height") else "-text"
-                opts.append(f"{key} {quote(pt['text'])}")
+                opt = "-value" if typ in ("height", "passage-height") else "-text"
+                opts.append(f"{opt} {quote(pt['text'])}")
             out.append(f"  point {fr.xy(pt['at'])} " + " ".join(opts))
 
         for cut in scrap.get("cuts", []):
@@ -153,7 +161,7 @@ def export_th2(doc, warnings):
                 continue
             bx = xs["bbox"]
             mid = [(bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2]  # where the section is drawn on the page
-            out.append(f"  point {fr.xy(mid)} section -scrap {keyword(xs['id'])}")
+            out.append(f"  point {fr.xy(mid)} section -scrap {key(xs['id'])}")
         out += ["endscrap", ""]
     return "\n".join(out)
 
@@ -162,7 +170,7 @@ def th_date(d):
     return d.replace("-", ".")
 
 
-def export_th(doc, survey_id, th2_name, warnings):
+def export_th(doc, survey_id, th2_names, warnings):
     info = doc.get("survey_info") or {}
     title = info.get("title") or survey_id
     out = ["encoding utf-8", "# Made by tools/therion/export_therion.py from the cavemap scraps file. Do not edit.", ""]
@@ -181,6 +189,7 @@ def export_th(doc, survey_id, th2_name, warnings):
         out.append(f"    units length {'feet' if units.get('length') == 'ft' else 'meters'}")
         out.append(f"    units compass clino {'grads' if units.get('angle') == 'grad' else 'degrees'}")
         out.append("    data normal from to length compass clino")
+        extend = None
         for s in shots:
             flags = s.get("flags") or []
             splay = "splay" in flags or not s.get("to")
@@ -192,6 +201,9 @@ def export_th(doc, survey_id, th2_name, warnings):
                 out.append(f"    # {s['id']} {s['from']} {s.get('to', '-')} left out: no {', '.join(missing)}")
                 continue
             on = (["splay"] if splay else []) + (["approximate"] if "approximate" in flags else [])
+            if s.get("extend") and s["extend"] != extend:  # holds until the next one, as in Therion
+                extend = s["extend"]
+                out.append(f"    extend {extend}")
             if on: out.append(f"    flags {' '.join(on)}")
             to = s["to"] if s.get("to") else "."
             row = f"    {s['from']} {to} {num(dist)} {num(az) if az != '-' else az} {num(inc) if not isinstance(inc, str) else inc}"
@@ -200,11 +212,13 @@ def export_th(doc, survey_id, th2_name, warnings):
         out.append("  endcentreline")
     else:
         warnings.append("no survey shots in the scraps file: the scraps cannot be placed")
-    out += [f"  input {th2_name}", "endsurvey", ""]
+    out += [f"  input {name}" for name in th2_names] + ["endsurvey", ""]
     return "\n".join(out)
 
 
-def export_thconfig(doc, th_name, pdf_name, scale):
+def export_thconfig(th_name, base, scale, projections):
+    exports = [f"export map -projection {p} -layout cavemap -o {base}{suffix}.pdf"
+               for p, suffix in MAPS.items() if p in projections]
     return "\n".join([
         "# Made by tools/therion/export_therion.py. Do not edit: change the script's options instead.",
         "encoding utf-8",
@@ -215,28 +229,48 @@ def export_thconfig(doc, th_name, pdf_name, scale):
         "  color map-fg [85]  # grey passage fill",
         "endlayout",
         "",
-        f"export map -projection plan -layout cavemap -o {pdf_name}",
+        *exports,
         "",
     ])
 
 
-def export(scraps_path, out_dir, scale=200):
-    with open(scraps_path, encoding="utf-8") as f:
-        doc = json.load(f)
+def load(path):
+    """A scraps file, and its name without the extensions."""
+    with open(path, encoding="utf-8") as f:
+        return json.load(f), os.path.basename(path).removesuffix(".json").removesuffix(".scraps")
+
+
+def map_names(base, projections):
+    return [base + suffix for p, suffix in MAPS.items() if p in projections]
+
+
+def export(scraps_path, out_dir, scale=200, others=()):
+    """Write the Therion project. Returns the names of the maps it makes, and the warnings."""
+    doc, base = load(scraps_path)
     info = doc.get("survey_info") or {}
     survey_id = info.get("id")
     if not survey_id:
         raise SystemExit("survey_info.id is missing: give the survey its Therion name (see docs/DATA_FORMAT.md)")
-    base = os.path.basename(scraps_path).removesuffix(".json").removesuffix(".scraps")
     os.makedirs(out_dir, exist_ok=True)
     warnings = []
     files = {f"{base}.th2": export_th2(doc, warnings)}
-    files[f"{base}.th"] = export_th(doc, survey_id, f"{base}.th2", warnings)
-    files["thconfig"] = export_thconfig(doc, f"{base}.th", f"{base}.pdf", scale)
+    projections = {s["projection"] for s in doc["scraps"]}
+    for path in others:
+        other, name = load(path)
+        if other.get("survey_ref") != survey_id:
+            raise SystemExit(f"{path}: survey_ref is {other.get('survey_ref')!r}, not {survey_id!r}")
+        if f"{name}.th2" in files:
+            raise SystemExit(f"{path}: a page named {name} is already in the map")
+        files[f"{name}.th2"] = export_th2(other, warnings, prefix=f"{name}_")
+        projections |= {s["projection"] for s in other["scraps"]}
+    if "elevation" in projections:
+        warnings.append("projected profiles (elevation) are written to the .th2 but get no map yet")
+    files[f"{base}.th"] = export_th(doc, survey_id, list(files), warnings)
+    files["thconfig"] = export_thconfig(f"{base}.th", base, scale, projections)
     for name, text in files.items():
         with open(os.path.join(out_dir, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-    return base, warnings
+    return map_names(base, projections), warnings
 
 
 def run_therion(out_dir):
@@ -255,25 +289,29 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("scraps")
     ap.add_argument("-o", "--out", help="output folder (default: therion/ next to the scraps file)")
+    ap.add_argument("--with", dest="others", metavar="SCRAPS", nargs="+", default=[],
+                    help="scraps files of other pages of this survey (their survey_ref names it)")
     ap.add_argument("--scale", type=int, default=200, help="map scale 1:N (default 200)")
     ap.add_argument("--run", action="store_true", help="run therion to make the PDF")
     ap.add_argument("--png", action="store_true", help="with --run, also make a PNG preview (pdftoppm)")
     a = ap.parse_args()
     out = a.out or os.path.join(os.path.dirname(os.path.abspath(a.scraps)), "therion")
-    base, warnings = export(a.scraps, out, a.scale)
-    print(f"{out}: {base}.th, {base}.th2, thconfig")
+    maps, warnings = export(a.scraps, out, a.scale, a.others)
+    print(f"{out}: Therion files for {', '.join(maps)}")
     for w in warnings:
         print("export warning:", w)
     if a.run:
         problems = run_therion(out)
-        print(f"{out}/{base}.pdf")
+        for name in maps:
+            print(f"{out}/{name}.pdf")
         for p in problems:
             print("therion:", p.strip())
         if a.png:
             if not shutil.which("pdftoppm"):
                 raise SystemExit("pdftoppm is not installed (sudo apt install poppler-utils)")
-            subprocess.run(["pdftoppm", "-r", "100", "-png", "-singlefile", f"{base}.pdf", base], cwd=out, check=True)
-            print(f"{out}/{base}.png")
+            for name in maps:
+                subprocess.run(["pdftoppm", "-r", "100", "-png", "-singlefile", f"{name}.pdf", name], cwd=out, check=True)
+                print(f"{out}/{name}.png")
 
 
 if __name__ == "__main__":

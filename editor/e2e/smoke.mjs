@@ -346,6 +346,12 @@ try {
     await page.screenshot({ path: process.env.INFO_PNG });
   }
 
+  // Which way a shot runs in the profile.
+  await page.locator('#shotList li').first().click();
+  check((await page.locator('#shotExtend').inputValue()) === 'vertical', 'shows which way a shot runs in the profile');
+  await page.locator('#shotExtend').selectOption('left');
+  check((await page.locator('#shotList li').first().textContent()).endsWith('←'), 'sets it from the panel');
+
   // Save.
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => window.__saved);
@@ -368,6 +374,34 @@ try {
   const info = saved.survey_info;
   check(info?.date === '1995-05-30' && info.team?.length === 4 && info.team[3].roles?.[0] === 'book' && info.source?.bbox?.[0] === 300, 'saved file has the survey info');
   check(/Saved/.test(await page.locator('#warnings').textContent()), 'reports the save');
+
+  // A profile page: Book 37 page 11, with the up direction set by hand.
+  page.on('dialog', (d) => d.accept());
+  await page.goto(`http://localhost:5199/?file=/@fs${repo}/samples/book37-page11/book37-page11.scraps.json`);
+  await page.waitForSelector('#overlay .line');
+  check((await page.locator('#overlay .direction-arrow').count()) === 3, 'draws an up arrow on each profile');
+  await page.locator('#scrapList li', { hasText: 'extended-1' }).click();
+  await page.waitForTimeout(300);
+  if (process.env.PROFILE_PNG) {
+    await page.keyboard.press('0');
+    await page.screenshot({ path: process.env.PROFILE_PNG });
+  }
+  check((await page.locator('#scrapDir').inputValue()) === '0.7', 'the scrap panel shows up');
+  await page.keyboard.press('u');
+  await page.mouse.click(cx, cy);
+  await page.keyboard.down('Alt');
+  await page.mouse.click(cx + 100, cy);
+  await page.keyboard.up('Alt');
+  check((await page.locator('#scrapDir').inputValue()) === '90', 'the Up tool sets the up direction');
+  await page.locator('#scrapProjection').selectOption('plan');
+  check((await page.locator('#scrapDirName').textContent()) === 'North' && (await page.locator('#scrapDir').inputValue()) === '', 'a plan has north instead of up, not set yet');
+  await page.keyboard.press('u');
+  await page.mouse.click(cx, cy);
+  await page.mouse.click(cx + 5, cy - 100);
+  const planNorth = await page.locator('#scrapDir').inputValue();
+  check(Number(planNorth) > 0 && Number(planNorth) < 1.5, `the Up tool sets a plan's north along the grid (${planNorth})`);
+  await page.locator('#scrapProjection').selectOption('cross-section');
+  check(!(await page.locator('#scrapDirRow').isVisible()), 'a cross section has neither');
   check(!errors.length, `no page errors ${errors.join(' ')}`);
   if (out) writeFileSync(out, await page.evaluate(() => window.__saved));
 } finally {

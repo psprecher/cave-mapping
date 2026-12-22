@@ -3,16 +3,18 @@
 Usage: python tools/cavemap/build_scraps.py <sample dir> [out.scraps.json]
 
 Reads <sample dir>/plan-sections.json (tools/plan_sections) and <sample dir>/cross-sections.json
-(tools/cross_sections), which must both name the same scan:
-- one plan scrap per plan section, with its wall lines. The hand-placed closures across open passage ends and
+(tools/cross_sections, optional: a page may have none), which must both name the same scan:
+- one scrap per plan section (plan-1) (with its north_deg) or extended profile (extended-2, with its up_deg), with its wall lines. The hand-placed closures across open passage ends and
   pencil gaps become walls with subtype invisible, and every piece of a column's chain gets outline "in", so
   each scrap outline closes (see docs/DATA_FORMAT.md, Lines);
 - one cross-section scrap per cross section, its outline(s) as closed walls, and its cut, placed in the
-  plan scrap nearest to it.
+  plan or profile scrap nearest to it.
+Drawings listed under "manual_review" in plan-sections.json become a note on the page.
 If <sample dir>/page.json exists (the notebook page number, read by hand), its "number" and
-"number_on_second_page" go on the page. If <sample dir>/calibration.json exists (scale bar and north arrow, read by hand), its entries become
+"number_on_second_page" go on the page, and its "survey_ref" (the survey the stations belong to, when the shots
+are on another page) goes on the file. If <sample dir>/calibration.json exists (scale bar and north arrow, read by hand), its entries become
 page.calibration. If <sample dir>/stations.spec.json exists (stations read by hand, see
-tools/stations), each station goes into its plan scrap. If <sample dir>/survey.json exists (the shots and survey info written on the page, read
+tools/stations), each station goes into its scrap. If <sample dir>/survey.json exists (the shots and survey info written on the page, read
 by hand), its "survey" block becomes the file's survey block and its "survey_info" the file's survey_info.
 
 The default output is <sample dir>/<page id>.scraps.json, where the page id is the scan's file name without
@@ -86,9 +88,10 @@ def meta(origin, tool=None, review=None, note=None, confidence=None):
 
 
 def build(sample_dir):
-    inp = {k: json.load(open(os.path.join(sample_dir, f))) for k, f in
-           (("plan_sections", "plan-sections.json"), ("cross_sections", "cross-sections.json"))}
+    inp = {"plan_sections": json.load(open(os.path.join(sample_dir, "plan-sections.json")))}
     image = inp["plan_sections"]["image"]
+    xs_path = os.path.join(sample_dir, "cross-sections.json")
+    inp["cross_sections"] = json.load(open(xs_path)) if os.path.exists(xs_path) else {"image": image, "sections": []}
     if inp["cross_sections"]["image"] != image:
         sys.exit("plan-sections.json and cross-sections.json are for different scans")
     img_path = os.path.join(sample_dir, image)
@@ -96,24 +99,31 @@ def build(sample_dir):
     h, w = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE).shape
     frame = {"kind": "image", "image": "scan"}
     page = {"id": os.path.splitext(image)[0]}
+    survey_ref = None
     page_path = os.path.join(sample_dir, "page.json")
     if os.path.exists(page_path):  # notebook page number, read by hand
         info = json.load(open(page_path))
         page.update({k: info[k] for k in ("number", "number_on_second_page") if k in info})
+        survey_ref = info.get("survey_ref")
     page |= {"images": [{"id": "scan", "path": image, "sha256": hashlib.sha256(data).hexdigest(), "width": w, "height": h}]}
     cal_path = os.path.join(sample_dir, "calibration.json")
     if os.path.exists(cal_path):  # scale bar and north arrow, read by hand
         page["calibration"] = json.load(open(cal_path))["calibration"]
+    review = inp["plan_sections"].get("manual_review")
+    if review:
+        page["meta"] = {"review": "unreviewed", "note": "Manual review, not annotated: "
+                        + " ".join(f"{m['note']} (at {m['box']})" for m in review)}
 
     survey_path = os.path.join(sample_dir, "survey.json")
     survey_in = json.load(open(survey_path)) if os.path.exists(survey_path) else {}
     survey = survey_in.get("survey")
     survey_info = survey_in.get("survey_info")
 
-    # plan scraps
+    # plan and profile scraps
     plans = []
     for s in inp["plan_sections"]["sections"]:
-        sid = f"plan-{s['id']}"
+        view = s.get("view", "plan")
+        sid = f"{view}-{s['id']}"
         lines = []
         columns = column_pieces(s["walls"])
         for wpiece in s["walls"]:
@@ -127,8 +137,8 @@ def build(sample_dir):
                     "closure": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."}.get(wpiece["type"])
             line["meta"] = meta(origin, "tools/plan_sections", "confirmed" if origin == "auto" else None, note)
             lines.append(line)
-        plans.append({"id": sid, "title": s["name"], "projection": "plan", "frame": frame, "bbox": s["box"],
-                      "lines": lines, "cuts": []})
+        plans.append({"id": sid, "title": s["name"], "projection": view, "frame": frame,
+                      **{k: s[k] for k in ("north_deg", "up_deg") if k in s}, "bbox": s["box"], "lines": lines, "cuts": []})
 
     # stations, read by hand into stations.spec.json
     st_path = os.path.join(sample_dir, "stations.spec.json")
@@ -162,10 +172,10 @@ def build(sample_dir):
             "tick": c["tick"], "meta": meta("manual", "tools/cross_sections", "confirmed")})
 
     return {
-        "format": "cavemap-scraps", "version": "0.1", "page": page, "scraps": plans + sections, "survey": survey,
+        "format": "cavemap-scraps", "version": "0.1", **({"survey_ref": survey_ref} if survey_ref else {}), "page": page, "scraps": plans + sections, "survey": survey,
         **({"survey_info": survey_info} if survey_info else {}),
         "meta": {"tool": "tools/cavemap/build_scraps.py",
-                 "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts). "
+                 "note": "Built from plan-sections.json (walls)" + (" and cross-sections.json (outlines and cuts). " if sections else ". ")
                          + ("Stations from stations.spec.json. " if os.path.exists(st_path) else "Stations are not added yet. ")
                          + "Ledges, floor symbols and notes are not added yet."
                          + ("" if "calibration" in page else " Calibration is not added yet.")

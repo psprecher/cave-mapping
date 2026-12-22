@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import export_therion as ex
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+BOOK37_PROFILE = os.path.join(REPO, "samples", "book37-page11", "book37-page11.scraps.json")
 BOOK37 = os.path.join(REPO, "samples", "book37-page10", "book37-page10.scraps.json")
 
 DOC = {
@@ -17,8 +18,8 @@ DOC = {
     "survey_info": {"id": "AB_test", "title": 'Cave: "Big" Room', "date": "1995-05",
                     "team": [{"name": "A. Person", "roles": ["sketch", "book"]}]},
     "survey": {"units": {"length": "m", "angle": "deg"}, "shots": [
-        {"id": "s1", "from": "AB1", "to": "AB2", "length": 5, "azimuth": 90, "inclination": 0},
-        {"id": "s2", "from": "AB2", "to": "AB3", "length": 2.5, "inclination": -90},
+        {"id": "s1", "from": "AB1", "to": "AB2", "length": 5, "azimuth": 90, "inclination": 0, "extend": "right"},
+        {"id": "s2", "from": "AB2", "to": "AB3", "length": 2.5, "inclination": -90, "extend": "vertical"},
         {"id": "s3", "from": "AB2", "length": 3, "azimuth": 10, "inclination": 0, "flags": ["splay", "approximate"]},
         {"id": "s4", "from": "AB3", "to": "AB4", "length": 1},
     ]},
@@ -44,7 +45,7 @@ class ExportTest(unittest.TestCase):
     def setUp(self):
         self.warnings = []
         self.th2 = ex.export_th2(DOC, self.warnings)
-        self.th = ex.export_th(DOC, "AB_test", "p.th2", self.warnings)
+        self.th = ex.export_th(DOC, "AB_test", ["p.th2"], self.warnings)
 
     def test_y_is_flipped(self):
         self.assertIn("point 100 700 station -name AB1", self.th2)
@@ -80,6 +81,34 @@ class ExportTest(unittest.TestCase):
         self.assertIn("flags splay approximate\n    AB2 . 3 10 0\n    flags not splay\n    flags not approximate", self.th)
         self.assertIn("# s4 AB3 AB4 left out: no azimuth, inclination", self.th)
 
+    def test_extend(self):
+        self.assertIn("extend right\n    AB1 AB2 5 90 0\n    extend vertical\n    AB2 AB3 2.5 - down", self.th)
+
+    def test_other_page(self):
+        with tempfile.TemporaryDirectory() as d:
+            other = json.loads(json.dumps(DOC))
+            other["survey_ref"] = "AB_test"
+            other["scraps"] = [dict(other["scraps"][0], id="extended-1", projection="extended", cuts=[])]
+            for name, doc in (("p", DOC), ("q", other)):
+                with open(os.path.join(d, f"{name}.scraps.json"), "w") as f:
+                    json.dump(doc, f)
+            args = os.path.join(d, "p.scraps.json"), os.path.join(d, "out"), 200, [os.path.join(d, "q.scraps.json")]
+            maps, _ = ex.export(*args)
+            self.assertEqual(maps, ["p", "p-extended"])
+
+            def read(name):
+                with open(os.path.join(d, "out", name)) as f:
+                    return f.read()
+            self.assertIn("scrap q_extended-1 -projection extended", read("q.th2"))
+            self.assertIn("-id q_w1", read("q.th2"))
+            self.assertIn("  input p.th2\n  input q.th2\n", read("p.th"))
+            self.assertIn("export map -projection extended -layout cavemap -o p-extended.pdf", read("thconfig"))
+            other["survey_ref"] = "elsewhere"
+            with open(os.path.join(d, "q.scraps.json"), "w") as f:
+                json.dump(other, f)
+            with self.assertRaises(SystemExit):
+                ex.export(*args)
+
     def test_missing_survey_id(self):
         doc = json.loads(json.dumps(DOC))
         del doc["survey_info"]["id"]
@@ -95,10 +124,12 @@ class ExportTest(unittest.TestCase):
 class TherionRunTest(unittest.TestCase):
     def test_book37_compiles_cleanly(self):
         with tempfile.TemporaryDirectory() as d:
-            base, _ = ex.export(BOOK37, d)
+            maps, _ = ex.export(BOOK37, d, others=[BOOK37_PROFILE])
+            self.assertEqual(maps, ["book37-page10", "book37-page10-extended"])
             problems = ex.run_therion(d)
             self.assertEqual(problems, [])
-            self.assertTrue(os.path.getsize(os.path.join(d, f"{base}.pdf")) > 10000)
+            for name in maps:
+                self.assertTrue(os.path.getsize(os.path.join(d, f"{name}.pdf")) > 10000)
 
 
 if __name__ == "__main__":

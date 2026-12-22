@@ -8,6 +8,9 @@ import { EDITOR_TOOL, namePrefix, stationName, type Store } from './store';
 
 export type Box = [number, number, number, number];
 
+export type Extend = 'left' | 'right' | 'vertical';
+const EXTEND_ARROWS: Record<Extend, string> = { left: '←', right: '→', vertical: '↕' };
+
 export interface Shot {
   id: string;
   from: string;
@@ -15,6 +18,8 @@ export interface Shot {
   length?: number;
   azimuth?: number;
   inclination?: number;
+  /** Which way the shot runs in the extended profile, as sketched. */
+  extend?: Extend;
   flags?: string[];
   comment?: string;
   source?: { image: string; bbox?: Box; [key: string]: unknown };
@@ -161,6 +166,12 @@ export function setShotField(doc: ScrapsDoc, s: Shot, field: ShotField, text: st
   return null;
 }
 
+/** Set which way the shot runs in the extended profile; blank when it is not drawn in one. */
+export function setExtend(s: Shot, value: string) {
+  if (value === 'left' || value === 'right' || value === 'vertical') s.extend = value;
+  else delete s.extend;
+}
+
 /** The value as it goes in the form: "≈3" for an approximate distance. */
 export function fieldText(s: Shot, field: ShotField): string {
   const v = s[field];
@@ -170,7 +181,7 @@ export function fieldText(s: Shot, field: ShotField): string {
   return String(v);
 }
 
-/** One line for the shot list: "CI124 → CI125  8.1 m  134°  +23°". */
+/** One line for the shot list: "CI124 → CI125  8.1 m  134°  +23°  ←", the arrow being its way in the profile. */
 export function shotSummary(s: Shot, units: PageSurvey['units']): string {
   const stations = `${s.from || '?'} → ${s.to ?? '(splay)'}`;
   const ang = units.angle === 'deg' ? '°' : 'g';
@@ -178,6 +189,7 @@ export function shotSummary(s: Shot, units: PageSurvey['units']): string {
     s.length === undefined ? '' : `${fieldText(s, 'length')} ${units.length}`,
     s.azimuth === undefined ? '' : `${s.azimuth}${ang}`,
     s.inclination === undefined ? '' : `${fieldText(s, 'inclination')}${ang}`,
+    s.extend ? EXTEND_ARROWS[s.extend] : '',
   ].filter(Boolean);
   return parts.length ? `${stations}  ${parts.join('  ')}` : stations;
 }

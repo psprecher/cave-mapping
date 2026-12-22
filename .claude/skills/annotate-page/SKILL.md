@@ -1,15 +1,16 @@
 ---
 name: annotate-page
-description: Fully annotate one scanned cave sketch page end to end (plan sections, cross sections, scale bar, north arrow, page number, survey info, survey shots and stations) and build its scraps file. Use for a new scan or to redo one.
+description: Fully annotate one scanned cave sketch page end to end (plan sections, extended profiles, cross sections, scale bar, north arrow, page number, survey info, survey shots, stations and shot directions) and build its scraps file. Use for a new scan or to redo one.
 ---
 
 # Annotate a scanned sketch page end to end
 
 The result is a folder `samples/<page>/` with the scan, the annotation specs and outputs of each step, and one
 scraps file, `<page>.scraps.json` ([docs/DATA_FORMAT.md](../../../docs/DATA_FORMAT.md)), that opens in the
-annotator (`editor/`). Each step below can be rerun on its own. `samples/book37-page10/` is the worked example.
+annotator (`editor/`). Each step below can be rerun on its own. `samples/book37-page10/` (plans) and
+`samples/book37-page11/` (profiles, with the shots on page 10) are the worked examples.
 
-This skill grows step by step. It covers, so far: plan sections, cross sections, the scale bar, the north arrow,
+This skill grows step by step. It covers, so far: plan sections, extended profiles, cross sections, the scale bar, the north arrow,
 the page number, the survey info and shots written on the page, and the survey stations on the sketch.
 Ledges, floor symbols and notes are not part of it yet.
 
@@ -25,13 +26,16 @@ Ledges, floor symbols and notes are not part of it yet.
 
 ## Steps
 
-1. **Plan sections.** Follow the `annotate-plan-sections` skill. Output: `plan-sections.json` (boxes, fill and wall lines).
-2. **Cross sections.** Follow the `annotate-cross-sections` skill. Output: `cross-sections.json` (outlines and cuts).
+1. **Plan sections and profiles.** Decide the view of each drawing first (see "Plan or profile" below), then follow
+   the `annotate-plan-sections` skill for both. Output: `plan-sections.json` (boxes, fill and wall lines).
+2. **Cross sections.** Follow the `annotate-cross-sections` skill; skip it when the page has none. Output: `cross-sections.json` (outlines and cuts).
 3. **Scale bar and north arrow.** See below. Output: `calibration.json`.
    **Page number.** See below. Output: `page.json`.
 4. **Survey info and shots.** See below. Output: `survey.json`.
    **Stations.** See below; needs the shots and the scale, so build the scraps file once first. Output:
    `stations.spec.json`.
+   **Check the views, then mark the shots** left, right or vertical, when the page has profiles. See "Shots in the
+   profile" below; needs the stations.
 5. **Build the scraps file:** `python tools/cavemap/build_scraps.py samples/<page>`, then
    `python tools/cavemap/validate.py samples/<page>/<page>.scraps.json`. The build script reads the outputs of
    steps 1 to 4 and replaces the whole scraps file.
@@ -49,6 +53,73 @@ Ledges, floor symbols and notes are not part of it yet.
    Skip this step if Therion can't be installed, and say so.
 8. **Report.** Give the numbers (scraps, lines, cuts, px/m, north, shots) and list anything you were unsure of. Attach the
    images of each step, and the Therion preview.
+
+## Plan or profile
+
+A page can hold plans, profiles or both, and the profiles may be on the page after their plan and shots. Decide the
+view of each passage drawing before tracing it. It is usually plain to see:
+
+- A **plan** is seen from above: ledges with ticks, floor symbols, cross-section cuts, a north arrow on the page.
+- A **profile** is seen from the side: one line is the floor and the other the ceiling, with steps and pits in the
+  floor line, water drawn as a level line, no floor symbols, no cuts. A heading may say profile, elevation or
+  extended.
+
+Take a profile as **extended** (unrolled, `"view": "extended"`): each shot is drawn at its full horizontal length,
+to the left or right. If a heading says projected, or gives a view direction ("looking N"), or the check below says
+projected, **do not annotate it**: list it under `manual_review` in `plan-sections.spec.json` and in the report.
+
+**Check every drawing against the shots** once its stations are in and the scraps file is built:
+
+```
+python tools/stations/profile_shots.py samples/<page>/<page>.scraps.json [--survey samples/<shots page>/<shots page>.scraps.json]
+```
+
+For each scrap it prints how far the stations are from a plan, an extended profile and a projected profile of the
+same shots (Book 37 page 11: 0.5 m as extended, 7.3 m as projected, 9.5 m as plan). It fails when the shots fit
+another view than the one given: fix the `view`, and the scrap ids in `stations.spec.json`, or move a projected
+profile to `manual_review`. "Unclear" means there are too few stations, or a passage so straight that two views look
+alike; then go by eye and by the drawings it joins, and say so in the report.
+
+When a page has no shots of its own, find the page that does (the station names run on, usually on the page before),
+set `"survey_ref"` in `page.json` to that page's `survey_info.id`, and pass its scraps file with `--survey` to this
+script and to `project_stations.py`.
+
+**North of each plan.** Set `north_deg` on every plan section, as precisely as the grid allows. The page's north arrow
+says which quarter north is in (0, 90, 180 or 270 degrees from page up). Measure the grid angle beside each plan with
+`tools/calibration/grid_angle.py`, at a few points around it, and add it to that quarter. Don't copy the arrow's own
+angle: the plan can be on the other page of the spread, which has its own tilt. For a plan that runs across the gutter,
+use the middle of the two pages' angles and say so in the note. If a plan has its own north arrow, or its numbers read
+another way than the page's, the sketcher may have turned the notebook: check the quarter against the shots. When the
+page has no north arrow, `project_stations.py` prints how far the shots are turned on each plan, which gives the
+quarter; say in the note that north comes from the shots. A page's `calibration.json` still records the arrow itself.
+
+**Up instead of north.** A profile has no north. Set `up_deg` on each profile section. Up is almost always along the
+page grid or ruled lines: straight up the page, or turned by 90, 180 or 270 degrees when the sketcher turned
+the notebook. **Measure the grid angle** beside the profile (`tools/calibration/grid_angle.py`, as for the north arrow)
+and set `up_deg` to it plus that multiple of 90: scans are rarely quite straight, and each page of a spread has its own
+tilt (Book 37 page 11: 0.7 on the left page, 0.2 on the right). Don't assume 0. For a profile that runs across the
+gutter, use the middle of the two pages' angles and say so in the note.
+Tell which quarter from the way the station numbers read, the water level (always level) and
+the shots (a -90 shot points down). If a profile really seems to be drawn at
+an angle to the grid, look again; keep such an angle only when the shots confirm it, and say so in the note and the report. A
+page with only profiles has `"north_deg": null`. The scale is the page's own; if none is drawn, use the shots page's
+when the notebook grid is the same, and check that the stations fit at scale x0.95 to x1.05.
+
+## Shots in the profile
+
+Second step, after the stations. Mark which way each shot runs in the profile, which Therion needs to unroll it the
+way it was drawn. The script above works this out from the station marks. Run it once without `--write`, look at the
+list against the sketch (the direction should change only where the drawing doubles back), then write it to the page
+that has the shots and rebuild that page:
+
+```
+python tools/stations/profile_shots.py samples/<page>/<page>.scraps.json --survey samples/<shots page>/<shots page>.scraps.json \
+  --write samples/<shots page>/survey.json
+python tools/cavemap/build_scraps.py samples/<shots page>
+```
+
+Shots that no profile shows are left unmarked. Then make the Therion map with
+`--with samples/<page>/<page>.scraps.json`, which adds the extended profile, and check it against the sketch.
 
 ## Scale bar and north arrow
 
@@ -210,6 +281,8 @@ look like stations, and some stations are not labelled at all. The shots tell yo
    crops (`python tools/cross_sections/crop_grid.py <scan> x0 y0 x1 y1 4 /tmp/c.png`). The full name takes
    the letters from the survey shots (`137` is `CI137`). Note `label_at` (middle of the number) and
    `label_text` as written. A label for two stations (`123, 124`, a vertical shot) gives both the same dot.
+   The writing can be wrong: Book 37 page 11 has "CI 125" twice, and the lower one is 123. Verify a doubtful label with the shot data, go by the shots, keep
+   `label_text` as written and explain it in the `note`.
 2. **Which drawing each station is in.** Each plan scrap covers a run of stations. A station where two
    drawings meet (Book 37: 130 and 137) is drawn in both, once in each scrap, at different places.
 3. **Write `samples/<page>/stations.spec.json`** with what you found so far:

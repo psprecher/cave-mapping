@@ -1,10 +1,12 @@
 """Predict where survey stations sit on a sketch from the shots, and look for their dots.
 
 Usage:
-  python tools/stations/project_stations.py <scraps.json> <stations.spec.json> [--radius M] [--out report.json]
+  python tools/stations/project_stations.py <scraps.json> <stations.spec.json> [--survey other.scraps.json]
+      [--radius M] [--out report.json] [--sheet sheet.jpg]
 
 The scraps file gives the survey shots (its `survey` block) and the page scale and north
-(`page.calibration`). The spec lists the stations already found on the sketch, by scrap:
+(`page.calibration`). When the shots are written on another page, --survey names that page's scraps
+file. The spec lists the stations already found on the sketch, by scrap:
 
   {"stations": [{"scrap": "plan-1", "name": "CI125", "at": [2295, 536], ...}, ...],
    "scraps": {"plan-1": ["CI123", ..., "CI130"], ...}}
@@ -13,7 +15,9 @@ The scraps file gives the survey shots (its `survey` block) and the page scale a
 shots). For each scrap the script:
 
 1. Builds the line plot: horizontal projection of every shot, in metres (east, north), from the
-   first station. Shots with no `to` (splays) are skipped. Distances in ft are turned into m.
+   first station. For an extended profile it is the unrolled plot instead: each shot goes left or
+   right by its horizontal length, and up or down by its height. Left or right is read from the stations
+   found, else from the shot's `extend`, else it carries on like the shot before. Shots with no `to` (splays) are skipped. Distances in ft are turned into m.
 2. Fits the plot onto the stations found in that scrap (a similarity: shift, turn, scale), by
    least squares. With one station found it only shifts, using the page scale and north.
 3. Prints each found station's residual (how far it is from where the fit puts it). A big
@@ -31,21 +35,30 @@ import cv2
 import numpy as np
 
 FT = 0.3048
+VERTICAL = 0.25  # a shot drawn less than this share of its horizontal length across counts as vertical
 
 
-def line_plot(survey):
-    """Station -> (east, north) in metres, from the first shot's from-station, over the shot tree."""
+def usable(s):
+    """A shot between two stations that a person has not rejected."""
+    return bool(s.get("to")) and "splay" not in s.get("flags", []) and s.get("meta", {}).get("review") != "rejected"
+
+
+def shot_parts(survey, s):
+    """A shot's horizontal length and height in metres, and its azimuth in radians."""
     units = survey.get("units", {})
     k = FT if units.get("length") == "ft" else 1.0
-    ang = (lambda a: a * 0.9) if units.get("angle") == "grad" else (lambda a: a)
+    a = math.radians(0.9 if units.get("angle") == "grad" else 1.0)
+    inc = s.get("inclination", 0) * a
+    return s["length"] * k * math.cos(inc), s["length"] * k * math.sin(inc), s.get("azimuth", 0) * a
+
+
+def walk(survey, step):
+    """Station -> (x, y), adding up step(shot) from the first shot's from-station, over the shot tree."""
     edges = {}
     for s in survey["shots"]:
-        if not s.get("to") or "splay" in s.get("flags", []) or s.get("meta", {}).get("review") == "rejected":
+        if not usable(s):
             continue
-        inc = math.radians(ang(s.get("inclination", 0)))
-        az = math.radians(ang(s.get("azimuth", 0)))
-        h = s["length"] * k * math.cos(inc)
-        d = (h * math.sin(az), h * math.cos(az))
+        d = step(s)
         edges.setdefault(s["from"], []).append((s["to"], d))
         edges.setdefault(s["to"], []).append((s["from"], (-d[0], -d[1])))
     first = survey["shots"][0]["from"]
@@ -60,8 +73,52 @@ def line_plot(survey):
     return pos
 
 
+def line_plot(survey):
+    """The plan line plot: station -> (east, north) in metres."""
+    def step(s):
+        h, _, az = shot_parts(survey, s)
+        return h * math.sin(az), h * math.cos(az)
+    return walk(survey, step)
+
+
+def shot_directions(survey, found, ppm, up_deg):
+    """Shot id -> "left", "right" or "vertical": how each shot between two `found` stations is drawn in a
+    profile, seen with up at `up_deg`. Vertical when it is drawn less than VERTICAL of its horizontal
+    length to either side, or has next to none (a plumb shot)."""
+    t = math.radians(up_deg)
+    out = {}
+    for s in survey["shots"]:
+        if not usable(s) or s["from"] not in found or s["to"] not in found:
+            continue
+        a, b = found[s["from"]], found[s["to"]]
+        across = ((b[0] - a[0]) * math.cos(t) + (b[1] - a[1]) * math.sin(t)) / ppm  # metres to the right
+        h = shot_parts(survey, s)[0]
+        out[s["id"]] = "vertical" if h < 0.05 * s["length"] or abs(across) < VERTICAL * h else "right" if across > 0 else "left"
+    return out
+
+
+def extended_plot(survey, directions):
+    """The extended profile's line plot: station -> (to the right, up) in metres. `directions` is by shot
+    id; a shot without one uses its own `extend`, else goes on the way of the shot before it."""
+    sign = {"left": -1, "right": 1, "vertical": 0}
+    way, last = {}, "right"
+    for s in survey["shots"]:
+        d = directions.get(s.get("id")) or s.get("extend")
+        if d is None:
+            d = "vertical" if abs(shot_parts(survey, s)[0]) < 1e-6 else last
+        if d != "vertical":
+            last = d
+        way[id(s)] = sign[d]
+
+    def step(s):
+        h, z, _ = shot_parts(survey, s)
+        return h * way[id(s)], z
+    return walk(survey, step)
+
+
 def to_page_vec(e, n, ppm, north_deg):
-    """Metres east/north -> page px offset, with north at north_deg clockwise from page up."""
+    """Metres east/north -> page px offset, with north at north_deg clockwise from page up.
+    In a profile: metres right/up, with up at that angle."""
     t = math.radians(north_deg)
     # north points to (sin t, -cos t) on the page, east to (cos t, sin t)
     return (ppm * (e * math.cos(t) + n * math.sin(t)), ppm * (e * math.sin(t) - n * math.cos(t)))
@@ -111,6 +168,13 @@ def dot_candidates(gray, at, radius_px, limit=5):
     return out[:limit]
 
 
+def load_survey(doc, other=None):
+    """The file's own shots, or those of the scraps file `other`."""
+    if other:
+        doc = json.load(open(other))
+    return doc.get("survey") or sys.exit("No survey shots here: name the scraps file that has them with --survey.")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("scraps")
@@ -119,11 +183,12 @@ def main():
     ap.add_argument("--out", help="write the predictions and candidates as JSON")
     ap.add_argument("--sheet", help="write a contact sheet: a zoomed crop around every station, with the "
                     "prediction (blue cross), the found dot (red ring) and dot candidates (orange)")
+    ap.add_argument("--survey", help="scraps file with the shots, when they are written on another page")
     args = ap.parse_args()
 
     doc = json.load(open(args.scraps))
     spec = json.load(open(args.spec))
-    survey = doc.get("survey") or sys.exit("The scraps file has no survey shots.")
+    survey = load_survey(doc, args.survey)
     cal = (doc.get("page", {}).get("calibration") or [{}])[0]
     ppm, north = cal.get("px_per_m"), cal.get("north_deg") or 0
     if not ppm:
@@ -131,11 +196,17 @@ def main():
     img_path = os.path.join(os.path.dirname(args.scraps), doc["page"]["images"][0]["path"])
     gray = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
 
-    plot = line_plot(survey)
-    page_plot = {k: to_page_vec(e, n, ppm, north) for k, (e, n) in plot.items()}
+    scraps = {s["id"]: s for s in doc["scraps"]}
+    plan_plot = line_plot(survey)
     report = {}
     for scrap, names in spec["scraps"].items():
         found = {s["name"]: s["at"] for s in spec["stations"] if s["scrap"] == scrap and not s.get("uncertain")}
+        if scraps.get(scrap, {}).get("projection") == "extended":
+            turn0 = scraps[scrap].get("up_deg", 0)
+            plot = extended_plot(survey, shot_directions(survey, found, ppm, turn0))
+        else:
+            plot, turn0 = plan_plot, scraps.get(scrap, {}).get("north_deg", north)  # its own north, or the page's
+        page_plot = {k: to_page_vec(e, n, ppm, turn0) for k, (e, n) in plot.items()}
         anchors = [n for n in names if n in found and n in page_plot]
         if not anchors:
             print(f"{scrap}: no stations found yet, nothing to fit")

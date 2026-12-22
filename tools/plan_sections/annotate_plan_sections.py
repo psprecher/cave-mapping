@@ -1,4 +1,4 @@
-"""Box each plan view passage section on a scanned cave sketch.
+"""Box each passage section, in plan or profile view, on a scanned cave sketch.
 
 Reads a spec (JSON) and writes an annotated image plus a JSON of the results.
 For each plan section the spec gives:
@@ -8,9 +8,17 @@ For each plan section the spec gives:
     question marks, leaders and ticks of cross-section cuts, side dashes.
     Only marks that would otherwise widen the box need excluding.
   - "note": one line for the legend.
+  - "view": "plan" (the default) or "extended" (an extended profile). Copied to the
+    output; the walls of both are found the same way.
+  - "north_deg": plans only, the direction of north on the drawing, clockwise from page
+    up. Copied to the output. Leave it out when the page has no north.
+  - "up_deg": profiles only, the direction of up on the drawing, clockwise from page
+    up (default 0). Copied to the output.
 The spec may also name a cross-sections JSON ("cross_sections"); every
 "section_box" in it (padded) is excluded from every plan section, so the
-profiles never count.
+cross-section profiles never count, and "pages", the grid angle of each page of the
+spread (see pencil_mask). Drawings left for a person, such as a projected profile, go in
+"manual_review": [{"box": [x0, y0, x1, y1], "note": "why"}]. They are only outlined.
 
 Optional "fill" per section: {"closures": [[[x, y], [x, y], ...], ...]
 polylines across open passage ends and leads, "dashed_walls": polylines
@@ -35,7 +43,10 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+VIEW_NAMES = {"plan": "plan", "extended": "extended profile"}
+VIEWS = tuple(VIEW_NAMES)
 PURPLE = (128, 40, 170)
+GREY = (110, 110, 110)
 ORANGE = (235, 120, 0)
 BLUE = (33, 102, 222)
 INK_TH = 185      # flattened grey level below which a pixel is pencil
@@ -62,27 +73,22 @@ RED = (210, 30, 40)
 HAND_TOL = 4.0    # px; passage edge this close to a hand line is that hand line
 
 
-def pencil_mask(gray, th=INK_TH):
-    """Pencil pixels, with the paper's uneven shading divided out and the
-    notebook grid removed.
+def turned(img, deg, back=False):
+    """`img` turned about its centre so that a grid at `deg` clockwise stands upright (or `back` again)."""
+    h, w = img.shape
+    m = cv2.getRotationMatrix2D((w / 2, h / 2), deg, 1.0)
+    return cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_NEAREST | (cv2.WARP_INVERSE_MAP if back else 0))
 
-    Grid lines are mostly fainter than pencil, but stretches of them are dark
-    enough to pass INK_TH and would join labels to walls. They are found as the
-    columns of tall strips (and rows of wide strips) where at least GRID_FRAC
-    of the pixels are a little darker than paper. On those bands, ink is kept
-    only where it runs at least CROSS_RUN px across the band (pencil crosses
-    the grid, grid runs along it), or where it is darker than GRID_DARK, which
-    no grid line is (a wall drawn along a grid line).
+
+def grid_bands(faint):
+    """Pixels on grid lines: 1 = on a grid row, 2 = on a grid column. The grid must be upright.
+
+    Looks for grid lines tile by tile, so that ruled lines on the facing page
+    or a gutter without grid don't count. A 300 px tile is on a column (row)
+    line if any 900 px tall (wide) strip through it is.
     """
-    bg = cv2.medianBlur(gray, 41)
-    flat = cv2.divide(gray, bg, scale=255)
-    ink = (flat < th).astype(np.uint8)
-    # Look for grid lines tile by tile, so that ruled lines on the facing page
-    # or a gutter without grid don't count. A 300 px tile is on a column (row)
-    # line if any 900 px tall (wide) strip through it is.
-    faint = flat < GRID_TH
-    bands = np.zeros_like(ink)
-    h, w = ink.shape
+    bands = np.zeros(faint.shape, np.uint8)
+    h, w = faint.shape
     long, short = 3 * GRID_TILE, GRID_TILE
     for a in range(0, h, short):
         for b in range(0, w, short):
@@ -93,6 +99,38 @@ def pencil_mask(gray, th=INK_TH):
                 t = faint[a:a + short, max(b - o, 0):b - o + long]  # wide strip: rows
                 for r in np.flatnonzero(t.mean(axis=1) > GRID_FRAC) + a:
                     bands[max(r - 1, 0):r + 2, b:b + short] |= 1
+    return bands
+
+
+def pencil_mask(gray, th=INK_TH, pages=()):
+    """Pencil pixels, with the paper's uneven shading divided out and the
+    notebook grid removed.
+
+    Grid lines are mostly fainter than pencil, but stretches of them are dark
+    enough to pass INK_TH and would join labels to walls. They are found as the
+    columns of tall strips (and rows of wide strips) where at least GRID_FRAC
+    of the pixels are a little darker than paper. On those bands, ink is kept
+    only where it runs at least CROSS_RUN px across the band (pencil crosses
+    the grid, grid runs along it), or where it is darker than GRID_DARK, which
+    no grid line is (a wall drawn along a grid line).
+
+    `pages` ([{"box": [x0, y0, x1, y1], "grid_deg": 0.6}, ...]) gives the grid
+    angle of each page of a spread that sits at a slight tilt, clockwise. Over a
+    900 px strip even half a degree smears a grid line out, so it would be missed.
+    """
+    bg = cv2.medianBlur(gray, 41)
+    flat = cv2.divide(gray, bg, scale=255)
+    ink = (flat < th).astype(np.uint8)
+    faint = flat < GRID_TH
+    if pages:
+        bands = np.zeros_like(ink)
+        for page in pages:
+            x0, y0, x1, y1 = page["box"]
+            part = faint[y0:y1, x0:x1].astype(np.uint8)
+            found = grid_bands(turned(part, page["grid_deg"]) > 0)
+            bands[y0:y1, x0:x1] = turned(found, page["grid_deg"], back=True)
+    else:
+        bands = grid_bands(faint)
     across_v = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((1, CROSS_RUN), np.uint8))
     across_h = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((CROSS_RUN, 1), np.uint8))
     dark = (flat < GRID_DARK).astype(np.uint8)  # darker than any grid line
@@ -241,6 +279,24 @@ def seg_dist(pts, line):
     return best
 
 
+def split_at_ends(ring, lines):
+    """The ring with a point added where it leaves (or meets) each hand line. Its points can be far apart
+    along a straight wall, and without this the stretch up to the next one would go to the hand line."""
+    out = []
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        out.append(a)
+        n = int(np.hypot(b[0] - a[0], b[1] - a[1]))
+        if n <= 2 * HAND_TOL:
+            continue
+        pts = np.linspace(a, b, n + 1)
+        near = np.min([seg_dist(pts, line) for line in lines], axis=0) <= HAND_TOL
+        for i in np.flatnonzero(near[1:] != near[:-1]):
+            p = [int(v) for v in np.round(pts[i + 1])]
+            if p not in (a, b, out[-1]):
+                out.append(p)
+    return out
+
+
 def wall_lines(polys, closures, dashed_walls, sid):
     """The walls found, as polylines: the edge of the passage fill.
 
@@ -253,7 +309,9 @@ def wall_lines(polys, closures, dashed_walls, sid):
     """
     out = []
     rings = [(p["outer"], "wall") for p in polys] + [(h, "column") for p in polys for h in p["holes"]]
+    hand = list(closures) + list(dashed_walls)
     for ring, base in rings:
+        ring = split_at_ends(ring, hand) if hand else ring
         pts = np.asarray(ring)
         kind = np.array([base] * len(pts), dtype=object)
         for lines, name in ((dashed_walls, "dashed_wall"), (closures, "closure")):
@@ -290,8 +348,8 @@ def font(size):
 def main(scan, spec_path, out_img, out_json=None):
     spec = json.load(open(spec_path))
     gray = cv2.imread(scan, cv2.IMREAD_GRAYSCALE)
-    ink, bands = pencil_mask(gray)
-    weak, _ = pencil_mask(gray, WEAK_TH)
+    ink, bands = pencil_mask(gray, pages=spec.get("pages", []))
+    weak, _ = pencil_mask(gray, WEAK_TH, spec.get("pages", []))
 
     common, ticks = [], []
     if spec.get("cross_sections"):
@@ -309,7 +367,13 @@ def main(scan, spec_path, out_img, out_json=None):
                                     fill.get("closures", []) + fill.get("dashed_walls", []),
                                     fill.get("columns", []), ticks, fill.get("close_px", CLOSE_PX),
                                     fill.get("open_lines", []), fill.get("exclude_polys", []))
-        results.append({"id": s["id"], "name": s.get("name", ""), "box": box,
+        view = s.get("view", "plan")
+        if view not in VIEWS:
+            sys.exit(f"section {s['id']}: view must be one of {', '.join(VIEWS)}, not {view!r}. "
+                     "List a projected profile under manual_review instead.")
+        results.append({"id": s["id"], "name": s.get("name", ""),
+                        **({"view": view, "up_deg": s.get("up_deg", 0)} if view != "plan" else
+                           {"north_deg": s["north_deg"]} if "north_deg" in s else {}), "box": box,
                         "edge_set_by": set_by, "pencil_groups": groups,
                         "confidence": s.get("confidence", "high"), "note": s.get("note", ""),
                         "passage": polys, "passage_area_px": area,
@@ -342,6 +406,10 @@ def main(scan, spec_path, out_img, out_json=None):
                 q = [tuple(p) for p in w["pts"]] + ([tuple(w["pts"][0])] if w["closed"] else [])
                 d.line(q, fill=RED, width=3, joint="curve")
     f_num, f_leg = font(34), font(26)
+    review = spec.get("manual_review", [])
+    for m in review:
+        d.rectangle(m["box"], outline=GREY, width=4)
+        d.text((m["box"][0] + 8, m["box"][1] + 6), "manual review", fill=GREY, font=f_leg)
     for r in results:
         if not r["box"]:
             continue
@@ -360,7 +428,7 @@ def main(scan, spec_path, out_img, out_json=None):
     d.text((x, y), spec.get("title", "Plan view sections"), fill="black", font=font(34))
     y += 70
     d.rectangle([x, y + 4, x + 40, y + 34], outline=PURPLE, width=4)
-    d.text((x + 55, y), "Plan view passage section (walls and interior only)", fill="black", font=f_leg)
+    d.text((x + 55, y), "Passage section (walls and interior only)", fill="black", font=f_leg)
     y += 50
     d.rectangle([x, y + 4, x + 40, y + 34], fill=(140, 190, 150))
     d.text((x + 55, y), "Open passage (columns left unshaded)", fill="black", font=f_leg)
@@ -378,7 +446,7 @@ def main(scan, spec_path, out_img, out_json=None):
         b = r["box"]
         size = f"{b[2] - b[0]} x {b[3] - b[1]} px" if b else "no ink found"
         flag = "" if r["confidence"] == "high" else f"  [{r['confidence']} confidence]"
-        d.text((x, y), f"{r['id']}. {r['name']}  ({size}){flag}", fill=PURPLE, font=f_leg)
+        d.text((x, y), f"{r['id']}. {r['name']}  ({VIEW_NAMES[r.get('view', 'plan')]}, {size}){flag}", fill=PURPLE, font=f_leg)
         y += 36
         for line in wrap(r["note"] + (" Fill: " + r["fill_note"] if r["fill_note"] else ""), 70):
             d.text((x + 30, y), line, fill="black", font=font(22))
@@ -389,7 +457,7 @@ def main(scan, spec_path, out_img, out_json=None):
     if out_json:
         json.dump({"image": spec["image"], "units": "scan px, x right, y down",
                    "box_format": "[x0, y0, x1, y1]",
-                   "sections": results}, open(out_json, "w"), indent=2)
+                   "sections": results, **({"manual_review": review} if review else {})}, open(out_json, "w"), indent=2)
 
 
 def wrap(text, n):

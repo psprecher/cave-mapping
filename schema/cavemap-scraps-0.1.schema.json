@@ -169,7 +169,7 @@
             "number",
             "null"
           ],
-          "description": "Direction of north, clockwise from page up, in degrees. Null if not known."
+          "description": "Direction of north, clockwise from page up, in degrees. Null if not known. A plan scrap can have its own north_deg, which wins."
         },
         "scale_bar": {
           "type": "object",
@@ -842,6 +842,14 @@
         "frame": {
           "$ref": "#/$defs/frame"
         },
+        "north_deg": {
+          "type": "number",
+          "description": "Plans on a scan only: the direction of north on this drawing, clockwise from page up, in degrees. When absent, the image's calibration north_deg applies. A plan in a local frame has its north in frame.north_deg."
+        },
+        "up_deg": {
+          "type": "number",
+          "description": "Profiles only (elevation, extended): the direction of up on the drawing, clockwise from page up, in degrees. Default 0. Takes the place of north, which profiles do not have."
+        },
         "bbox": {
           "$ref": "#/$defs/bbox"
         },
@@ -915,6 +923,14 @@
         },
         "inclination": {
           "type": "number"
+        },
+        "extend": {
+          "enum": [
+            "left",
+            "right",
+            "vertical"
+          ],
+          "description": "Which way the shot runs, from its from-station, in the extended profile as sketched. Therion's extend. Absent when it is not drawn in a profile."
         },
         "flags": {
           "type": "array",

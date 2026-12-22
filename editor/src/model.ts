@@ -76,6 +76,10 @@ export interface Scrap {
   title?: string;
   projection: string;
   frame: Frame;
+  /** Plans on a scan only: the direction of north, clockwise from page up. Absent: the page's north applies. */
+  north_deg?: number;
+  /** Profiles only: the direction of up, clockwise from page up. Default 0. */
+  up_deg?: number;
   bbox?: [number, number, number, number];
   stations?: Station[];
   lines?: Line[];

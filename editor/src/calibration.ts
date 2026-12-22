@@ -106,8 +106,8 @@ function roundPt(p: Pt): Pt {
 
 export const CAL_COLOR = '#c2185b';
 
-/** The scale bar and north arrow as drawn, in screen px. */
-export function renderCalibration(cal: Calibration, s: number): string {
+/** The scale bar and north arrow as drawn, in screen px. `name` is what the arrow points to. */
+export function renderCalibration(cal: Calibration, s: number, name = 'N'): string {
   const out: string[] = [];
   const P = (p: Pt): Pt => [p[0] * s, p[1] * s];
   const xy = (p: Pt) => `${round(p[0])} ${round(p[1])}`;
@@ -125,7 +125,7 @@ export function renderCalibration(cal: Calibration, s: number): string {
     out.push(
       `<g class="calibration north" data-kind="north">` +
         `<path d="M${xy(a)}L${xy(b)}M${xy(l)}L${xy(b)}L${xy(r)}" ${stroke}/>` +
-        `<text class="halo" x="${round(n[0])}" y="${round(n[1])}" fill="${CAL_COLOR}" text-anchor="middle" dominant-baseline="central" style="font-weight:700">N ${cal.north_deg ?? ''}°</text>` +
+        `<text class="halo" x="${round(n[0])}" y="${round(n[1])}" fill="${CAL_COLOR}" text-anchor="middle" dominant-baseline="central" style="font-weight:700">${name} ${cal.north_deg ?? ''}°</text>` +
         `</g>`,
     );
   }

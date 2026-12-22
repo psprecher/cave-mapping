@@ -1,0 +1,15 @@
+{
+  "note": "Scale for book37-page11.jpg (2026-12-22). Copied into page.calibration by tools/cavemap/build_scraps.py.",
+  "calibration": [
+    {
+      "image": "scan",
+      "px_per_m": 37.6,
+      "north_deg": null,
+      "meta": {
+        "origin": "manual",
+        "review": "unreviewed",
+        "note": "No scale bar on this page. Same notebook and grid as book37-page10, where 1 square of 37.6 px is 1 m, and the survey shots fit the profiles at that scale. Only profiles on the page, so no north: up is set on each scrap (up_deg)."
+      }
+    }
+  ]
+}
