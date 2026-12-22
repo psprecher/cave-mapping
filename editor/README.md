@@ -6,7 +6,7 @@ Status: build steps 1, 2, 4 and 5, and text labels from step 3, plus the scale b
 
 ## Run it
 
-Needs [Node.js](https://nodejs.org/) 20 or later. Chrome or Edge is recommended (needed for Open folder).
+Needs [Node.js](https://nodejs.org/) 22.12 or later. Chrome or Edge is recommended (needed for Open folder).
 
 ```
 cd editor
