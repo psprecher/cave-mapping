@@ -8,3 +8,4 @@ layout cavemap
 endlayout
 
 export map -projection plan -layout cavemap -o book37-page10.pdf
+export map -projection extended -layout cavemap -o book37-page10-extended.pdf

@@ -25,6 +25,15 @@ This writes into `samples/book37-page10/therion/`:
 | `thconfig` | Layout (1:200, grey passage fill) and the PDF export |
 | `book37-page10.pdf`, `.png` | The map, and a 100 dpi preview |
 
+Sketches of the same survey on other pages, such as its profiles, are added with `--with`. Their shots stay on the first page, and their `survey_ref` must name its survey:
+
+```
+python tools/therion/export_therion.py samples/book37-page10/book37-page10.scraps.json \
+  --with samples/book37-page11/book37-page11.scraps.json --run --png
+```
+
+This adds `book37-page11.th2`, and `book37-page10-extended.pdf` and `.png`, the extended profile map. It is how the sample output was made.
+
 Every run rewrites these files, so the process is repeatable: change the scraps file (or this script), then run the command again. Don't edit the output by hand. `--scale N` sets the map scale (default 1:200), and `-o DIR` writes somewhere else. The script fails if Therion reports an error, and prints any Therion warnings.
 
 Tests: `python -m unittest discover tools/therion` (the last test runs Therion on Book 37 when it is installed).
@@ -34,6 +43,7 @@ Tests: `python -m unittest discover tools/therion` (the last test runs Therion o
 See the conversion notes in [docs/DATA_FORMAT.md](../../docs/DATA_FORMAT.md#conversion-notes). In short:
 
 - Image coordinates are kept in pixels with y flipped. Plan scraps are fitted to the survey through their stations, and cross sections (projection `none`) are scaled with the page's `px_per_m`.
+- Extended profile scraps are fitted the same way, to the unrolled line plot. A shot's `extend` is written before it, and holds until the next one, as in Therion. Shots without any all run right.
 - Walls keep their subtype (`presumed`, `invisible`), `closed` and `outline`. Therion chains the `outline: out` walls into the passage outline and the `in` walls into holes (columns), closing each chain with a straight line.
 - An open wall piece shorter than 0.2 m is left out (a comment marks it in the `.th2`). Therion bridges the gap, and a tiny piece next to a station that sits on the wall (Book 37 station 138) otherwise makes Therion fold the outline as it fits the station.
 - Each cut becomes `line section -direction both`, reversed for `look: right` because Therion draws the view arrows to the left of the line, plus a `point section -scrap` at the middle of the cross section's box, so the section sits where it is drawn on the page.

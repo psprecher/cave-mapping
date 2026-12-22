@@ -45,6 +45,7 @@ import {
   addScrap,
   cut as findCut,
   flipCut,
+  isProfile,
   moveCutEnd,
   sectionScraps,
   sideOf,
@@ -64,6 +65,8 @@ import {
   reverseLine,
   setClosed,
   setLineKind,
+  setProjection,
+  setUpDeg,
   splitLine,
   Store,
   touchItem,
@@ -85,6 +88,7 @@ import {
   normBox,
   removeShot,
   renderShots,
+  setExtend,
   setShotField,
   shot as findShot,
   shotSummary,
@@ -107,7 +111,7 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north';
+type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north' | 'up';
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 
@@ -289,7 +293,7 @@ function drawDraft() {
   if (state.tool === 'cut') return drawCutDraft();
   if (state.tool === 'station') return drawStationDraft();
   if (state.tool === 'text') return;
-  if (state.tool === 'scale' || state.tool === 'north') return drawCalibrationDraft();
+  if (state.tool === 'scale' || state.tool === 'north' || state.tool === 'up') return drawCalibrationDraft();
   if (state.tool === 'shot' || state.tool === 'info') return drawShotDraft();
   const kind = LINE_KINDS[state.tool];
   const st = lineStyle(kind.type, kind.subtype, kind.closed);
@@ -337,7 +341,7 @@ function drawShotDraft() {
   draftG.innerHTML = `<rect x="${round(x0)}" y="${round(y0)}" width="${round(x1 - x0)}" height="${round(y1 - y0)}"/>` + dot;
 }
 
-/** The scale bar or north arrow being drawn, to the pointer. */
+/** The scale bar, north arrow or up direction being drawn, to the pointer. */
 function drawCalibrationDraft() {
   const s = viewport.scale;
   const [from, placed] = state.draft;
@@ -347,7 +351,7 @@ function drawCalibrationDraft() {
   draftG.innerHTML =
     (state.tool === 'scale'
       ? renderScaleBar({ from, to, length: 0, unit: 'm' }, s).replace(/<text[^>]*>[^<]*<\/text>/, '')
-      : renderCalibration({ image: '', north_arrow: { from, to }, north_deg: bearing(from, to) }, s)) + dot;
+      : renderCalibration({ image: '', north_arrow: { from, to }, north_deg: bearing(from, to) }, s, state.tool === 'up' ? 'Up' : 'N')) + dot;
 }
 
 /** Reads the grid angle from the open scan, for snapping scale bars and north arrows. */
@@ -502,6 +506,9 @@ function renderScrapPanel() {
   if (document.activeElement !== idInput) idInput.value = scrap.id;
   if (document.activeElement !== titleInput) titleInput.value = scrap.title ?? '';
   $<HTMLSelectElement>('scrapProjection').value = scrap.projection;
+  $('scrapUpRow').hidden = !isProfile(scrap.projection);
+  const up = $<HTMLInputElement>('scrapUp');
+  if (document.activeElement !== up) up.value = String(scrap.up_deg ?? 0);
   // A cross section lists the cuts that point at it; a click selects one.
   const cutsHere = state.store!.doc.scraps.flatMap((p) => (p.cuts ?? []).filter((c) => c.section === scrap.id && c.meta?.review !== 'rejected').map((c) => ({ c, p })));
   const box = $('scrapCuts');
@@ -552,7 +559,18 @@ $<HTMLSelectElement>('scrapProjection').onchange = (e) => {
   const scrap = state.active ? state.store?.scrap(state.active) : undefined;
   if (!scrap) return;
   state.store!.change(() => {
-    scrap.projection = (e.target as HTMLSelectElement).value;
+    setProjection(scrap, (e.target as HTMLSelectElement).value);
+    touchItem(scrap);
+  });
+};
+
+$<HTMLInputElement>('scrapUp').onchange = (e) => {
+  const scrap = state.active ? state.store?.scrap(state.active) : undefined;
+  const raw = (e.target as HTMLInputElement).value.trim();
+  const v = Number(raw);
+  if (!scrap || raw === '' || !Number.isFinite(v)) return renderScrapPanel();
+  state.store!.change(() => {
+    setUpDeg(scrap, v);
     touchItem(scrap);
   });
 };
@@ -572,13 +590,14 @@ $('deleteScrap').onclick = () => {
   refreshUi();
 };
 
-function addScrapOf(projection: 'plan' | 'cross-section') {
+function addScrapOf(projection: 'plan' | 'extended' | 'cross-section') {
   const store = state.store;
   if (!store) return;
   const scrap = store.change(() => addScrap(store, projection, state.loaded?.image?.id ?? null));
   setActive(scrap.id);
 }
 $('addPlan').onclick = () => addScrapOf('plan');
+$('addProfile').onclick = () => addScrapOf('extended');
 $('addSection').onclick = () => addScrapOf('cross-section');
 
 function renderLinePanel() {
@@ -881,6 +900,7 @@ function renderShotPanel() {
   SHOT_FIELDS.forEach((f, i) => {
     if (document.activeElement !== shotInputs[i]) shotInputs[i].value = fieldText(sh, f);
   });
+  $<HTMLSelectElement>('shotExtend').value = sh.extend ?? '';
   const miss = missing(sh);
   $('shotMissing').textContent = miss.length ? `Not filled in: ${miss.join(', ')}.` : '';
   const m = sh.meta ?? {};
@@ -922,6 +942,7 @@ SHOT_FIELDS.forEach((field, i) => {
   });
 });
 $<HTMLFormElement>('shotForm').onsubmit = (e) => e.preventDefault();
+$<HTMLSelectElement>('shotExtend').onchange = (e) => editShot((sh) => setExtend(sh, (e.target as HTMLSelectElement).value));
 $('deleteShot').onclick = () => deleteSelection();
 $('confirmShot').onclick = () => editShot((sh) => confirmItem(sh));
 
@@ -1131,6 +1152,12 @@ function showHint() {
       : 'Click the tail of the north arrow.';
     return;
   }
+  if (state.tool === 'up') {
+    hint.textContent = state.draft.length
+      ? 'Click a point straight above the first, as the profile is drawn. It snaps along the page grid; hold Alt to place it freely. Esc cancels.'
+      : 'Click a point in or beside the profile, then one straight above it.';
+    return;
+  }
   if (state.tool === 'info') {
     hint.textContent = state.draft.length
       ? 'Click the opposite corner. Esc cancels.'
@@ -1234,7 +1261,7 @@ function onCanvasClick(e: PointerEvent) {
   if (state.tool === 'cut') return cutClick(p);
   if (state.tool === 'station') return stationClick(p);
   if (state.tool === 'text') return textClick(p);
-  if (state.tool === 'scale' || state.tool === 'north') return calibrationClick(p, e.altKey);
+  if (state.tool === 'scale' || state.tool === 'north' || state.tool === 'up') return calibrationClick(p, e.altKey);
   if (state.tool === 'shot' || state.tool === 'info') return shotClick(p);
   if (state.tool !== 'select') {
     if (state.draft.length === 0 && !drawingScrap(p)) return;
@@ -1422,6 +1449,11 @@ function calibrationClick(p: Pt, free = false) {
   if (lengthPending) return;
   const store = state.store!;
   if (!imageId()) return warn('Open the scan first: the scale and north belong to it.');
+  const profile = state.active ? store.scrap(state.active) : undefined;
+  if (state.tool === 'up' && !(profile && isProfile(profile.projection))) {
+    state.draft = [];
+    return flashHint('Pick a profile scrap in the list first: up is set for one profile at a time.');
+  }
   if (state.draft.length === 0) {
     state.draft = [p];
     showHint();
@@ -1435,6 +1467,17 @@ function calibrationClick(p: Pt, free = false) {
     state.cursor = null;
     store.change(() => setNorthArrow(store.doc, imageId()!, from, to));
     flashHint(`North is ${bearing(from, to)}° clockwise from page up.`);
+    return drawDraft();
+  }
+  if (state.tool === 'up') {
+    const deg = bearing(state.draft[0], state.draft[1]);
+    state.draft = [];
+    state.cursor = null;
+    store.change(() => {
+      setUpDeg(profile!, deg);
+      touchItem(profile!);
+    });
+    flashHint(`Up in ${profile!.id} is ${deg}° clockwise from page up.`);
     return drawDraft();
   }
   // Scale: ask for the length of the bar.
@@ -2017,7 +2060,7 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
   redraw();
 };
 
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling', x: 'cut', s: 'station', t: 'text', d: 'shot', m: 'scale', n: 'north' };
+const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling', x: 'cut', s: 'station', t: 'text', d: 'shot', m: 'scale', n: 'north', u: 'up' };
 
 window.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
@@ -2037,7 +2080,7 @@ window.addEventListener('keydown', (e) => {
   if (state.tool !== 'select' && state.draft.length) {
     if (e.key === 'Enter') return finishDraft(e.shiftKey);
     if (e.key === 'Escape') { state.draft = []; showHint(); return drawDraft(); }
-    if (state.tool === 'station' || state.tool === 'scale' || state.tool === 'north' || state.tool === 'shot' || state.tool === 'info') return;
+    if (state.tool === 'station' || state.tool === 'scale' || state.tool === 'north' || state.tool === 'up' || state.tool === 'shot' || state.tool === 'info') return;
     if (e.key === 'Backspace') { e.preventDefault(); state.draft.pop(); showHint(); return drawDraft(); }
   }
   if (e.key === 'Escape' && placingLabel) return stopPlacingLabel();

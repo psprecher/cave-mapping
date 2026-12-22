@@ -1,0 +1,79 @@
+{
+  "image": "book37-page11.jpg",
+  "title": "Book 37, page 11: profile sections",
+  "pages": [
+    {
+      "box": [0, 0, 1459, 2264],
+      "grid_deg": 0.6
+    },
+    {
+      "box": [1459, 0, 2902, 2264],
+      "grid_deg": 0.2
+    }
+  ],
+  "sections": [
+    {
+      "id": 1,
+      "name": "Sump to CV58 (stations 123-CV58)",
+      "view": "extended",
+      "up_deg": 0,
+      "search_box": [230, 1490, 815, 2075],
+      "exclude": [
+        [290, 2034, 330, 2065],
+        [725, 1480, 785, 1512]
+      ],
+      "note": "Lower left: the pitch up from the sump to 124, then up through 125 to CV58. The label by the lowest station reads 'CI 125', which is a slip for 123 (see stations.spec.json). The excluded boxes are the '58' of the CV58 label and the water-level sign under the sump.",
+      "confidence": "high",
+      "fill": {
+        "closures": [
+          [[257, 2028], [338, 2030]]
+        ],
+        "columns": [],
+        "note": "The straight line at the bottom is the water level of the sump (with its triangle sign), not a wall, so it is a closure. The small triangle in the ceiling is part of the wall line."
+      }
+    },
+    {
+      "id": 2,
+      "name": "CV58 to 141",
+      "view": "extended",
+      "up_deg": 0,
+      "search_box": [180, 1080, 2745, 1870],
+      "exclude": [
+        [230, 1480, 825, 1870],
+        [2305, 1828, 2370, 1880],
+        [2405, 1843, 2470, 1890]
+      ],
+      "note": "The long profile from CV58 at the right edge to 141 at the left, across the gutter. It runs right to left, so it doubles back over the first one at CV58. The excluded boxes are the profile 1 drawing and the 126 and 127 labels, which touch the floor line.",
+      "confidence": "medium",
+      "fill": {
+        "closures": [
+          [[209, 1131], [211, 1158]],
+          [[2721, 1798], [2718, 1838]]
+        ],
+        "columns": [[585, 1190], [2227, 1680], [1710, 1645], [1723, 1513]],
+        "exclude_polys": [
+          [[2222, 1667], [2230, 1668], [2235, 1685], [2234, 1695], [2224, 1688], [2219, 1677]]
+        ],
+        "note": "Left white as rock: the empty outline by 138 and the hatched oval by 128. Shaded as open passage: the thin circle under the ceiling by 138 and the small oval on the floor by 134. All four are readings to check. The heavy ceiling line between 131 and 132 is used, not the faint erased one under it. Two of the column points are outside the passage, where walls and grid lines pen off a pocket."
+      }
+    },
+    {
+      "id": 3,
+      "name": "141 to 143",
+      "view": "extended",
+      "up_deg": 0,
+      "search_box": [2120, 1005, 2745, 1085],
+      "exclude": [],
+      "note": "Upper right: 141 to 143, carrying on from the left end of profile 2.",
+      "confidence": "high",
+      "fill": {
+        "closures": [
+          [[2718, 1031], [2718, 1066]],
+          [[2146, 1043], [2144, 1052]]
+        ],
+        "columns": [],
+        "note": "Both ends are drawn open: closed at 141 and past 143."
+      }
+    }
+  ]
+}

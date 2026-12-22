@@ -65,7 +65,7 @@ The earlier Wall tracer artifact (used for the Book 37 wall ground truth) proved
 ### Scraps
 
 - Create, rename (id and title), delete and switch scraps.
-- `projection`: `plan` or `cross-section`. (TODO: `elevation`, `extended`.)
+- `projection`: `plan`, `extended` (extended profile) or `cross-section`. An extended profile has `up_deg`, set with the Up tool or typed in the scrap panel. (`elevation`, a projected profile, can be picked but nothing else supports it yet.)
 - `frame` is always the opened scan.
 - `bbox` is updated on save for edited scraps, to cover their lines, stations and symbols (not labels or cuts). An existing box is only grown, never shrunk, because a fitted box can be tighter than the items. (TODO: draw or reset a box by hand.)
 
@@ -192,7 +192,7 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 - More point types (formations, `air-draught`, `height`, `water-flow` with direction, `remark`), with `orientation_deg` and `size`.
 - Page metadata form (title, cave, date, team).
 - Survey shots: backsights, LRUD, choosing the field order to match the page, and reading the rows automatically.
-- `elevation` and `extended` profiles, and editing `local` frame scraps.
+- `elevation` (projected) profiles, and editing `local` frame scraps.
 - PDF input (pdf.js), choosing the page and the resolution. Until then, PDFs are converted to JPEG first.
 - Several images per page spread.
 - Load the output of the automatic tools (cross sections, plan sections) and review it item by item.

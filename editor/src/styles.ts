@@ -86,3 +86,6 @@ export const AREA_FILLS: Record<string, string> = {
 };
 
 export const CUT_STYLE = { stroke: COLORS.cut, width: 1.5, dash: [5, 10] };
+
+/** The up arrow of a profile scrap: the same family as the scale bar and north arrow. */
+export const UP_COLOR = '#c2185b';

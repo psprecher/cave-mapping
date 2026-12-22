@@ -188,7 +188,7 @@ export function scrapPrefix(projection: string): string {
   return projection === 'cross-section' ? 'xs-' : `${projection}-`;
 }
 
-export function addScrap(store: Store, projection: 'plan' | 'cross-section', imageId: string | null): Scrap {
+export function addScrap(store: Store, projection: 'plan' | 'extended' | 'cross-section', imageId: string | null): Scrap {
   const scrap: Scrap = {
     id: store.newId(scrapPrefix(projection)),
     projection,
@@ -198,6 +198,22 @@ export function addScrap(store: Store, projection: 'plan' | 'cross-section', ima
   store.doc.scraps.push(scrap);
   store.touched.add(scrap.id);
   return scrap;
+}
+
+/** Profiles have an up direction on the page; plans and cross sections don't. */
+export function isProfile(projection: string): boolean {
+  return projection === 'extended' || projection === 'elevation';
+}
+
+/** Change a scrap's view. Up only makes sense in a profile, so it goes when the scrap stops being one. */
+export function setProjection(scrap: Scrap, projection: string) {
+  scrap.projection = projection;
+  if (!isProfile(projection)) delete scrap.up_deg;
+}
+
+/** Set a profile's up direction, in degrees clockwise from page up (kept within 0 to 360). */
+export function setUpDeg(scrap: Scrap, deg: number) {
+  scrap.up_deg = Math.round((((deg % 360) + 360) % 360) * 10) / 10;
 }
 
 /** Rename a scrap and the cuts that point at it. Returns an error message, or null. */

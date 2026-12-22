@@ -842,6 +842,10 @@
         "frame": {
           "$ref": "#/$defs/frame"
         },
+        "up_deg": {
+          "type": "number",
+          "description": "Profiles only (elevation, extended): the direction of up on the drawing, clockwise from page up, in degrees. Default 0. Takes the place of north, which profiles do not have."
+        },
         "bbox": {
           "$ref": "#/$defs/bbox"
         },
@@ -915,6 +919,14 @@
         },
         "inclination": {
           "type": "number"
+        },
+        "extend": {
+          "enum": [
+            "left",
+            "right",
+            "vertical"
+          ],
+          "description": "Which way the shot runs, from its from-station, in the extended profile as sketched. Therion's extend. Absent when it is not drawn in a profile."
         },
         "flags": {
           "type": "array",

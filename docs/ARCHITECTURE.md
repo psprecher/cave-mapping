@@ -151,7 +151,7 @@ This order delivers a working map early and makes automatic extraction an accele
 
 - Which sample sketches represent the typical range (pencil vs. ink, grid paper, scan quality, symbols used)?
 - Which survey data formats need importing first?
-- Are profiles extended or projected, and are both needed?
+- Are projected profiles needed? Profiles are taken to be extended for now (Peter, 2026-12-22); a projected one is left for manual review.
 - Map symbols: start from the SACS list; do we also need UIS or other standards?
 - Single user on a laptop, or shared across a team?
 - Use Therion as a back end, or keep the toolchain self-contained?

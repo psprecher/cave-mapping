@@ -48,7 +48,7 @@ Example: [schema/examples/book37-page10-excerpt.scraps.json](../schema/examples/
 |---|---|---|
 | `format` | yes | Always `cavemap-scraps`. |
 | `version` | yes | Schema version, `0.1`. |
-| `survey_ref` | no | The survey that unqualified station names belong to, as a Therion survey path. |
+| `survey_ref` | no | The survey that unqualified station names belong to, as a Therion survey path. A page with sketches but no shots of its own (a profile page) names the shots page's `survey_info.id` here. |
 | `page` | no | The scanned page spread. Absent when the scraps have no scan behind them, such as a TopoDroid import. |
 | `scraps` | yes | The drawings. |
 | `survey` | no | Shots read off this page, if annotated. `null` or absent otherwise. |
@@ -93,6 +93,8 @@ A scrap is one connected drawing in one view, the same as a Therion scrap. On Bo
 ```
 
 - `projection`: `plan`, `elevation` (projected profile), `extended` (extended profile) or `cross-section` (Therion's `none`).
+  Profiles are taken to be extended (unrolled) unless known otherwise. The annotation tools do not trace projected profiles yet; they note them for a person to look at.
+- `up_deg`: profiles only, the direction of up on the drawing, clockwise from page up (default 0). It takes the place of north, which belongs to the page's plans, and it is set per scrap because a page can hold plans and profiles drawn at different angles.
 - `frame`: the coordinate system of everything in the scrap.
   - `{"kind": "image", "image": "scan"}`: pixels of that scan, origin top-left, x right, y down. This is the normal case, so geometry can be drawn straight back over the scan.
   - `{"kind": "local", "unit": "m"}`: real-world units, y up, for scraps with no scan, such as imports. `north_deg` (clockwise from +y, default 0) gives north.
@@ -182,7 +184,11 @@ An item is **uncertain** (a guess to check) when its `confidence` is under 0.5 o
 }
 ```
 
-Shots written on this page, when someone annotates them. A shot with no `to`, or with the `splay` flag, is a splay. `source.bbox` is where the shot is written on the scan, as `[x0, y0, x1, y1]` around the whole row (stations, readings and notes). Only `from` is required: `length`, `azimuth` and `inclination` are left out when nothing is written (the azimuth of a vertical shot), it can't be read, or it hasn't been typed in yet. An approximate reading (`≈3m`) gets the `approximate` flag. Notes written with the shot go in `comment`. This block will follow the survey file's shot format once that is final.
+Shots written on this page, when someone annotates them. A shot with no `to`, or with the `splay` flag, is a splay. `source.bbox` is where the shot is written on the scan, as `[x0, y0, x1, y1]` around the whole row (stations, readings and notes). Only `from` is required: `length`, `azimuth` and `inclination` are left out when nothing is written (the azimuth of a vertical shot), it can't be read, or it hasn't been typed in yet. An approximate reading (`≈3m`) gets the `approximate` flag. Notes written with the shot go in `comment`.
+
+`extend` (`left`, `right` or `vertical`) says which way the shot runs in the extended profile, from its from-station, as the sketch shows it. It is Therion's `extend`, and TopoDroid's left/right/vertical shot marks. It is read from the profile drawings, not from the shot list, and left out for a shot no profile shows. It belongs to the shot, so it is stored with the shots even when the profile is on another page.
+
+This block will follow the survey file's shot format once that is final.
 
 ### Survey info (optional)
 
@@ -255,7 +261,9 @@ The Therion column is built for export by [tools/therion/export_therion.py](../t
 | cavemap | Therion | TopoDroid |
 |---|---|---|
 | Scraps file | `.th2` file | Plot sketches |
-| `scrap` | `scrap <id> -projection plan` (`cross-section` → `none`) | Plot of the matching view |
+| Shot `extend` | `extend left` / `right` / `vertical` before the shot | Left/right/vertical of the shot |
+| `up_deg` | Not needed: the scrap is fitted through its stations | Not stored |
+| `scrap` | `scrap <id> -projection plan` (`extended`, `elevation` the same; `cross-section` → `none`) | Plot of the matching view |
 | `frame: image` + `calibration` | Coordinates with y flipped, and `-scale` from `px_per_m` | Scene units, 20 per metre |
 | `frame: local` | Coordinates as they are, with `-scale` | Plot coordinates |
 | `page.images` | `-sketch <image> <x> <y>` on the scrap | Not stored |

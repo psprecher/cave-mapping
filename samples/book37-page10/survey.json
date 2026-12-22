@@ -47,6 +47,7 @@
         "to": "CI123",
         "length": 4.85,
         "inclination": -90,
+        "extend": "vertical",
         "source": {
           "image": "scan",
           "bbox": [88, 447, 938, 524]
@@ -84,6 +85,7 @@
         "length": 8.1,
         "azimuth": 134,
         "inclination": 23,
+        "extend": "right",
         "source": {
           "image": "scan",
           "bbox": [88, 598, 938, 675]
@@ -100,6 +102,7 @@
         "length": 5.52,
         "azimuth": 44,
         "inclination": 47,
+        "extend": "right",
         "source": {
           "image": "scan",
           "bbox": [88, 673, 938, 751]
@@ -116,6 +119,7 @@
         "length": 6.62,
         "azimuth": 156.5,
         "inclination": 3.5,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 749, 938, 826]
@@ -132,6 +136,7 @@
         "length": 2.55,
         "azimuth": 165,
         "inclination": 18.5,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 824, 938, 902]
@@ -148,6 +153,7 @@
         "length": 4.75,
         "azimuth": 99.5,
         "inclination": 33,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 900, 938, 977]
@@ -165,6 +171,7 @@
         "length": 3.85,
         "azimuth": 201,
         "inclination": -2,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 975, 938, 1053]
@@ -182,6 +189,7 @@
         "length": 3.3,
         "azimuth": 129,
         "inclination": 29,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 1051, 938, 1128]
@@ -199,6 +207,7 @@
         "length": 3.26,
         "azimuth": 140,
         "inclination": 2,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 1126, 938, 1204]
@@ -216,6 +225,7 @@
         "length": 6.3,
         "azimuth": 127,
         "inclination": 24,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 1202, 938, 1279]
@@ -233,6 +243,7 @@
         "length": 3.73,
         "azimuth": 22.5,
         "inclination": 21.5,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 1277, 938, 1355]
@@ -250,6 +261,7 @@
         "length": 5.75,
         "azimuth": 78,
         "inclination": 20,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 1353, 938, 1430]
@@ -267,6 +279,7 @@
         "length": 5.1,
         "azimuth": 110,
         "inclination": 16.5,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 1428, 938, 1506]
@@ -284,6 +297,7 @@
         "length": 3.3,
         "azimuth": 159,
         "inclination": 5,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 1504, 938, 1581]
@@ -301,6 +315,7 @@
         "length": 6.35,
         "azimuth": 52,
         "inclination": 22,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 1579, 938, 1657]
@@ -318,6 +333,7 @@
         "length": 3.8,
         "azimuth": 3.5,
         "inclination": -1.5,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 1655, 938, 1732]
@@ -335,6 +351,7 @@
         "length": 4.75,
         "azimuth": 66,
         "inclination": 34,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 1730, 938, 1808]
@@ -352,6 +369,7 @@
         "length": 0.43,
         "azimuth": 43.5,
         "inclination": 5.5,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 1806, 938, 1883]
@@ -369,6 +387,7 @@
         "length": 5.5,
         "azimuth": 124.5,
         "inclination": -3.5,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 1881, 938, 1959]
@@ -386,6 +405,7 @@
         "length": 3.9,
         "azimuth": 67.5,
         "inclination": 0,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 1957, 938, 2034]
@@ -403,6 +423,7 @@
         "length": 8.25,
         "azimuth": 96,
         "inclination": 0,
+        "extend": "left",
         "source": {
           "image": "scan",
           "bbox": [88, 2032, 938, 2109]

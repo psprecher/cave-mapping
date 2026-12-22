@@ -76,6 +76,8 @@ export interface Scrap {
   title?: string;
   projection: string;
   frame: Frame;
+  /** Profiles only: the direction of up, clockwise from page up. Default 0. */
+  up_deg?: number;
   bbox?: [number, number, number, number];
   stations?: Station[];
   lines?: Line[];

@@ -1,6 +1,6 @@
 ---
 name: annotate-plan-sections
-description: Box every separate plan view passage section on a scanned cave sketch page (walls and interior features only) and fill its open passage, leaving columns unshaded, as an image and JSON. Use for a new scan or to redo one.
+description: Box every separate plan view or extended profile passage section on a scanned cave sketch page (walls and interior features only) and fill its open passage, leaving columns unshaded, as an image and JSON. Use for a new scan or to redo one.
 ---
 
 # Annotate plan view sections on a scanned sketch
@@ -14,6 +14,18 @@ Tools are in `tools/plan_sections/` (`pip install -r tools/plan_sections/require
 
 The worked example is `samples/book37-page10/`: `plan-sections.spec.json` is the input, and `plan-sections.json` and `book37-page10-plan-sections.jpg` are the output.
 
+## Plan or profile
+
+The same tool traces plan sections and extended profiles, since both are walls around open passage. Give each section its `view` (`"plan"`, the default, or `"extended"`), decided as in the `annotate-page` skill, "Plan or profile". A profile also has `up_deg`, the direction of up on the drawing, clockwise from page up: `0` unless it is drawn turned on the page. Snap it to the page grid, as for north.
+
+In a profile the lines are floor and ceiling instead of side walls, and a few things read differently:
+- A **water level** (a straight line with a small triangle on it) closes the bottom of a flooded passage. It is not a wall: put a closure over it, and exclude the short lines under it if they widen the box.
+- **Ledges and pits** show as steps in the floor line itself, without ticks.
+- An empty closed outline, or a hatched one, is rock seen in section: put a `columns` point in it. Hatching needs an `exclude_polys` polygon just inside the outline first, or the point has no clear area to land in. Say in the note which outlines you took as rock; they are easy to misread.
+- A profile often runs across the gutter onto the facing page, and stays one section.
+
+A **projected profile** (`elevation`) is not annotated. List it under the spec's `manual_review`, `[{"box": [x0, y0, x1, y1], "note": "Projected profile, stations 12-18"}]`: it is outlined in grey on the image and noted on the page in the scraps file.
+
 ## What counts as one section
 
 A plan section is one continuous drawing of passage. A page often has several, drawn wherever they fit: Book 37 p10 has three bands (123-130, 130-137 and 137-143). Two drawings that share a station name (130 ends one band and starts the next) are still separate sections, because they are drawn apart on the page. Dashed walls (low or unsurveyed passage) and short open stubs of passage are part of the section.
@@ -21,7 +33,8 @@ A plan section is one continuous drawing of passage. A page often has several, d
 ## Workflow
 
 1. **Annotate the cross sections first** (the `annotate-cross-sections` skill). The plan spec points at `cross-sections.json`, and every profile box in it is left out automatically.
-2. **Survey the page** and give each plan section a loose `search_box`, 20-40 px outside the drawing. It must not take in another plan section's walls.
+2. **Measure the grid angle of each page** of the spread (`python tools/calibration/grid_angle.py <scan> <x> <y>`). If either is off by 0.2 degrees or more, add `"pages": [{"box": [x0, y0, x1, y1], "grid_deg": 0.6}, ...]` to the spec, one box per page, split at the gutter. Without it, tilted grid lines are taken for walls and the fill leaks into square blocks (Book 37 p11).
+   **Survey the page** and give each plan section a loose `search_box`, 20-40 px outside the drawing. It must not take in another plan section's walls.
 3. **Write the spec** next to the scan, as `samples/<page>/plan-sections.spec.json`:
    ```json
    {"image": "book37-page10.jpg", "title": "Book 37, page 10: plan view sections",
