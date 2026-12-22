@@ -1,17 +1,17 @@
 # cavemap data format
 
-Status: draft v0.1 (2026-12-18). The scraps file is specified in full. The survey file is a draft and will be finished once a survey database is chosen.
+Status: draft v0.1 (2026-12-22). The scraps file is specified in full. The survey file has a schema since the TopoDroid importer was built, and may still change when other survey databases are added.
 
 This is how cave-mapping stores digitized sketches. It follows the model of [Therion](https://github.com/therion/therion): survey data and drawings live in separate files, drawings are split into **scraps** made of points, lines and areas, and scraps are tied to the survey through station names. Symbol names are Therion's. The files are JSON instead of Therion's text syntax, and they also record things Therion does not: the source scan, where each item came from, and whether a person has checked it.
 
-Export to Therion is built ([tools/therion](../tools/therion/)). Import from Therion, and conversion to and from [TopoDroid](https://github.com/marcocorvi/topodroid), are planned but not built yet. The [conversion notes](#conversion-notes) below say how each part is expected to map.
+Export to Therion is built ([tools/therion](../tools/therion/)). Import from [TopoDroid](https://github.com/marcocorvi/topodroid) is built too ([tools/topodroid](../tools/topodroid/)). Import from Therion and export to TopoDroid are planned but not built yet. The [conversion notes](#conversion-notes) below say how each part is expected to map.
 
 ## Files
 
 | File | Therion equivalent | Holds | How many |
 |---|---|---|---|
-| `<page>.scraps.json` | `.th2` | Everything traced from one scanned page spread, or one imported sketch | One per page spread |
-| `<name>.survey.json` (draft) | `.th` with `survey` and `centreline` | Centreline data, usually imported from a survey database | One per survey or per import |
+| `<page>.scraps.json` | `.th2` | Everything traced from one scanned page spread, or one imported sketch | One per page spread, or per TopoDroid sketch (its plan and profile together) |
+| `<name>.survey.json` | `.th` with `survey` and `centreline` | Centreline data, usually imported from a survey database | One per survey or per import |
 | `<cave>.cave.json` (not decided) | `thconfig` and the top survey's `input` lines | Index of a cave's files | One per cave |
 
 Survey data normally comes from a survey database, not from the scanned pages. A scraps file may also hold the shots written on its own page, if someone annotates them, but it doesn't have to. When the two disagree, the survey database wins for map geometry and the page shots are kept only for cross-checking.
@@ -20,10 +20,10 @@ Schemas live in [schema/](../schema/). Validate a file with:
 
 ```
 pip install -r tools/cavemap/requirements.txt
-python tools/cavemap/validate.py path/to/file.scraps.json
+python tools/cavemap/validate.py path/to/file.scraps.json path/to/file.survey.json
 ```
 
-The validator runs the JSON Schema and then checks what a schema cannot: unique ids, area borders, cut targets and image references.
+The validator picks the JSON Schema by the file's `format`, and then checks what a schema cannot: unique ids, area borders, cut targets, image references and station names.
 
 ## Scraps file
 
@@ -49,6 +49,7 @@ Example: [schema/examples/book37-page10-excerpt.scraps.json](../schema/examples/
 | `format` | yes | Always `cavemap-scraps`. |
 | `version` | yes | Schema version, `0.1`. |
 | `survey_ref` | no | The survey that unqualified station names belong to, as a Therion survey path. A page with sketches but no shots of its own (a profile page) names the shots page's `survey_info.id` here. |
+| `source` | no | The file this one was imported from: `kind`, `file`, `sha256`, `version` of the program that wrote it, `exported` and `imported` dates. |
 | `page` | no | The scanned page spread. Absent when the scraps have no scan behind them, such as a TopoDroid import. |
 | `scraps` | yes | The drawings. |
 | `survey` | no | Shots read off this page, if annotated. `null` or absent otherwise. |
@@ -99,7 +100,7 @@ A scrap is one connected drawing in one view, the same as a Therion scrap. On Bo
 - `up_deg`: profiles only, the direction of up on the drawing, clockwise from page up (default 0). It normally follows the page grid, including the scan's slight tilt (`0.7`), or that plus a multiple of 90. It takes the place of north, which only plans have.
 - `frame`: the coordinate system of everything in the scrap.
   - `{"kind": "image", "image": "scan"}`: pixels of that scan, origin top-left, x right, y down. This is the normal case, so geometry can be drawn straight back over the scan.
-  - `{"kind": "local", "unit": "m"}`: real-world units, y up, for scraps with no scan, such as imports. `north_deg` (clockwise from +y, default 0) gives north.
+  - `{"kind": "local", "unit": "m"}`: real-world units, y up, for scraps with no scan, such as imports. `north_deg` (clockwise from +y, default 0) gives north. The origin can be any point: a TopoDroid sketch has its start station at `[0, 0]`. Two local scraps line up only through their stations, never by comparing coordinates.
 - `bbox`: `[x0, y0, x1, y1]` around the drawn passage only, without labels or leaders.
 
 All coordinates are `[x, y]` pairs in the scrap's frame.
@@ -258,11 +259,12 @@ Types use Therion's names. The schema lists every Therion point, line and area t
 
 ## Conversion notes
 
-The Therion column is built for export by [tools/therion/export_therion.py](../tools/therion/export_therion.py), which has more detail in its README. The TopoDroid column is still a plan.
+The Therion column is built for export by [tools/therion](../tools/therion/), and the TopoDroid column for import by [tools/topodroid](../tools/topodroid/). Their READMEs have more detail.
 
 | cavemap | Therion | TopoDroid |
 |---|---|---|
-| Scraps file | `.th2` file | Plot sketches |
+| Survey file | `.th` file (not exported yet: the exporter reads the scraps file's `survey` block) | `survey.sql` |
+| Scraps file | `.th2` file | One sketch: `<name>p.tdr` and `<name>s.tdr` |
 | Shot `extend` | `extend left` / `right` / `vertical` before the shot | Left/right/vertical of the shot |
 | `north_deg`, `up_deg` | Not needed: the scrap is fitted through its stations | Not stored |
 | `scrap` | `scrap <id> -projection plan` (`extended`, `elevation` the same; `cross-section` → `none`) | Plot of the matching view |
@@ -273,45 +275,58 @@ The Therion column is built for export by [tools/therion/export_therion.py](../t
 | `lines[]` | `line <type> -subtype <subtype>` … `endline` (`-close on` when closed) | Line path, same type name |
 | `areas[]` | `area <type>` with border line ids | Area path |
 | `points[]` | `point x y <type>` with `-orientation`, `-text` | Point path, same type name |
-| `cuts[]` | `line section` plus `point section -scrap <id>` | Section line and x-section plot |
-| `cm:` types | `u:` types | Not stored |
+| `cuts[]` | `line section` plus `point section -scrap <id>` | Section line and x-section plot (not imported yet) |
+| `cm:` types | `u:` types | `cm:pencil` is a `user` line; other symbols Therion does not have |
 | `survey_info` | `survey <id> -title`, and `date` and `team` in its `centreline` | Survey title, date and team |
-| `outline` | `-outline in` / `out` / `none` | Not stored |
+| `outline` | `-outline in` / `out` / `none` | The line's outline setting |
+| Shot `readings` | Not exported yet | The repeated shots of a leg |
 | `meta` | `#` comments | Not stored |
 
-## Survey file (draft)
+## Survey file
 
-A survey file holds centreline data for one or more surveys, independent of any scan, following Therion's `survey` and `centreline` blocks and TopoDroid's shot table. Station and survey naming follows Therion: station names are local to a survey, surveys can nest, and a station in another survey is written `name@survey.parent`.
+A survey file holds centreline data for one or more surveys, independent of any drawing, following Therion's `survey` and `centreline` blocks and TopoDroid's shot table. Station and survey naming follows Therion: station names are local to a survey, surveys can nest (`surveys` inside a survey), and a station in another survey is written `name@survey.parent`.
 
 ```json
 {
   "format": "cavemap-survey",
   "version": "0.1",
-  "source": { "kind": "topodroid", "file": "crystal-2024-03.csv", "imported": "2026-12-18" },
+  "source": { "kind": "topodroid", "file": "Crystal_north.zip", "sha256": "…", "version": "6.2.4", "exported": "2024-03-10" },
   "surveys": [
     {
-      "id": "crystal-2024-03",
+      "id": "Crystal_north",
       "title": "Crystal Cave, north branch",
       "date": "2024-03-09",
       "team": [{ "name": "…", "roles": ["tape", "book"] }],
+      "notes": "High water.",
       "units": { "length": "m", "azimuth": "deg", "inclination": "deg" },
-      "declination": { "value": null, "auto": true },
+      "declination": { "value": null },
       "stations": [{ "name": "CI127", "comment": "on breakdown" }],
       "shots": [
         { "id": "s1", "from": "CI126", "to": "CI127", "length": 3.42, "azimuth": 212, "inclination": -8,
-          "backsight": { "azimuth": 32, "inclination": 8 }, "extend": "right", "flags": [] },
+          "readings": [{ "length": 3.42, "azimuth": 211.9, "inclination": -8 },
+                       { "length": 3.42, "azimuth": 212.1, "inclination": -8 }],
+          "backsight": { "azimuth": 32, "inclination": 8 }, "extend": "right" },
         { "id": "s2", "from": "CI127", "length": 1.10, "azimuth": 300, "inclination": 0, "flags": ["splay"] }
       ],
       "lrud": [{ "station": "CI127", "left": 1.2, "right": 0.8, "up": 2.0, "down": 0.3 }],
-      "equates": [["CI143", "CJ1@crystal-2024-04"]]
+      "fixed": [{ "station": "CI126", "longitude": 0.0, "latitude": 0.0, "altitude": 312 }],
+      "equates": [["CI143", "CJ1@Crystal_south"]]
     }
   ]
 }
 ```
 
-Values are stored as measured, in the declared units. Shot flags follow Therion: `splay`, `duplicate`, `surface`, `approximate`. No schema yet.
+- `id`, `title`, `date`, `team` and `notes` are the same as in a scraps file's [survey info](#survey-info-optional). Scraps files name the `id` in `survey_ref`; tools look for that survey in the `*.survey.json` files beside them.
+- Values are in the declared units, as measured: declination is not applied. `declination.value` is what to add to get true north, or `null` when it is not known. North is then magnetic north. `auto: true` asks for it to be worked out from the date and place.
+- `shots` are written as in the scraps file's [survey block](#survey-block-optional), without `source`. Shot flags follow Therion: `splay`, `duplicate`, `surface`, `approximate`.
+- `readings`: a leg measured more than once, as laser instruments do to confirm it. All readings are kept, and the shot's own values are their mean. The mean is taken of the shots as vectors, because averaging angles goes wrong around north and on steep shots.
+- `extend` can also be `ignore` (left out when the profile is unrolled, to choose where a loop opens) or `hide`, as in Therion.
+- `stations` lists only stations there is something to say about. The rest are known from the shots.
+- `fixed`: stations with a known position. Degrees are WGS84, `altitude` is metres above sea level and `ellipsoid_height` above the ellipsoid. These give away where a cave is, so check before sharing the file.
 
 ## Not decided yet
 
-- Which survey databases to import from first.
+- Which survey databases to import from after TopoDroid.
+- How TopoDroid's cross sections are linked to their cuts. A cut and its cross section must be in the same scraps file. To settle with a sample export that has some.
+- Whether to keep instrument data (roll, magnetic field, dip, time) for checking shots. For now it stays in the imported file.
 - Whether a `<cave>.cave.json` index file is needed. To revisit when the compose stage starts.

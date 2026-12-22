@@ -1,10 +1,12 @@
-"""Validate cavemap scraps files against the JSON Schema plus cross-reference rules.
+"""Validate cavemap scraps and survey files against their JSON Schema plus cross-reference rules.
 
 Usage: python tools/cavemap/validate.py FILE [FILE ...]
 
 The schema checks structure. This script also checks what a schema cannot:
 ids are unique in the file, area borders name lines in the same scrap, cuts
 name a cross-section scrap, and image frames and calibration name a page image.
+In a survey file, shot ids are unique, and stations with comments, passage
+dimensions or fixes are ones the shots reach.
 Exits with status 1 if any file has problems.
 """
 import json
@@ -13,7 +15,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-SCHEMA = Path(__file__).resolve().parents[2] / "schema" / "cavemap-scraps-0.1.schema.json"
+SCHEMAS = Path(__file__).resolve().parents[2] / "schema"
 
 
 def cross_checks(doc):
@@ -71,13 +73,43 @@ def cross_checks(doc):
     return problems
 
 
+def survey_cross_checks(doc):
+    problems = []
+    seen = {}
+
+    def check(survey, where):
+        stations = set()
+        for k, shot in enumerate(survey["shots"]):
+            here = f"{where}.shots[{k}]"
+            if shot["id"] in seen:
+                problems.append(f"{here}: id '{shot['id']}' already used at {seen[shot['id']]}")
+            seen.setdefault(shot["id"], here)
+            stations |= {shot["from"], shot.get("to")}
+        for key, name in (("stations", "name"), ("lrud", "station"), ("fixed", "station")):
+            for k, item in enumerate(survey.get(key, [])):
+                if item[name] not in stations and "@" not in item[name]:
+                    problems.append(f"{where}.{key}[{k}]: no shot reaches station '{item[name]}'")
+        for k, nested in enumerate(survey.get("surveys", [])):
+            check(nested, f"{where}.surveys[{k}]")
+
+    for k, survey in enumerate(doc["surveys"]):
+        check(survey, f"surveys[{k}]")
+    return problems
+
+
+CHECKS = {"cavemap-scraps": cross_checks, "cavemap-survey": survey_cross_checks}
+
+
 def validate(path):
     doc = json.loads(Path(path).read_text(encoding="utf-8"))
-    validator = Draft202012Validator(json.loads(SCHEMA.read_text(encoding="utf-8")))
+    fmt = doc.get("format") if isinstance(doc, dict) else None
+    if fmt not in CHECKS:
+        return [f"format: {fmt!r} is not one of {', '.join(CHECKS)}"]
+    validator = Draft202012Validator(json.loads((SCHEMAS / f"{fmt}-0.1.schema.json").read_text(encoding="utf-8")))
     problems = [f"{'/'.join(map(str, e.absolute_path)) or '(root)'}: {e.message}"
                 for e in sorted(validator.iter_errors(doc), key=lambda e: list(map(str, e.absolute_path)))]
     if not problems:
-        problems = cross_checks(doc)
+        problems = CHECKS[fmt](doc)
     return problems
 
 

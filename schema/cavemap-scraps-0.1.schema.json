@@ -15,6 +15,9 @@
       "type": "string",
       "description": "Therion-style survey path (e.g. 'north.crystal') that unqualified station names belong to."
     },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
     "page": {
       "$ref": "#/$defs/page"
     },
@@ -51,6 +54,43 @@
   },
   "additionalProperties": false,
   "$defs": {
+    "source": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "description": "Format it came from, e.g. topodroid."
+        },
+        "file": {
+          "type": "string",
+          "description": "Name of the imported file."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "version": {
+          "type": "string",
+          "description": "Version of the program that wrote the file."
+        },
+        "exported": {
+          "type": "string",
+          "description": "ISO 8601 date the file was exported."
+        },
+        "imported": {
+          "type": "string",
+          "description": "ISO 8601 date it was imported."
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false,
+      "description": "The file this one was imported from."
+    },
     "xy": {
       "type": "array",
       "prefixItems": [
