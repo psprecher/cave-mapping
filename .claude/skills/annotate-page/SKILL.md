@@ -84,7 +84,11 @@ When a page has no shots of its own, find the page that does (the station names 
 set `"survey_ref"` in `page.json` to that page's `survey_info.id`, and pass its scraps file with `--survey` to this
 script and to `project_stations.py`.
 
-**Up instead of north.** A profile has no north. Set `up_deg` on each profile section (0 when it is drawn upright). A
+**Up instead of north.** A profile has no north. Set `up_deg` on each profile section. Up is almost always along the
+page grid or ruled lines, so it is one of `0`, `90`, `180` or `270`: straight up the page, or turned by a quarter when
+the sketcher turned the notebook. Tell which from the way the station numbers read, the water level (always level) and
+the shots (a -90 shot points down). Ignore a scan tilt of a degree or so. If a profile really seems to be drawn at
+another angle, look again; keep such an angle only when the shots confirm it, and say so in the note and the report. A
 page with only profiles has `"north_deg": null`. The scale is the page's own; if none is drawn, use the shots page's
 when the notebook grid is the same, and check that the stations fit at scale x0.95 to x1.05.
 

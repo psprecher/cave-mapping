@@ -16,7 +16,7 @@ The worked example is `samples/book37-page10/`: `plan-sections.spec.json` is the
 
 ## Plan or profile
 
-The same tool traces plan sections and extended profiles, since both are walls around open passage. Give each section its `view` (`"plan"`, the default, or `"extended"`), decided as in the `annotate-page` skill, "Plan or profile". A profile also has `up_deg`, the direction of up on the drawing, clockwise from page up: `0` unless it is drawn turned on the page. Snap it to the page grid, as for north.
+The same tool traces plan sections and extended profiles, since both are walls around open passage. Give each section its `view` (`"plan"`, the default, or `"extended"`), decided as in the `annotate-page` skill, "Plan or profile". A profile also has `up_deg`, the direction of up on the drawing, clockwise from page up. Up is almost always along the page grid or ruled lines, so use `0`, or `90`, `180` or `270` when it is drawn turned on the page. See "Up instead of north" in the `annotate-page` skill.
 
 In a profile the lines are floor and ceiling instead of side walls, and a few things read differently:
 - A **water level** (a straight line with a small triangle on it) closes the bottom of a flooded passage. It is not a wall: put a closure over it, and exclude the short lines under it if they widen the box.
