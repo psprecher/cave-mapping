@@ -1,3 +1,11 @@
+:root {
+  /* The system's hand and cross are white, or invert what is under them, and get lost on white sheets.
+     These are black with a white edge, to show on paper, scans and the dark background. */
+  --cursor-select: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='black' d='M4 3V22L9 17.5L12.5 25L16 23.5L12.6 16H19Z'/%3E%3C/g%3E%3Cg fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='black' d='M4 3V22L9 17.5L12.5 25L16 23.5L12.6 16H19Z'/%3E%3C/g%3E%3C/svg%3E") 4 3, default;
+  --cursor-draw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3V13M16 19V29M3 16H13M19 16H29'/%3E%3Cpath d='M16 16h.01'/%3E%3C/g%3E%3Cg fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3V13M16 19V29M3 16H13M19 16H29'/%3E%3Cpath d='M16 16h.01'/%3E%3C/g%3E%3C/svg%3E") 16 16, crosshair;
+  --cursor-move: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='white' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 4V28M4 16H28M12 8L16 4L20 8M12 24L16 28L20 24M8 12L4 16L8 20M24 12L28 16L24 20'/%3E%3C/g%3E%3Cg fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 4V28M4 16H28M12 8L16 4L20 8M12 24L16 28L20 24M8 12L4 16L8 20M24 12L28 16L24 20'/%3E%3C/g%3E%3C/svg%3E") 16 16, move;
+}
+
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body {
@@ -45,8 +53,7 @@ button.small { padding: 1px 7px; font-size: 12px; }
 
 .workspace { flex: 1; display: grid; grid-template-columns: auto 1fr 280px; min-height: 0; }
 .stage { position: relative; overflow: hidden; background: #8a8a86; }
-.stage.dragging { cursor: grabbing; }
-#canvas { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; }
+#canvas { width: 100%; height: 100%; display: block; cursor: var(--cursor-select); user-select: none; }
 .empty {
   position: absolute; inset: 0; display: flex; flex-direction: column;
   align-items: center; justify-content: center; color: #fff; text-align: center; pointer-events: none;
@@ -102,11 +109,12 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
   background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 3px rgba(0,0,0,.2); pointer-events: none;
 }
 .hint-bar[hidden] { display: none; }
-.stage.drawing #canvas { cursor: crosshair; }
+.stage.drawing #canvas { cursor: var(--cursor-draw); }
+.stage.dragging #canvas { cursor: var(--cursor-move); }
 .doc-name.dirty::after { content: " •"; color: #d7261e; }
 #overlay .hit { stroke: transparent; stroke-width: 10px; fill: none; }
 #overlay .item.selected { filter: drop-shadow(0 0 2px #ffd600) drop-shadow(0 0 3px #ffd600); }
-#handles circle { fill: #fff; stroke: #1a237e; stroke-width: 1.5; cursor: move; }
+#handles circle { fill: #fff; stroke: #1a237e; stroke-width: 1.5; cursor: var(--cursor-move); }
 #handles circle.first { fill: #ffd600; }
 #handles circle.on { fill: #1a237e; }
 #handles circle.unset { fill: rgba(255, 255, 255, 0.6); stroke-dasharray: 2 2; r: 6px; }
