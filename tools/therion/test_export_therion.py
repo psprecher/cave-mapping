@@ -69,8 +69,13 @@ class ExportTest(unittest.TestCase):
     def test_label_text_quoted(self):
         self.assertIn('point 10 780 label -text "Goes<br>up"', self.th2)
 
-    def test_cm_types_warned(self):
-        self.assertTrue(any("cm:pencil" in w for w in self.warnings))
+    def test_cm_types(self):
+        self.assertIn("line u:pencil -id p1 -clip off", self.th2)
+        doc = {"scraps": [dict(DOC["scraps"][0], cuts=[], lines=[{"id": i, "type": "cm:odd", "points": [[0, 0], [9, 9]]} for i in "ab"])],
+               "page": DOC["page"]}
+        warnings = []
+        ex.export_th2(doc, warnings)
+        self.assertEqual(warnings, ["2 cm:odd line(s) not exported yet"])
 
     def test_survey(self):
         self.assertIn('survey AB_test -title "Cave: ""Big"" Room"', self.th)
@@ -109,6 +114,55 @@ class ExportTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 ex.export(*args)
 
+    def survey_folder(self, d):
+        """A survey file with two sketches in metres, and a file of another survey."""
+        survey = {"id": "Imp", "title": "Imported", "team": [{"name": "Ann B. Person"}], "declination": {"value": 2.5},
+                  "units": {"length": "m", "azimuth": "deg", "inclination": "grad"},
+                  "stations": [{"name": "2", "comment": "on a block"}],
+                  "shots": [{"id": "s1", "from": "1", "to": "2", "length": 10, "azimuth": 0, "inclination": 0},
+                            {"id": "s2", "from": "2", "to": "1", "length": 10, "azimuth": 180, "inclination": 0, "flags": ["duplicate"]}]}
+        local = {"kind": "local", "unit": "m"}
+        plan = {"id": "plan", "projection": "plan", "frame": local,
+                "stations": [{"id": "a1", "name": "1", "at": [0, 0]}, {"id": "a2", "name": "2", "at": [0, 10]}],
+                "lines": [{"id": "l1", "type": "wall", "points": [[-1, 0], [-1, 10], [1, 10], [1, 0]]},
+                          {"id": "l2", "type": "wall", "points": [[1, 0], [1, 0.1]]},
+                          {"id": "l3", "type": "cm:pencil", "points": [[0, 1], [0.5, 1.5]]}],
+                "cuts": [{"id": "c1", "from": [-1, 5], "to": [1, 5], "look": "left", "section": "xs", "section_at": [3, 5]},
+                         {"id": "c2", "from": [-1, 6], "to": [1, 6], "look": "left", "section": "xs"}]}
+        xs = {"id": "xs", "projection": "cross-section", "frame": local, "bbox": [-1, 0, 1, 1],
+              "stations": [{"id": "x1", "name": "1", "at": [0, 0]}],
+              "lines": [{"id": "x2", "type": "wall", "closed": True, "points": [[-1, 0], [1, 0], [1, 1], [-1, 1]]}]}
+        files = {"Imp.survey.json": {"format": "cavemap-survey", "surveys": [survey]},
+                 "Imp-a.scraps.json": {"survey_ref": "Imp", "scraps": [plan, xs]},
+                 "Imp-b.scraps.json": {"survey_ref": "Imp", "scraps": [dict(plan, cuts=[])]},
+                 "Other.scraps.json": {"survey_ref": "Other", "scraps": [plan]}}
+        for name, doc in files.items():
+            with open(os.path.join(d, name), "w") as f:
+                json.dump(doc, f)
+        return os.path.join(d, "Imp.survey.json"), os.path.join(d, "out")
+
+    def test_survey_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            maps, warnings = ex.export(*self.survey_folder(d))
+            self.assertEqual((maps, warnings), (["Imp"], []))
+            self.assertEqual(sorted(os.listdir(os.path.join(d, "out"))), ["Imp-a.th2", "Imp-b.th2", "Imp.th", "thconfig"])
+
+            def read(name):
+                with open(os.path.join(d, "out", name)) as f:
+                    return f.read()
+            th, th2 = read("Imp.th"), read("Imp-a.th2")
+            for text in ('team "Ann B./Person"', "declination 2.5 degrees", "units compass degrees\n    units clino grads",
+                         'station 2 "on a block"', "flags duplicate\n    2 1 10 180 0\n    flags not duplicate"):
+                self.assertIn(text, th)
+            self.assertIn("scrap Imp-a_plan -projection plan -scale [100 1 m]", th2)
+            self.assertIn("point 0 1000 station -name 2", th2)
+            self.assertEqual(th2.count("station -name"), 2)  # none on the cross section
+            self.assertIn("-id Imp-a_l1", th2)
+            self.assertIn("# l2 left out", th2)
+            self.assertIn("point 300 500 section -scrap Imp-a_xs", th2)
+            self.assertIn("point 211.8 600 section -scrap Imp-a_xs", th2)  # past the end of the cut
+            self.assertIn("l_u_pencil", read("thconfig"))
+
     def test_missing_survey_id(self):
         doc = json.loads(json.dumps(DOC))
         del doc["survey_info"]["id"]
@@ -122,6 +176,13 @@ class ExportTest(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("therion"), "therion is not installed")
 class TherionRunTest(unittest.TestCase):
+    def test_survey_file_compiles(self):
+        with tempfile.TemporaryDirectory() as d:
+            survey, out = ExportTest.survey_folder(None, d)
+            ex.export(survey, out)
+            self.assertEqual(ex.run_therion(out), [])
+            self.assertTrue(os.path.getsize(os.path.join(out, "Imp.pdf")) > 5000)
+
     def test_book37_compiles_cleanly(self):
         with tempfile.TemporaryDirectory() as d:
             maps, _ = ex.export(BOOK37, d, others=[BOOK37_PROFILE])

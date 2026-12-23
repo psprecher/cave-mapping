@@ -1,6 +1,7 @@
 // The open document: edits, undo and redo, ids and provenance (docs/ANNOTATOR.md, "Provenance").
 
 import { bboxOf, lookDirection } from './geometry';
+import { placeScrap } from './local';
 import type { Cut, Line, Meta, Point, Pt, Scrap, ScrapsDoc, Station } from './model';
 
 export const EDITOR_TOOL = 'editor/0.1';
@@ -195,6 +196,7 @@ export function addScrap(store: Store, projection: 'plan' | 'extended' | 'cross-
     frame: imageId ? { kind: 'image', image: imageId } : { kind: 'local', unit: 'm' },
     meta: newMeta(),
   };
+  placeScrap(store.doc, scrap);
   store.doc.scraps.push(scrap);
   store.touched.add(scrap.id);
   return scrap;

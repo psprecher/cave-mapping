@@ -1,6 +1,6 @@
 // Browser smoke test: open the Book 37 scraps file, draw walls, a cross-section cut and stations, edit, undo, save.
 // Run with `npm run e2e`. Set PW_CHROMIUM to a Chromium binary if Playwright's own isn't installed.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -402,6 +402,24 @@ try {
   check(Number(planNorth) > 0 && Number(planNorth) < 1.5, `the Up tool sets a plan's north along the grid (${planNorth})`);
   await page.locator('#scrapProjection').selectOption('cross-section');
   check(!(await page.locator('#scrapDirRow').isVisible()), 'a cross section has neither');
+
+  // Scraps without a scan: drawn on sheets, edited, and saved in metres.
+  await page.goto(`http://localhost:5199/?file=/@fs${repo}/editor/examples/local-demo.scraps.json`);
+  await page.waitForSelector('#overlay .sheet');
+  check((await page.locator('#overlay .sheet').count()) === 2 && (await page.locator('#overlay .line').count()) === 4, 'draws scraps without a scan, each on a sheet');
+  await page.locator('#scrapList li', { hasText: 'demo-plan' }).click();
+  await page.waitForTimeout(300);
+  await page.keyboard.press('w');
+  await page.mouse.click(cx, cy);
+  await page.mouse.click(cx + 60, cy);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Control+s');
+  await page.waitForFunction(() => /"demo-plan-w1"/.test(window.__saved ?? ''));
+  const local = JSON.parse(await page.evaluate(() => window.__saved));
+  const demo = JSON.parse(readFileSync(resolve(here, '../examples/local-demo.scraps.json'), 'utf8'));
+  const newWall = local.scraps[0].lines.pop();
+  check(newWall.points.every(([x, y]) => x > 0 && x < 6 && y > -1 && y < 3), `the new wall is saved in metres (${JSON.stringify(newWall.points)})`);
+  check(JSON.stringify(local.scraps[0].lines) === JSON.stringify(demo.scraps[0].lines) && JSON.stringify(local.scraps[1]) === JSON.stringify(demo.scraps[1]), 'everything else is saved unchanged');
   check(!errors.length, `no page errors ${errors.join(' ')}`);
   if (out) writeFileSync(out, await page.evaluate(() => window.__saved));
 } finally {

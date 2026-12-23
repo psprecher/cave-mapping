@@ -11,6 +11,8 @@ export class Viewport {
   tx = 0;
   ty = 0;
   private drag: { x: number; y: number; tx: number; ty: number; id: number; moved: boolean } | null = null;
+  /** Fingers on the canvas, in client coords. Two of them pinch: zoom and pan together. */
+  private touches = new Map<number, [number, number]>();
   private pending = false;
   private scaleChanged = false;
 
@@ -86,11 +88,21 @@ export class Viewport {
 
   private onDown(e: PointerEvent) {
     if (e.button !== 0 && e.button !== 1) return;
+    if (e.pointerType === 'touch') {
+      this.touches.set(e.pointerId, [e.clientX, e.clientY]);
+      if (this.touches.size > 1) {
+        this.drag = null; // a pinch, not a pan or a click
+        this.svg.setPointerCapture(e.pointerId);
+        return;
+      }
+    }
     this.drag = { x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty, id: e.pointerId, moved: e.button === 1 };
     this.svg.setPointerCapture(e.pointerId);
   }
 
   private onMove(e: PointerEvent) {
+    if (this.touches.size === 2 && this.touches.has(e.pointerId)) return this.pinch(e);
+    if (this.touches.has(e.pointerId)) this.touches.set(e.pointerId, [e.clientX, e.clientY]);
     if (!this.drag || e.pointerId !== this.drag.id) return;
     if (!this.drag.moved) {
       // Small movements during a click are not a pan.
@@ -103,7 +115,22 @@ export class Viewport {
     this.apply(false);
   }
 
+  private pinch(e: PointerEvent) {
+    const measure = () => {
+      const [a, b] = [...this.touches.values()];
+      return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 };
+    };
+    const old = measure();
+    this.touches.set(e.pointerId, [e.clientX, e.clientY]);
+    const now = measure();
+    this.tx += now.x - old.x;
+    this.ty += now.y - old.y;
+    this.zoomBy(now.d / old.d, now.x, now.y);
+    this.apply(false);
+  }
+
   private onUp(e: PointerEvent) {
+    this.touches.delete(e.pointerId);
     if (!this.drag || e.pointerId !== this.drag.id) return;
     const click = !this.drag.moved && e.type === 'pointerup' && e.button === 0;
     this.drag = null;

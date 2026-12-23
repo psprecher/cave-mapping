@@ -34,6 +34,12 @@ python tools/therion/export_therion.py samples/book37-page10/book37-page10.scrap
 
 This adds `book37-page11.th2`, and `book37-page10-extended.pdf` and `.png`, the extended profile map. It is how the sample output was made.
 
+Imported surveys have their shots in a survey file. Give that file instead, and every scraps file beside it whose `survey_ref` names the survey goes on the map (or only the ones listed after `--with`):
+
+```
+python tools/therion/export_therion.py My_Cave/My_Cave.survey.json --run --png
+```
+
 Every run rewrites these files, so the process is repeatable: change the scraps file (or this script), then run the command again. Don't edit the output by hand. `--scale N` sets the map scale (default 1:200), and `-o DIR` writes somewhere else. The script fails if Therion reports an error, and prints any Therion warnings.
 
 Tests: `python -m unittest discover tools/therion` (the last test runs Therion on Book 37 when it is installed).
@@ -47,7 +53,11 @@ See the conversion notes in [docs/DATA_FORMAT.md](../../docs/DATA_FORMAT.md#conv
 - Walls keep their subtype (`presumed`, `invisible`), `closed` and `outline`. Therion chains the `outline: out` walls into the passage outline and the `in` walls into holes (columns), closing each chain with a straight line.
 - An open wall piece shorter than 0.2 m is left out (a comment marks it in the `.th2`). Therion bridges the gap, and a tiny piece next to a station that sits on the wall (Book 37 station 138) otherwise makes Therion fold the outline as it fits the station.
 - Each cut becomes `line section -direction both`, reversed for `look: right` because Therion draws the view arrows to the left of the line, plus a `point section -scrap` at the middle of the cross section's box, so the section sits where it is drawn on the page.
-- The centreline uses `declination 0`: sketch north is magnetic north. Vertical shots are written `- down` / `- up`; a shot missing a reading is left out with a comment (Book 37: the "Dive line" splay, which has no inclination).
-- `cm:` types are not exported yet (warned).
+- The centreline uses the survey file's declination. Without one it uses `declination 0`: sketch north is magnetic north. Vertical shots are written `- down` / `- up`; a shot missing a reading is left out with a comment (Book 37: the "Dive line" splay, which has no inclination).
+- Scraps without a scan are written in cm with `-scale [100 1 m]`, since they are to scale already. A cross section goes at its cut's `section_at`, or just past the end of the cut.
+- Stations on a cross section are left out: Therion does not use them.
+- `cm:pencil` becomes `u:pencil`, a thin black line defined in the thconfig, not clipped to the walls because notes are often written beside them. Other `cm:` types are not exported yet (warned).
+- `flags` `duplicate`, `surface` and `approximate` are kept. A survey file's `fixed`, `lrud` and `equates` are not exported yet (warned).
+- "Scrap outline intersects itself" from Therion means that walls cross, often a wall that runs under another. The map is still made, but the grey fill can have gaps there.
 
 Therion is GPL-2; this script only writes Therion's text format and copies none of its code.

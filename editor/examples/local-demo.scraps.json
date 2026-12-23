@@ -1,0 +1,69 @@
+{
+  "format": "cavemap-scraps",
+  "version": "0.1",
+  "survey_ref": "demo",
+  "scraps": [
+    {
+      "id": "demo-plan",
+      "title": "Made-up passage",
+      "projection": "plan",
+      "frame": {
+        "kind": "local",
+        "unit": "m"
+      },
+      "bbox": [-0.5, -1, 6, 2.625],
+      "stations": [
+        {
+          "id": "demo-plan-st-1",
+          "name": "1",
+          "at": [0, 0]
+        },
+        {
+          "id": "demo-plan-st-2",
+          "name": "2",
+          "at": [5.25, 1.5]
+        }
+      ],
+      "lines": [
+        {
+          "id": "demo-plan-l1",
+          "type": "wall",
+          "points": [[-0.5, 1], [2.111, 1.807], [6, 2.625]]
+        },
+        {
+          "id": "demo-plan-l2",
+          "type": "wall",
+          "points": [[-0.5, -1], [3, -0.4], [6, 0.3]]
+        },
+        {
+          "id": "demo-plan-l3",
+          "type": "pit",
+          "points": [[2, 1.5], [2.3, 0.5], [2.2, -0.3]]
+        }
+      ]
+    },
+    {
+      "id": "demo-extended",
+      "title": "Made-up passage",
+      "projection": "extended",
+      "frame": {
+        "kind": "local",
+        "unit": "m"
+      },
+      "stations": [
+        {
+          "id": "demo-extended-st-1",
+          "name": "1",
+          "at": [0, 0]
+        }
+      ],
+      "lines": [
+        {
+          "id": "demo-extended-l1",
+          "type": "wall",
+          "points": [[-0.5, -0.8], [3, -1.2], [6, -2.4]]
+        }
+      ]
+    }
+  ]
+}

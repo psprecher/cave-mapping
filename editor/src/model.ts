@@ -1,6 +1,8 @@
 // Types for the cavemap scraps file (docs/DATA_FORMAT.md, schema/cavemap-scraps-0.1.schema.json).
 // Only the fields the annotator reads are typed. Everything else is kept as loaded.
 
+import type { Placement } from './local';
+
 export type Pt = [number, number];
 
 export interface Meta {
@@ -60,6 +62,7 @@ export interface Cut {
   look: 'left' | 'right';
   section?: string;
   tick?: Pt;
+  section_at?: Pt;
   meta?: Meta;
   [key: string]: unknown;
 }
@@ -69,6 +72,8 @@ export interface Frame {
   image?: string;
   unit?: string;
   north_deg?: number;
+  /** Local frames, while the file is open: where the scrap is laid out on the page (local.ts). Never saved. */
+  placement?: Placement;
 }
 
 export interface Scrap {
