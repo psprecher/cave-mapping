@@ -8,7 +8,8 @@
   <body>
     <header class="toolbar">
       <strong class="app-name">Cave sketch annotator</strong>
-      <span class="group">
+      <button id="menuToggle" class="menu-toggle" aria-label="Menu" aria-expanded="false">☰</button>
+      <span class="group in-menu">
         <button id="openImage" title="Start a new scraps file from a scanned page (JPEG or PNG)">Open image</button>
         <button id="openScraps" title="Open a .scraps.json file">Open scraps file</button>
         <button id="openFolder" title="Open a folder with scans and scraps files (Chrome and Edge)">Open folder</button>
@@ -27,10 +28,10 @@
         <button id="zoomIn" title="Zoom in (+)">+</button>
         <button id="zoomFit" title="Fit the page (0)">Fit</button>
       </span>
-      <label class="group" title="How strongly the scan shows under the drawing">
+      <label class="group in-menu" title="How strongly the scan shows under the drawing">
         Scan <input id="scanOpacity" type="range" min="0" max="100" value="70" />
       </label>
-      <label class="group"><input id="showBoxes" type="checkbox" checked /> Scrap boxes</label>
+      <label class="group in-menu"><input id="showBoxes" type="checkbox" checked /> Scrap boxes</label>
     </header>
 
     <div id="banner" class="banner" hidden></div>
@@ -62,14 +63,26 @@
             <g id="snap"></g>
           </g>
         </svg>
-        <input id="lengthInput" class="float-input" hidden autocomplete="off" aria-label="Scale bar length" />
-        <input id="textInput" class="float-input wide" hidden autocomplete="off" aria-label="Label text" />
-        <input id="stationInput" class="float-input" hidden autocomplete="off" spellcheck="false" aria-label="Station label" />
+        <input id="lengthInput" enterkeyhint="done" class="float-input" hidden autocomplete="off" aria-label="Scale bar length" />
+        <input id="textInput" enterkeyhint="done" class="float-input wide" hidden autocomplete="off" aria-label="Label text" />
+        <input id="stationInput" enterkeyhint="done" class="float-input" hidden autocomplete="off" spellcheck="false" aria-label="Station label" />
         <div id="empty" class="empty">
           <p>Open a scanned sketch page to start a new scraps file, or open an existing <code>.scraps.json</code>.</p>
-          <p>Drag to pan, scroll to zoom.</p>
+          <p>Drag to pan, scroll or pinch to zoom.</p>
         </div>
-        <div id="hint" class="hint-bar" hidden></div>
+        <div class="stage-foot">
+          <div id="hint" class="hint-bar" hidden></div>
+          <!-- What Enter, Esc, Backspace, Shift and Alt do, for touch screens (renderActions in main.ts) -->
+          <div id="actions" class="actions" hidden>
+            <button id="actFinish">Finish</button>
+            <button id="actClose">Close shape</button>
+            <button id="actBack">Undo point</button>
+            <button id="actAdd" aria-pressed="false">Add point</button>
+            <button id="actSnap" aria-pressed="false">Join ends</button>
+            <button id="actGrid" aria-pressed="true">Snap to grid</button>
+            <button id="actCancel">Cancel</button>
+          </div>
+        </div>
       </div>
 
       <aside class="panel">
@@ -216,7 +229,7 @@
               </select>
             </div>
             <ol id="shotList" class="list shot-list"></ol>
-            <p id="noShots" class="hint">No shots yet. Press D and box a row of the survey notes.</p>
+            <p id="noShots" class="hint">No shots yet. Pick the Shot tool (D) and box a row of the survey notes.</p>
           </div>
         </section>
         <section id="pointSection" hidden>
@@ -267,6 +280,7 @@
       <span id="coords">–</span>
       <button id="uncertainNext" class="small uncertain-next" hidden title="Go to the next item flagged as uncertain (a guess to check). Confirm it once checked.">⚠ uncertain</button>
       <span id="warnings" class="warnings"></span>
+      <button id="panelToggle" class="small panel-toggle" aria-expanded="true">Hide panel</button>
     </footer>
 
     <input id="imageInput" type="file" accept="image/jpeg,image/png" hidden />

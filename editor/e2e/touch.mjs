@@ -1,0 +1,157 @@
+// Touch smoke test on an emulated phone: draw, join, edit and label with taps only, pinch, and check the layout.
+// Run with `npm run e2e:touch`. Set PW_CHROMIUM as for smoke.mjs. SHOTS_DIR: optional folder for screenshots.
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium, devices } from 'playwright';
+import { createServer } from 'vite';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(here, '../..').replace(/\\/g, '/');
+const file = `http://localhost:5197/?file=/@fs${repo}/samples/book37-page10/book37-page10.scraps.json`;
+const shots = process.env.SHOTS_DIR;
+
+const server = await createServer({ root: resolve(here, '..'), server: { port: 5197, strictPort: true }, logLevel: 'error' });
+await server.listen();
+const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+let failed = false;
+const check = (ok, msg) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`);
+  if (!ok) failed = true;
+};
+const phone = (name) => {
+  const { defaultBrowserType, ...opts } = devices[name];
+  return browser.newContext(opts);
+};
+
+try {
+  // Layout: nothing off the page, every tool reachable, and room left for the drawing.
+  for (const name of ['Pixel 7', 'iPhone SE', 'Pixel 7 landscape', 'iPad Mini']) {
+    const ctx = await phone(name);
+    const page = await ctx.newPage();
+    await page.goto(file);
+    await page.waitForSelector('#overlay .line', { state: 'attached' });
+    const m = await page.evaluate(() => {
+      const r = document.querySelector('.stage').getBoundingClientRect();
+      const d = document.documentElement;
+      return { fits: d.scrollWidth <= innerWidth && d.scrollHeight <= innerHeight, share: (r.width * r.height) / (innerWidth * innerHeight) };
+    });
+    check(m.fits && m.share > 0.35, `${name}: the page fits, drawing area ${Math.round(m.share * 100)}%`);
+    await ctx.close();
+  }
+
+  const ctx = await phone('Pixel 7');
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(file);
+  await page.waitForSelector('#overlay .line', { state: 'attached' });
+  const lines = () => page.locator('#overlay .line').count();
+  const lineId = () => page.locator('#lineId').textContent();
+  const lines0 = await lines();
+
+  await page.locator('#scrapList li', { hasText: 'plan-2' }).tap();
+  await page.locator('#panelToggle').tap();
+  check(await page.locator('.panel').isHidden(), 'the panel can be hidden');
+  await page.waitForTimeout(300);
+  const box = await page.locator('#canvas').boundingBox();
+  const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+  const tap = (dx, dy) => page.touchscreen.tap(cx + dx, cy + dy);
+
+  await page.locator('[data-tool=wall]').tap();
+  for (const [dx, dy] of [[-150, 100], [-100, 80], [-50, 100], [0, 60]]) await tap(dx, dy);
+  await page.locator('#actBack').tap();
+  if (shots) await page.screenshot({ path: `${shots}/phone-drawing.png` });
+  await page.locator('#actFinish').tap();
+  check((await lines()) === lines0 + 1 && /· 3 points/.test(await lineId()), 'draws a wall with Undo point and Finish');
+
+  // Join ends stands in for Shift: start the next wall near the end of the first.
+  await page.locator('#actSnap').tap();
+  await page.waitForTimeout(600);
+  await tap(-42, 108);
+  await tap(20, 130);
+  await page.locator('#actFinish').tap();
+  check((await lines()) === lines0 + 1 && /· 4 points/.test(await lineId()), 'Join ends continues the wall');
+
+  // Edit it: add a point, then drag it.
+  await page.locator('[data-tool=select]').tap();
+  await page.locator('#actAdd').tap();
+  await tap(-15, 118);
+  check(/· 5 points/.test(await lineId()), 'Add point adds one to the selected line');
+  await page.locator('#undo').tap();
+  await page.locator('#undo').tap();
+  await page.locator('#redo').tap();
+  check(/· 4 points/.test(await lineId()), 'undo and redo by tapping');
+  if (shots) await page.screenshot({ path: `${shots}/phone-selected.png` });
+
+  // Raw touches, for drags and pinches.
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type, ...pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([dx, dy], id) => ({ x: cx + dx, y: cy + dy, id })) });
+  const handle = async () => {
+    const b = await page.locator('#handles circle:not(.grab)').nth(1).boundingBox();
+    return [b.x + b.width / 2 - cx, b.y + b.height / 2 - cy];
+  };
+  const [hx, hy] = await handle();
+  await touch('touchStart', [hx + 10, hy + 8]); // beside the point: a finger is not exact
+  for (const k of [10, 20, 30]) await touch('touchMove', [hx + 10, hy + 8 - k]);
+  await touch('touchEnd');
+  await page.waitForTimeout(100);
+  const [, hy2] = await handle();
+  check(hy2 < hy - 12, 'drags a point with a finger beside it');
+
+  // A pinch that starts on a point zooms, and leaves the point where it was.
+  const zoom = async () => parseFloat(await page.locator('#zoomLevel').textContent());
+  // The point in image pixels, whatever the zoom.
+  const at = () =>
+    page.evaluate(() => {
+      const c = document.querySelectorAll('#handles circle:not(.grab)')[1];
+      const s = document.querySelector('#scan').getAttribute('width');
+      return [c.getAttribute('cx') / s, c.getAttribute('cy') / s];
+    });
+  const z0 = await zoom(), p0 = await at();
+  await touch('touchStart', [hx, hy2]);
+  await touch('touchMove', [hx + 15, hy2 + 15]);
+  await page.waitForTimeout(50);
+  const pulled = await at();
+  await touch('touchStart', [hx + 15, hy2 + 15], [hx + 75, hy2 - 85]);
+  for (const k of [20, 40, 60]) await touch('touchMove', [hx + 15, hy2 + 15], [hx + 75 + k, hy2 - 85 - k]);
+  await touch('touchEnd');
+  await page.waitForTimeout(100);
+  const p1 = await at();
+  const off = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  check((await zoom()) > z0 * 1.2, 'a pinch starting on a point zooms');
+  check(off(pulled, p0) > 1e-3 && off(p1, p0) < 1e-4, 'and puts the point back');
+
+  // Labels near the edge: the box stays on screen, and OK keeps what was typed.
+  await page.locator('[data-tool=station]').tap();
+  await tap(box.width / 2 - 6, -100);
+  const input = await page.locator('#stationInput').boundingBox();
+  check(input.x + input.width <= box.x + box.width, 'the label box stays inside the drawing area');
+  await page.locator('#stationInput').fill('T1');
+  const st0 = await page.locator('#overlay .station').count();
+  await page.locator('#actFinish').tap();
+  check((await page.locator('#overlay .station').count()) === st0 + 1, 'Finish adds the typed station');
+
+  // A shot opens the panel, since its form is there.
+  await page.locator('[data-tool=shot]').tap();
+  await tap(-100, -60);
+  await tap(60, -30);
+  check(await page.locator('#shotLength').isVisible(), 'boxing a shot opens the hidden panel at its form');
+  if (shots) await page.screenshot({ path: `${shots}/phone-shot.png` });
+
+  await page.locator('#menuToggle').tap();
+  check(await page.locator('#openImage').isVisible(), 'the menu shows the open buttons');
+  if (shots) await page.screenshot({ path: `${shots}/phone-menu.png` });
+
+  // Over plain http there is no crypto.subtle: a new scan still opens.
+  await page.addInitScript(() => Object.defineProperty(crypto, 'subtle', { value: undefined }));
+  page.on('dialog', (d) => d.accept());
+  await page.goto('http://localhost:5197/');
+  await page.setInputFiles('#imageInput', `${repo}/samples/book37-page10/book37-page10.jpg`);
+  await page.waitForFunction(() => /book37-page10/.test(document.querySelector('#docName').textContent));
+  check(true, 'opens a scan without crypto.subtle');
+  check(!errors.length, `no page errors ${errors.join(' ')}`);
+} finally {
+  await browser.close();
+  await server.close();
+}
+process.exit(failed ? 1 : 0);

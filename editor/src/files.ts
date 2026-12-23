@@ -35,7 +35,9 @@ export function resolveRelative(fromFile: string, rel: string): string | null {
   return parts.join('/');
 }
 
-export async function sha256Hex(data: ArrayBuffer): Promise<string> {
+/** Null where the browser has no crypto.subtle: a page served over plain http, such as a dev server opened from a phone. */
+export async function sha256Hex(data: ArrayBuffer): Promise<string | null> {
+  if (!globalThis.crypto?.subtle) return null;
   const hash = await crypto.subtle.digest('SHA-256', data);
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -61,7 +63,7 @@ async function checkImage(blob: Blob, expected: PageImage, warnings: string[]) {
   }
   if (expected.sha256) {
     const sha = await sha256Hex(await blob.arrayBuffer());
-    if (sha !== expected.sha256) warnings.push('The scan does not match the sha256 in the file. It may have been replaced or edited.');
+    if (sha && sha !== expected.sha256) warnings.push('The scan does not match the sha256 in the file. It may have been replaced or edited.');
   }
   return { url: URL.createObjectURL(blob), ...size, id: expected.id };
 }
@@ -71,7 +73,8 @@ export async function loadImageFile(file: File): Promise<Loaded> {
   const buf = await file.arrayBuffer();
   const size = await imageSize(file);
   const pageId = pageIdFromFileName(file.name);
-  const image: PageImage = { id: 'scan', path: file.name, sha256: await sha256Hex(buf), width: size.width, height: size.height };
+  const sha256 = await sha256Hex(buf);
+  const image: PageImage = { id: 'scan', path: file.name, ...(sha256 && { sha256 }), width: size.width, height: size.height };
   return {
     doc: newScrapsDoc(pageId, image),
     name: `${pageId}.scraps.json`,

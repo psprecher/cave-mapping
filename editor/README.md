@@ -85,6 +85,14 @@ Hold **Shift** to snap to a join point within 12 screen px: the end of an open l
 
 Provenance follows [the plan](../docs/ANNOTATOR.md#provenance): new lines are `manual`, editing a tool's line makes it `manual`, and deleting a tool's line marks it `rejected` instead of removing it.
 
+## Phones and tablets
+
+On your network, `npm run dev -- --host` prints an address to open on a phone. That is plain http, where browsers have no file or folder access: open files with the pickers, and Save downloads the file. A new file started this way has no `sha256` for its scan.
+
+- One finger pans, two fingers zoom, a tap is a click.
+- Buttons over the drawing stand in for the keys: **Finish** (Enter), **Close shape** (Shift+Enter), **Undo point** (Backspace), **Cancel** (Esc), **Join ends** (holding Shift), **Add point** (Alt+click the line) and **Snap to grid** (turn it off instead of holding Alt). They follow the last pointer used, so they also appear on a laptop once you touch its screen.
+- On a phone, ☰ holds the open buttons and scan settings, and **Hide panel** gives the drawing more room.
+
 ## Saving
 
 Ctrl+S or **Save** checks the file against the JSON Schema and the same cross checks as `tools/cavemap/validate.py`, and lists any problems before writing. The file is written in the repo's JSON style, so an unchanged file saves byte for byte.
@@ -101,5 +109,6 @@ A build can also be hosted as a view-only copy with its files beside it: add `<m
 ```
 npm test          # unit tests (Vitest)
 npm run typecheck
+npm run e2e:touch # the same on an emulated phone, with taps, drags and pinches
 npm run e2e       # browser smoke test: draw, edit, undo, save (Playwright; set PW_CHROMIUM to use another Chromium)
 ```

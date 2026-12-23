@@ -115,6 +115,26 @@ const snapG = $<SVGGElement>('snap');
 type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north' | 'up';
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
+/** The same for a finger. */
+const TOUCH_SNAP = 20;
+const snapPx = () => (touch.on ? TOUCH_SNAP : SNAP);
+const joinPx = () => (touch.on ? TOUCH_SNAP : SNAP_RADIUS);
+
+/**
+ * Touch (or pen) input: no Shift, Alt, Enter or Esc, so buttons over the drawing stand in for them,
+ * and taps get more slack. Follows the last pointer used, so a laptop with a touch screen gets both.
+ */
+const touch = {
+  on: matchMedia('(pointer: coarse)').matches,
+  /** Stands in for holding Shift. */
+  join: false,
+  /** Off stands in for holding Alt with the Scale, North and Up tools. */
+  grid: true,
+  /** The next tap adds a point to the selected line (Alt+click). */
+  addPoint: false,
+};
+const joining = (e: { shiftKey: boolean }) => e.shiftKey || (touch.on && touch.join);
+const gridFree = (alt: boolean) => alt || (touch.on && !touch.grid);
 
 interface State {
   store: Store | null;
@@ -286,12 +306,15 @@ function drawHandles() {
     .map(([x, y], i) => {
       const unset = i === 1 && !!primaryStation() && !primaryStation()!.station.label_at;
       const cls = [i === state.vertex ? 'on' : '', i === 0 ? 'first' : '', unset ? 'unset' : ''].filter(Boolean).join(' ');
-      return `<circle data-index="${i}" class="${cls}" cx="${round(x * s)}" cy="${round(y * s)}" r="4"/>`;
+      const at = `cx="${round(x * s)}" cy="${round(y * s)}"`;
+      const grab = touch.on ? `<circle class="grab" ${at} r="${TOUCH_SNAP}"/>` : '';
+      return `${grab}<circle data-index="${i}" class="${cls}" ${at} r="${touch.on ? 6 : 4}"/>`;
     })
     .join('');
 }
 
 function drawDraft() {
+  renderActions();
   if (state.tool === 'select' || state.draft.length === 0) { draftG.innerHTML = ''; return; }
   if (state.tool === 'cut') return drawCutDraft();
   if (state.tool === 'station') return drawStationDraft();
@@ -354,7 +377,7 @@ function activeDirection() {
 function drawCalibrationDraft() {
   const s = viewport.scale;
   const [from, placed] = state.draft;
-  const to = placed ?? (state.cursor ? gridSnap(from, state.cursor, lastPointer.alt) : null);
+  const to = placed ?? (state.cursor ? gridSnap(from, state.cursor, gridFree(lastPointer.alt)) : null);
   const dot = `<circle cx="${round(from[0] * s)}" cy="${round(from[1] * s)}" r="4.5"/>`;
   if (!to) { draftG.innerHTML = dot; return; }
   draftG.innerHTML =
@@ -456,6 +479,19 @@ function refreshUi() {
   renderSurveyPanel();
   renderInfoPanel();
   redraw();
+  showSelectedSection();
+}
+
+/** On a small screen the selected item's fields are far down the panel: scroll to them when the selection changes. */
+let shownSelection: string | undefined;
+function showSelectedSection() {
+  const id = state.selected[0];
+  if (id === shownSelection) return;
+  shownSelection = id;
+  if (!id || !compact.matches) return;
+  const section = ['lineSection', 'cutSection', 'stationSection', 'pointSection', 'shotSection', 'infoSection'].map((s) => $(s)).find((el) => !el.hidden && (el.id !== 'infoSection' || id === INFO_ID));
+  const panel = document.querySelector<HTMLElement>('.panel')!;
+  if (section) panel.scrollTop += section.getBoundingClientRect().top - panel.getBoundingClientRect().top;
 }
 
 function counts(s: Scrap): string {
@@ -1109,6 +1145,7 @@ function setTool(tool: Tool) {
   closeTextInput();
   closeLengthInput();
   placingLabel = false;
+  touch.addPoint = false;
   if (state.draft.length && state.tool !== 'cut' && state.tool !== 'station') finishDraft(false);
   state.tool = tool;
   state.draft = [];
@@ -1126,6 +1163,110 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('#tools button')) {
 }
 
 function showHint() {
+  showKeyboardHint();
+  // With a finger, what to do next is shorter: the buttons below say the rest.
+  if (touch.on && !$('hint').hidden) $('hint').textContent = touchHint();
+  renderActions();
+}
+
+function touchHint(): string {
+  if (state.tool === 'select') {
+    if (touch.addPoint) return 'Tap the line where the point goes.';
+    if (primaryLine()) return touch.join ? 'Drag an end onto another line end to join them.' : 'Drag a point to move it.';
+    if (primaryStation()) return placingLabel ? 'Tap the middle of the written number.' : 'Drag the mark or its label to move it.';
+    if (primaryCut()) return 'Drag an end to move the cut. Double-tap it to go to its section.';
+    if (selectedBox()) return 'Drag a corner to move the box.';
+    return 'Drag the point to move it.';
+  }
+  const n = state.draft.length;
+  switch (state.tool) {
+    case 'scale': return lengthPending ? 'Type the length, such as 5 m or 10 ft.' : n ? 'Tap the other end.' : 'Tap one end of the scale bar.';
+    case 'north': return n ? 'Tap the head of the arrow.' : 'Tap the tail of the north arrow.';
+    case 'up': return n ? `Tap a point straight ${activeDirection()?.name === 'North' ? 'north of' : 'above'} it.` : 'Tap a point in or beside the scrap.';
+    case 'info': return n ? 'Tap the opposite corner.' : 'Tap one corner around the survey info.';
+    case 'shot': return n ? 'Tap the opposite corner of the row.' : 'Tap one corner of the row where the shot is written.';
+    case 'text': return textPending ? 'Type the text as written.' : 'Tap the middle of the writing.';
+    case 'station': return stationPending ? 'Type the label as written.' : 'Tap the station mark.';
+    case 'cut': return ['Tap one side of the passage.', 'Tap the other side.', 'Tap the side the section looks towards.'][Math.min(n, 2)];
+    case 'ledge': return 'Tap along the ledge, low side on your left.';
+    case 'ceiling': return 'Tap along the step, higher ceiling on your left.';
+    case 'block': return 'Tap around the outline.';
+    default: return 'Tap along the wall. Two fingers zoom.';
+  }
+}
+
+/** The buttons that stand in for Enter, Esc, Backspace, Shift and Alt. */
+function renderActions() {
+  const n = state.draft.length;
+  const kind = LINE_KINDS[state.tool];
+  const typing = stationPending || lengthPending || !!textPending;
+  const line = state.tool === 'select' && !!primaryLine();
+  const shown: Record<string, boolean> = {
+    actFinish: typing || (!!kind && n >= (kind.closed ? 3 : 2)),
+    actClose: !!kind && !kind.closed && n >= 3,
+    actBack: !!kind && n > 0,
+    actAdd: line,
+    actSnap: line || (!!kind && !kind.closed),
+    actGrid: !typing && ['scale', 'north', 'up'].includes(state.tool),
+    actCancel: typing || n > 0 || placingLabel,
+  };
+  for (const [id, on] of Object.entries(shown)) $(id).hidden = !on;
+  $('actAdd').setAttribute('aria-pressed', String(touch.addPoint));
+  $('actSnap').setAttribute('aria-pressed', String(touch.join));
+  $('actGrid').setAttribute('aria-pressed', String(touch.grid));
+  $('actions').hidden = !touch.on || !state.store || !Object.values(shown).some(Boolean);
+}
+
+function cancelDraft() {
+  state.draft = [];
+  state.draftStart = null;
+  state.cursor = null;
+  showHint();
+  drawDraft();
+}
+
+function dropLastPoint() {
+  state.draft.pop();
+  if (!state.draft.length) state.draftStart = null;
+  showHint();
+  drawDraft();
+}
+
+$('actFinish').onclick = () => {
+  if (stationPending) return finishStation();
+  if (textPending) return finishText();
+  if (lengthPending) return finishLength();
+  finishDraft(false);
+};
+$('actClose').onclick = () => finishDraft(true);
+$('actBack').onclick = dropLastPoint;
+$('actCancel').onclick = () => {
+  if (placingLabel) return stopPlacingLabel();
+  closeStationInput();
+  closeTextInput();
+  closeLengthInput();
+  cancelDraft();
+};
+for (const [id, key] of [['actAdd', 'addPoint'], ['actSnap', 'join'], ['actGrid', 'grid']] as const) {
+  $(id).onclick = () => {
+    touch[key] = !touch[key];
+    showHint();
+  };
+}
+// Pressing a button must not take the focus from a label being typed: losing it cancels the label.
+for (const type of ['pointerdown', 'mousedown'] as const) $('actions').addEventListener(type, (e) => e.preventDefault());
+
+function setTouch(on: boolean) {
+  touch.on = on;
+  if (on) state.cursor = null; // no pointer to follow
+  document.body.classList.toggle('touch', on);
+  showHint();
+}
+window.addEventListener('pointerdown', (e) => {
+  if ((e.pointerType !== 'mouse') !== touch.on) setTouch(!touch.on);
+}, true);
+
+function showKeyboardHint() {
   const hint = $('hint');
   if (state.tool === 'select') {
     hint.hidden = !state.selected.length;
@@ -1251,7 +1392,7 @@ function drawingScrap(p: Pt): Scrap | null {
     best = store.change(() => addScrap(store, 'plan', state.loaded!.image!.id));
   }
   if (!best) {
-    flashHint('Pick the scrap to draw in from the list on the right first.');
+    flashHint('Pick the scrap to draw in from the scrap list first.');
     return null;
   }
   setActive(best.id);
@@ -1273,6 +1414,18 @@ function screenDist(a: Pt, b: Pt) {
   return Math.hypot(a[0] - b[0], a[1] - b[1]) * viewport.scale;
 }
 
+/** The item under a click. A finger also finds one a little way off, nearest first. */
+function itemAt(x: number, y: number): SVGElement | null {
+  for (const r of touch.on ? [0, 6, 12, 18] : [0]) {
+    for (let k = 0; k < (r ? 8 : 1); k++) {
+      const a = (k * Math.PI) / 4;
+      const el = document.elementFromPoint(x + r * Math.cos(a), y + r * Math.sin(a))?.closest('#overlay .item');
+      if (el) return el as SVGElement;
+    }
+  }
+  return null;
+}
+
 function onCanvasClick(e: PointerEvent) {
   const store = state.store;
   if (!store) return;
@@ -1280,14 +1433,14 @@ function onCanvasClick(e: PointerEvent) {
   if (state.tool === 'cut') return cutClick(p);
   if (state.tool === 'station') return stationClick(p);
   if (state.tool === 'text') return textClick(p);
-  if (state.tool === 'scale' || state.tool === 'north' || state.tool === 'up') return calibrationClick(p, e.altKey);
+  if (state.tool === 'scale' || state.tool === 'north' || state.tool === 'up') return calibrationClick(p, gridFree(e.altKey));
   if (state.tool === 'shot' || state.tool === 'info') return shotClick(p);
   if (state.tool !== 'select') {
     if (state.draft.length === 0 && !drawingScrap(p)) return;
-    const snap = e.shiftKey ? drawSnapTarget(p) : null;
+    const snap = joining(e) ? drawSnapTarget(p) : null;
     state.snap = null;
     if (snap && snap.lineId === null) return finishDraft(true); // Shift on the start: close
-    if (!snap && state.draft.length >= 3 && screenDist(p, state.draft[0]) <= SNAP) return finishDraft(true);
+    if (!snap && state.draft.length >= 3 && screenDist(p, state.draft[0]) <= snapPx()) return finishDraft(true);
     // A second click on the same spot finishes the line (the first click already placed the point).
     if (!snap && isDoubleClick(e) && state.draft.length) return finishDraft(false);
     state.draft.push(snap ? [...snap.at] : p);
@@ -1303,8 +1456,8 @@ function onCanvasClick(e: PointerEvent) {
     stopPlacingLabel();
     return editStation((st) => (st.label_at = [Math.round(p[0]), Math.round(p[1])]));
   }
-  const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('#overlay .item') as SVGElement | null;
-  const id = hit?.dataset.id;
+  if (touch.addPoint) return addPointAt(p);
+  const id = itemAt(e.clientX, e.clientY)?.dataset.id;
   const double = isDoubleClick(e);
   if (id && (findShot(store.doc, id) || id === INFO_ID)) {
     state.selected = [id];
@@ -1349,6 +1502,17 @@ function onCanvasClick(e: PointerEvent) {
   refreshUi();
 }
 
+/** Add a point to the selected line where it passes nearest a tap (the Add point button). */
+function addPointAt(p: Pt) {
+  const sel = primaryLine();
+  const seg = sel && nearestSegment(sel.line, p);
+  if (!seg || seg.dist * viewport.scale > 2 * TOUCH_SNAP) return flashHint('Tap closer to the selected line.');
+  touch.addPoint = false;
+  editLine((_, line) => (state.vertex = insertPoint(line, seg.index, seg.at)));
+  showHint();
+  refreshUi();
+}
+
 // ---- Station tool: click the mark, then the number, then type the label ----
 
 /** Set while the label input is open for a placed mark. */
@@ -1373,6 +1537,14 @@ function suggestion(): { label: string; prefix: string } {
   return { label: nextLabel(last.label_text ?? last.name?.slice(prefix.length)), prefix };
 }
 
+/** Move an input box that would stick out of the drawing area back into it. */
+function keepInStage(input: HTMLInputElement) {
+  const { clientWidth, clientHeight } = $('stage');
+  const inside = (v: string, max: number) => `${Math.max(4, Math.min(parseFloat(v), max - 4))}px`;
+  input.style.left = inside(input.style.left, clientWidth - input.offsetWidth);
+  input.style.top = inside(input.style.top, clientHeight - input.offsetHeight);
+}
+
 function openStationInput() {
   stationPending = true;
   const s = viewport.scale;
@@ -1381,6 +1553,7 @@ function openStationInput() {
   stationInput.style.top = `${Math.round(viewport.ty + y * s - 12)}px`;
   stationInput.value = suggestion().label;
   stationInput.hidden = false;
+  keepInStage(stationInput);
   stationInput.focus();
   stationInput.select();
   state.cursor = null;
@@ -1434,7 +1607,7 @@ function shotClick(p: Pt) {
     showHint();
     return drawDraft();
   }
-  if (screenDist(p, state.draft[0]) < SNAP) return flashHint('Click the opposite corner.');
+  if (screenDist(p, state.draft[0]) < snapPx()) return flashHint('Click the opposite corner.');
   const box = normBox(state.draft[0], p);
   state.draft = [];
   state.cursor = null;
@@ -1445,6 +1618,7 @@ function shotClick(p: Pt) {
     state.selected = [INFO_ID];
     showHint();
     refreshUi();
+    setPanel(true);
     $('infoTitle').focus();
     return;
   }
@@ -1453,6 +1627,7 @@ function shotClick(p: Pt) {
   state.vertex = null;
   refreshUi();
   showHint();
+  setPanel(true);
   // Type the shot straight away, starting with what is not guessed already.
   const first = shotInputs[sh.from ? 2 : 0];
   first.focus();
@@ -1479,7 +1654,7 @@ function calibrationClick(p: Pt, free = false) {
     showHint();
     return drawDraft();
   }
-  if (screenDist(p, state.draft[0]) < SNAP) return flashHint('Click the other end.');
+  if (screenDist(p, state.draft[0]) < snapPx()) return flashHint('Click the other end.');
   state.draft.push(gridSnap(state.draft[0], p, free));
   if (state.tool === 'north') {
     const [from, to] = state.draft;
@@ -1509,6 +1684,7 @@ function calibrationClick(p: Pt, free = false) {
   const old = calibrationOf(store.doc, imageId()!)?.scale_bar;
   lengthInput.value = old ? `${old.length} ${old.unit}` : '5 m';
   lengthInput.hidden = false;
+  keepInStage(lengthInput);
   lengthInput.focus();
   lengthInput.select();
   state.cursor = null;
@@ -1530,6 +1706,9 @@ lengthInput.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') return closeLengthInput();
   if (e.key !== 'Enter') return;
   e.preventDefault();
+  finishLength();
+});
+function finishLength() {
   const v = parseLength(lengthInput.value);
   if (!v) return flashHint('Type the bar length, such as 5 m or 10 ft.');
   const [from, to] = state.draft;
@@ -1538,7 +1717,7 @@ lengthInput.addEventListener('keydown', (e) => {
   store.change(() => setScaleBar(store.doc, imageId()!, from, to, v.length, v.unit));
   const cal = calibrationOf(store.doc, imageId()!);
   flashHint(`Scale: ${cal?.px_per_m} px per metre.`);
-});
+}
 lengthInput.addEventListener('blur', () => setTimeout(() => { if (lengthPending && document.activeElement !== lengthInput) closeLengthInput(); }, 0));
 
 // ---- Text tool: click the middle of the writing, type it ----
@@ -1555,6 +1734,7 @@ function textClick(p: Pt) {
   textInput.style.top = `${Math.round(viewport.ty + p[1] * s - 12)}px`;
   textInput.value = '';
   textInput.hidden = false;
+  keepInStage(textInput);
   textInput.focus();
   draftG.innerHTML = `<circle cx="${round(p[0] * s)}" cy="${round(p[1] * s)}" r="3"/>`;
   showHint();
@@ -1573,6 +1753,9 @@ textInput.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') return closeTextInput();
   if (e.key !== 'Enter') return;
   e.preventDefault();
+  finishText();
+});
+function finishText() {
   const text = textInput.value.trim();
   const at = textPending;
   const store = state.store;
@@ -1581,7 +1764,7 @@ textInput.addEventListener('keydown', (e) => {
   closeTextInput();
   if (!store || !scrap || !at) return;
   store.change(() => addLabel(store, scrap, at, text));
-});
+}
 textInput.addEventListener('blur', () => setTimeout(() => { if (textPending && document.activeElement !== textInput) closeTextInput(); }, 0));
 
 /** The plan scrap a new cut goes into: the active one, else the one under the first click. */
@@ -1601,7 +1784,7 @@ function cutScrap(p: Pt): Scrap | null {
     if (score < bestScore) { bestScore = score; best = s; }
   }
   if (!best) {
-    flashHint('A cut goes in a plan scrap. Draw the passage walls first, or add a plan scrap from the list on the right.');
+    flashHint('A cut goes in a plan scrap. Draw the passage walls first, or add a plan scrap from the scrap list.');
     return null;
   }
   if (best.id !== state.active) {
@@ -1618,7 +1801,7 @@ function cutClick(p: Pt) {
     if (!cutScrap(p)) return;
     state.draft = [p];
   } else if (state.draft.length === 1) {
-    if (screenDist(p, state.draft[0]) < SNAP) return flashHint('Click the other side of the passage.');
+    if (screenDist(p, state.draft[0]) < snapPx()) return flashHint('Click the other side of the passage.');
     state.draft.push(p);
   } else {
     const [from, to] = state.draft;
@@ -1645,7 +1828,7 @@ function cutClick(p: Pt) {
 const DOUBLE_CLICK_MS = 500;
 let lastClick = { t: 0, x: 0, y: 0 };
 function isDoubleClick(e: PointerEvent): boolean {
-  const double = e.timeStamp - lastClick.t < DOUBLE_CLICK_MS && Math.hypot(e.clientX - lastClick.x, e.clientY - lastClick.y) < 6;
+  const double = e.timeStamp - lastClick.t < DOUBLE_CLICK_MS && Math.hypot(e.clientX - lastClick.x, e.clientY - lastClick.y) < (touch.on ? TOUCH_SNAP : 6);
   // A third quick click starts over rather than counting as another double-click.
   lastClick = double ? { t: 0, x: 0, y: 0 } : { t: e.timeStamp, x: e.clientX, y: e.clientY };
   return double;
@@ -1657,7 +1840,7 @@ function drawSnapTarget(p: Pt): SnapTarget | null {
   const kind = LINE_KINDS[state.tool];
   if (!scrap || !kind) return null;
   const q: SnapQuery = { scrap, type: kind.type, subtype: kind.subtype, draft: state.draft };
-  return nearestJoin(q, p, SNAP_RADIUS / viewport.scale);
+  return nearestJoin(q, p, joinPx() / viewport.scale);
 }
 
 function finishDraft(closedByClick: boolean, endOn: SnapTarget | null = null) {
@@ -1689,18 +1872,26 @@ function finishDraft(closedByClick: boolean, endOn: SnapTarget | null = null) {
 }
 
 // Dragging a handle moves that point.
-let pointDrag: { id: number; index: number; moved: boolean; snap: SnapTarget | null } | null = null;
+let pointDrag: { id: number; index: number; moved: boolean; snap: SnapTarget | null; x: number; y: number } | null = null;
+/** The handle nearest a press: a finger's handles are larger than they look and can overlap. */
+function handleAt(e: PointerEvent): number | null {
+  if (!(e.target as Element).closest('circle')) return null;
+  const p = viewport.toImage(e.clientX, e.clientY);
+  const d = (handlePoints() ?? []).map((h) => screenDist(h, p));
+  return d.length ? d.indexOf(Math.min(...d)) : null;
+}
 handlesG.addEventListener('pointerdown', (e) => {
-  const c = (e.target as Element).closest('circle');
-  if (!c || e.button !== 0 || !state.store) return;
+  if (touch.addPoint || pointDrag) return; // a tap for the canvas, or a second finger
+  const index = handleAt(e);
+  if (index === null || e.button !== 0 || !state.store) return;
   e.stopPropagation();
-  const index = Number(c.getAttribute('data-index'));
+  if (e.pointerType === 'touch') viewport.addTouch(e);
   if (e.altKey) {
     state.vertex = index;
     return deleteVertex();
   }
   state.store.checkpoint();
-  pointDrag = { id: e.pointerId, index, moved: false, snap: null };
+  pointDrag = { id: e.pointerId, index, moved: false, snap: null, x: e.clientX, y: e.clientY };
   state.vertex = index;
   handlesG.setPointerCapture(e.pointerId);
   renderLinePanel();
@@ -1708,6 +1899,8 @@ handlesG.addEventListener('pointerdown', (e) => {
 });
 handlesG.addEventListener('pointermove', (e) => {
   if (!pointDrag || e.pointerId !== pointDrag.id) return;
+  // A finger wobbles during a tap: that selects the point without moving it.
+  if (!pointDrag.moved && e.pointerType === 'touch' && Math.hypot(e.clientX - pointDrag.x, e.clientY - pointDrag.y) < 6) return;
   const ptSel = primaryPoint();
   if (ptSel && state.store) {
     if (!pointDrag.moved) state.store.touched.add(ptSel.scrap.id);
@@ -1756,7 +1949,7 @@ handlesG.addEventListener('pointermove', (e) => {
   const last = sel.line.points.length - 1;
   const end = sel.line.closed ? null : pointDrag.index === 0 ? 0 : pointDrag.index === last ? 1 : null;
   const q: SnapQuery = { scrap: sel.scrap, type: sel.line.type, subtype: sel.line.subtype, dragging: { lineId: sel.line.id, end } };
-  const snap = e.shiftKey ? nearestJoin(q, [x, y], SNAP_RADIUS / viewport.scale) : null;
+  const snap = joining(e) ? nearestJoin(q, [x, y], joinPx() / viewport.scale) : null;
   pointDrag.snap = snap;
   state.snap = snap;
   sel.line.points[pointDrag.index] = snap ? [...snap.at] : [Math.round(x), Math.round(y)];
@@ -1783,6 +1976,16 @@ const endPointDrag = (e: PointerEvent) => {
   state.snap = null;
   refreshUi();
 };
+// A second finger means a pinch: put the point back and let the viewport zoom.
+svg.addEventListener('pointerdown', (e) => {
+  if (!pointDrag || e.pointerId === pointDrag.id) return;
+  const { moved } = pointDrag;
+  pointDrag = null;
+  state.snap = null;
+  if (moved) state.store?.abort();
+  else state.store?.dropCheckpoint();
+  refreshUi();
+}, true);
 handlesG.addEventListener('pointerup', endPointDrag);
 handlesG.addEventListener('pointercancel', endPointDrag);
 
@@ -1846,7 +2049,7 @@ svg.addEventListener('pointermove', (e) => {
   $('coords').textContent = state.store ? cursorText(p) : '–';
   lastPointer = { x: e.clientX, y: e.clientY, shift: e.shiftKey, alt: e.altKey };
   if (pointDrag) return;
-  if (state.tool !== 'select') updateDrawSnap(p, e.shiftKey);
+  if (state.tool !== 'select' && !touch.on) updateDrawSnap(p, e.shiftKey);
 });
 
 /** The cursor position: in the scrap's own units on a sheet without a scan, else in scan pixels. */
@@ -1898,6 +2101,7 @@ function show(loaded: Loaded) {
   }
   $('docName').textContent = loaded.name;
   $('empty').hidden = true;
+  setMenu(false);
   $('warnings').textContent = loaded.warnings.join(' ');
   document.title = `${loaded.name} – Cave sketch annotator`;
   setTool('select');
@@ -2082,6 +2286,21 @@ window.addEventListener('beforeunload', (e) => {
 
 // ---- Toolbar and keys ----
 
+/** Phones: the toolbar folds into a menu, and the panel can be hidden (the media queries in app.css). */
+const compact = matchMedia('(max-width: 760px), (max-height: 500px)');
+function setMenu(open: boolean) {
+  document.body.classList.toggle('menu-open', open);
+  $('menuToggle').setAttribute('aria-expanded', String(open));
+}
+function setPanel(open: boolean) {
+  document.body.classList.toggle('panel-closed', !open);
+  $('panelToggle').textContent = open ? 'Hide panel' : 'Show panel';
+  $('panelToggle').setAttribute('aria-expanded', String(open));
+}
+$('menuToggle').onclick = () => setMenu(!document.body.classList.contains('menu-open'));
+$('panelToggle').onclick = () => setPanel(document.body.classList.contains('panel-closed'));
+setTouch(touch.on);
+
 $('zoomIn').onclick = () => viewport.zoomBy(1.25);
 $('zoomOut').onclick = () => viewport.zoomBy(0.8);
 $('zoomFit').onclick = () => viewport.fit();
@@ -2113,9 +2332,9 @@ window.addEventListener('keydown', (e) => {
   if (mod) return;
   if (state.tool !== 'select' && state.draft.length) {
     if (e.key === 'Enter') return finishDraft(e.shiftKey);
-    if (e.key === 'Escape') { state.draft = []; showHint(); return drawDraft(); }
+    if (e.key === 'Escape') return cancelDraft();
     if (state.tool === 'station' || state.tool === 'scale' || state.tool === 'north' || state.tool === 'up' || state.tool === 'shot' || state.tool === 'info') return;
-    if (e.key === 'Backspace') { e.preventDefault(); state.draft.pop(); showHint(); return drawDraft(); }
+    if (e.key === 'Backspace') { e.preventDefault(); return dropLastPoint(); }
   }
   if (e.key === 'Escape' && placingLabel) return stopPlacingLabel();
   if (e.key === 'Escape') {
