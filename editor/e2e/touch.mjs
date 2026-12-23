@@ -149,6 +149,53 @@ try {
   await page.setInputFiles('#imageInput', `${repo}/samples/book37-page10/book37-page10.jpg`);
   await page.waitForFunction(() => /book37-page10/.test(document.querySelector('#docName').textContent));
   check(true, 'opens a scan without crypto.subtle');
+
+  // A hosted copy with storage: Save keeps the sketch, and it is there after a reload.
+  const hosted = await ctx.newPage();
+  hosted.on('pageerror', (e) => errors.push(e.message));
+  hosted.on('dialog', (d) => d.accept());
+  const stored = new Map();
+  let down = false;
+  await hosted.exposeFunction('dbGet', (k) => (down ? Promise.reject(new Error('down')) : stored.get(k) ?? null));
+  await hosted.exposeFunction('dbSet', (k, v) => void stored.set(k, v));
+  await hosted.addInitScript(() => {
+    const doc = (k) => ({
+      get: async () => { const d = await window.dbGet(k); return { exists: !!d, data: () => d ?? undefined, metadata: { fromCache: false } }; },
+      set: (v) => window.dbSet(k, v),
+    });
+    window.claude = { use: async (name) => (name === 'db' ? { doc } : null) };
+  });
+  await hosted.route('http://localhost:5197/', async (route) => {
+    const res = await route.fetch();
+    const metas = `<meta name="cavemap-files" content="/@fs${repo}/editor/examples/local-demo.scraps.json"><meta name="cavemap-store" content="db">`;
+    await route.fulfill({ response: res, body: (await res.text()).replace('<title>', metas + '<title>') });
+  });
+  const open = async () => {
+    await hosted.goto('http://localhost:5197/');
+    await hosted.waitForSelector('#overlay .line', { state: 'attached' });
+    return hosted.locator('#overlay .line').count();
+  };
+  const n1 = await open();
+  const draw = async (dy) => {
+    await hosted.locator('[data-tool=wall]').tap();
+    await hosted.touchscreen.tap(150, 200 + dy);
+    await hosted.touchscreen.tap(200, 210 + dy);
+    await hosted.locator('#actFinish').tap();
+  };
+  await draw(0);
+  await hosted.locator('#save').tap();
+  await hosted.waitForFunction(() => /^Saved/.test(document.querySelector('#warnings').textContent));
+  check(stored.size === 1 && (await open()) === n1 + 1, 'a hosted copy saves, and opens the saved sketch after a reload');
+  // Saved elsewhere meanwhile: asks before replacing it.
+  const [key] = stored.keys();
+  stored.set(key, { ...stored.get(key), savedAt: 'elsewhere' });
+  await draw(40);
+  await hosted.locator('#save').tap();
+  await hosted.locator('#banner button', { hasText: 'Cancel' }).tap();
+  check(stored.get(key).savedAt === 'elsewhere' && (await hosted.locator('#docName.dirty').count()) === 1, 'it asks before replacing a newer copy, and Cancel keeps both');
+  down = true;
+  await open();
+  check(await hosted.locator('#save').isHidden(), 'without an answer from the storage, Save is off');
   check(!errors.length, `no page errors ${errors.join(' ')}`);
 } finally {
   await browser.close();

@@ -151,7 +151,7 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 #overlay .sheet-note { font-size: 11px; fill: #78909c; }
 
 /* A hosted copy that comes with its files (openBundled in main.ts) */
-.bundled #openImage, .bundled #openScraps, .bundled #openFolder, .bundled #save { display: none; }
+.bundled #openImage, .bundled #openScraps, .bundled #openFolder, .bundled:not(.can-save) #save { display: none; }
 
 /* Touch: buttons that stand in for the keys, next to the hint */
 #canvas { touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; }

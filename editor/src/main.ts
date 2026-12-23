@@ -28,6 +28,7 @@ import {
   setScaleLength,
 } from './calibration';
 import { formatJson } from './format';
+import { openHosted, type HostedSketch } from './hosted';
 import { GridReader, snapToGrid } from './grid';
 import { pathD, round, scalePts } from './geometry';
 import { isRejected, isUncertain, type Cut, type Line, type Meta, type PageImage, type Point, type Pt, type Scrap, type Station } from './model';
@@ -2366,17 +2367,35 @@ if (exampleUrl) {
   };
 }
 /**
- * A hosted, view-only copy can come with files: <meta name="cavemap-files" content="a.scraps.json b.scraps.json">,
- * relative to the page. It lists them and opens the first. Saving and opening other files is hidden there.
+ * A hosted copy can come with files: <meta name="cavemap-files" content="a.scraps.json b.scraps.json">,
+ * relative to the page. It lists them and opens the first. Opening other files is hidden there, and so is
+ * Save, unless <meta name="cavemap-store" content="db"> says the page has storage (hosted.ts).
  */
 const bundled = document.querySelector<HTMLMetaElement>('meta[name="cavemap-files"]')?.content.trim();
+const hostedStore = document.querySelector<HTMLMetaElement>('meta[name="cavemap-store"]')?.content === 'db';
 function openBundled(files: string[]) {
   document.body.classList.add('bundled');
   const list = $('folderList');
   $('folderSection').hidden = false;
   const open = async (file: string) => {
     if (!(await okToDiscard())) return;
-    await loadScrapsFromUrl(file, pickImage).then(show, fail);
+    let sketch: HostedSketch | null = null;
+    let problem = '';
+    if (hostedStore) {
+      warn('Opening…');
+      const overwrite = async () => (await ask('This sketch was saved from another device or tab after you opened it.', ['Replace that copy', 'Cancel'])) === 0;
+      sketch = await openHosted(file, overwrite).catch((err) => {
+        console.error(err);
+        problem = 'Saving is off: the saved copy could not be checked. Reload the page to try again.';
+        return null;
+      });
+    }
+    await loadScrapsFromUrl(file, pickImage, sketch?.text ?? null).then((loaded) => {
+      if (sketch) loaded.target = { kind: 'hosted', save: sketch.save };
+      document.body.classList.toggle('can-save', !!sketch);
+      show(loaded);
+      if (problem) warn(problem);
+    }, fail);
     for (const li of list.children) li.classList.toggle('active', (li as HTMLElement).dataset.file === file);
   };
   for (const file of files) {

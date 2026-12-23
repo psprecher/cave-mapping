@@ -100,7 +100,11 @@ Ctrl+S or **Save** checks the file against the JSON Schema and the same cross ch
 - Opened with **Open folder** or **Open scraps file** in Chrome or Edge: saves in place. A new file started from a scan in a folder is saved next to the scan.
 - Otherwise: asks where to save, or downloads the file in browsers without the File System Access API. Keep it next to its scan, because the scan's path is stored relative to the file.
 
-A build can also be hosted as a view-only copy with its files beside it: add `<meta name="cavemap-files" content="a.scraps.json b.scraps.json">` to the built `index.html`. It lists those files, opens the first, and hides opening and saving.
+### Hosted copies
+
+A build can also be hosted with its files beside it: add `<meta name="cavemap-files" content="a.scraps.json b.scraps.json">` to the built `index.html`. It lists those files, opens the first, and hides opening and saving.
+
+On a claude.ai page that declares the `db` capability, also add `<meta name="cavemap-store" content="db">` to turn Save on. Save then keeps the sketch as text in the page's database, in `sketches/<file name>` with every other character than letters, digits, `_` and `-` turned into `_`. The page opens the saved copy instead of its file from then on. It does not change the file in the repo. If the saved copy can't be read, Save stays hidden, so that it can't overwrite one.
 
 `examples/symbols-demo.scraps.json` shows every symbol over Book 37 page 10, at made-up positions: open `http://localhost:5173/?file=/@fs/<repo path>/editor/examples/symbols-demo.scraps.json`, or open the repo folder with Open folder.
 
