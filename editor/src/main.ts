@@ -1267,6 +1267,13 @@ window.addEventListener('pointerdown', (e) => {
   if ((e.pointerType !== 'mouse') !== touch.on) setTouch(!touch.on);
 }, true);
 
+// After a tap the browser sends a mousedown, which would take the focus back from a field the tap just
+// opened (and so close it). Leave the field before the tap instead, as a mouse press does.
+svg.addEventListener('pointerdown', (e) => {
+  if (e.pointerType !== 'mouse') (document.activeElement as HTMLElement | null)?.blur?.();
+}, true);
+svg.addEventListener('mousedown', (e) => touch.on && e.preventDefault());
+
 function showKeyboardHint() {
   const hint = $('hint');
   if (state.tool === 'select') {

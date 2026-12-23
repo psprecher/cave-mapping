@@ -122,8 +122,11 @@ try {
   check(off(pulled, p0) > 1e-3 && off(p1, p0) < 1e-4, 'and puts the point back');
 
   // Labels near the edge: the box stays on screen, and OK keeps what was typed.
+  await page.waitForTimeout(700); // right after a pinch the browser itself ignores a tap
   await page.locator('[data-tool=station]').tap();
   await tap(box.width / 2 - 6, -100);
+  await page.waitForTimeout(100);
+  check(await page.evaluate(() => document.activeElement?.id === 'stationInput'), 'tapping a station opens its label box, ready to type');
   const input = await page.locator('#stationInput').boundingBox();
   check(input.x + input.width <= box.x + box.width, 'the label box stays inside the drawing area');
   await page.locator('#stationInput').fill('T1');
@@ -135,6 +138,8 @@ try {
   await page.locator('[data-tool=shot]').tap();
   await tap(-100, -60);
   await tap(60, -30);
+  await page.waitForTimeout(100);
+  check(await page.evaluate(() => document.activeElement?.id === 'shotLength'), 'and its first field is ready to type');
   check(await page.locator('#shotLength').isVisible(), 'boxing a shot opens the hidden panel at its form');
   if (shots) await page.screenshot({ path: `${shots}/phone-shot.png` });
 
