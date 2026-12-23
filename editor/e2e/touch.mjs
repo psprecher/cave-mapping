@@ -160,7 +160,12 @@ try {
   await hosted.exposeFunction('dbSet', (k, v) => void stored.set(k, v));
   await hosted.addInitScript(() => {
     const doc = (k) => ({
-      get: async () => { const d = await window.dbGet(k); return { exists: !!d, data: () => d ?? undefined, metadata: { fromCache: false } }; },
+      onSnapshot: (next, error) => {
+        const snap = (d, fromCache) => next({ exists: !!d, data: () => d ?? undefined, metadata: { fromCache, hasPendingWrites: false } });
+        snap(null, true); // an unconfirmed answer first, which must not count
+        window.dbGet(k).then((d) => snap(d, false), error);
+        return () => {};
+      },
       set: (v) => window.dbSet(k, v),
     });
     window.claude = { use: async (name) => (name === 'db' ? { doc } : null) };
@@ -194,6 +199,9 @@ try {
   await hosted.locator('#banner button', { hasText: 'Cancel' }).tap();
   check(stored.get(key).savedAt === 'elsewhere' && (await hosted.locator('#docName.dirty').count()) === 1, 'it asks before replacing a newer copy, and Cancel keeps both');
   down = true;
+  await hosted.locator('#save').tap();
+  await hosted.waitForFunction(() => /^Not saved/.test(document.querySelector('#warnings').textContent));
+  check((await hosted.locator('#docName.dirty').count()) === 1, 'a failed save says so and keeps the changes');
   await open();
   check(await hosted.locator('#save').isHidden(), 'without an answer from the storage, Save is off');
   check(!errors.length, `no page errors ${errors.join(' ')}`);

@@ -5,10 +5,10 @@
 interface Snap {
   exists: boolean;
   data(): { text?: string; savedAt?: string } | undefined;
-  metadata?: { fromCache?: boolean };
+  metadata: { fromCache: boolean; hasPendingWrites: boolean };
 }
 interface Doc {
-  get(): Promise<Snap>;
+  onSnapshot(next: (snap: Snap) => void, error: (e: unknown) => void): () => void;
   set(data: { file: string; text: string; savedAt: string }): Promise<void>;
 }
 interface Db {
@@ -16,6 +16,8 @@ interface Db {
 }
 
 const TIMEOUT_MS = 10_000;
+/** The database takes documents of at most 256 KiB. */
+const MAX_BYTES = 256 * 1024;
 
 function inTime<T>(work: Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -23,6 +25,8 @@ function inTime<T>(work: Promise<T>): Promise<T> {
     work.then(resolve, reject).finally(() => clearTimeout(timer));
   });
 }
+
+const NOT_SAVED = 'Not saved: the storage did not answer. Your changes are still here, so try again.';
 
 export const docPath = (file: string) => `sketches/${file.replace(/[^\w-]+/g, '_')}`;
 
@@ -43,20 +47,42 @@ export async function openHosted(file: string, confirmOverwrite: () => Promise<b
   if (!db) throw new Error('No storage here.');
   const doc = db.doc(docPath(file));
   const read = async () => {
-    const snap = await inTime(doc.get());
-    if (snap.metadata?.fromCache) throw new Error('The storage could not be reached.');
-    return snap.exists ? snap.data() : undefined;
+    // The first answer can be an old copy kept in the browser: wait for one that the storage has confirmed.
+    let stop = () => {};
+    try {
+      const snap = await inTime(
+        new Promise<Snap>((resolve, reject) => {
+          stop = doc.onSnapshot((s) => !s.metadata.fromCache && !s.metadata.hasPendingWrites && resolve(s), reject);
+        }),
+      );
+      return snap.exists ? snap.data() : undefined;
+    } finally {
+      stop();
+    }
   };
   const found = await read();
-  let seen = found?.savedAt;
+  // The saves this page has seen or made, also one that timed out but may have arrived.
+  const known = new Set([found?.savedAt]);
   return {
     text: found?.text ?? null,
     async save(text) {
       // Saved from another device since this was opened?
-      if ((await read())?.savedAt !== seen && !(await confirmOverwrite())) throw new DOMException('Not saved.', 'AbortError');
-      const savedAt = new Date().toISOString();
-      await inTime(doc.set({ file, text, savedAt }));
-      seen = savedAt;
+      const data = { file, text, savedAt: new Date().toISOString() };
+      if (new TextEncoder().encode(JSON.stringify(data)).length > MAX_BYTES) throw new Error('This sketch is too large to save here (the limit is 256 KB).');
+      let now;
+      try {
+        now = await read();
+      } catch {
+        throw new Error(NOT_SAVED);
+      }
+      if (!known.has(now?.savedAt) && !(await confirmOverwrite())) throw new DOMException('Not saved.', 'AbortError');
+      known.add(data.savedAt);
+      try {
+        await inTime(doc.set(data));
+      } catch (err) {
+        console.error(err); // the storage's errors are plain objects, not Errors
+        throw new Error(NOT_SAVED);
+      }
     },
   };
 }
