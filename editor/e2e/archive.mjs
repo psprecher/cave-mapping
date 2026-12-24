@@ -1,7 +1,7 @@
 // Browser test: open a survey archive as a zip and as a folder, add a shot, save, and check the result with archive.py.
 // Run with `npm run e2e:archive`. Needs Python with tools/cavemap/requirements.txt.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +19,9 @@ const check = (ok, msg) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`);
   if (!ok) failed = true;
 };
-const sample = (p) => join(repo, `samples/${p}/${p}.scraps.json`);
+/** A sample page's scraps file, wherever it is under samples/. */
+const samples = readdirSync(join(repo, 'samples'), { recursive: true });
+const sample = (p) => join(repo, 'samples', samples.find((f) => basename(f) === `${p}.scraps.json`));
 // The survey's id is the name of the folder it makes.
 const id = basename(archivePy('create', tmp, sample('book37-page10'), sample('book37-page11')).trim());
 archivePy('pack', join(tmp, id));
