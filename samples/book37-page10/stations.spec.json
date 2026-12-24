@@ -5,31 +5,23 @@
       "scrap": "plan-1",
       "name": "CI123",
       "at": [2114, 357],
-      "label_at": [2100, 372],
-      "label_text": "123, 124",
       "note": "Vertical shot 124 to 123: both share the dot on the pit."
     },
     {
       "scrap": "plan-1",
       "name": "CI124",
       "at": [2114, 357],
-      "label_at": [2100, 372],
-      "label_text": "123, 124",
       "note": "Vertical shot 124 to 123: both share the dot on the pit."
     },
     {
       "scrap": "plan-1",
       "name": "CI125",
-      "at": [2295, 536],
-      "label_at": [2212, 583],
-      "label_text": "125"
+      "at": [2295, 536]
     },
     {
       "scrap": "plan-1",
       "name": "CV58",
-      "at": [2400, 431],
-      "label_at": [2473, 382],
-      "label_text": "CV58"
+      "at": [2400, 431]
     },
     {
       "scrap": "plan-1",
@@ -46,96 +38,70 @@
     {
       "scrap": "plan-1",
       "name": "CI128",
-      "at": [2668, 768],
-      "label_at": [2710, 765],
-      "label_text": "128"
+      "at": [2668, 768]
     },
     {
       "scrap": "plan-1",
       "name": "CI129",
       "at": [2615, 911],
-      "label_at": [2565, 925],
-      "label_text": "129",
       "note": "Dot on the wall, right of the label, where the shots put it."
     },
     {
       "scrap": "plan-1",
       "name": "CI130",
-      "at": [2722, 998],
-      "label_at": [2665, 1005],
-      "label_text": "130"
+      "at": [2722, 998]
     },
     {
       "scrap": "plan-2",
       "name": "CI130",
       "at": [1649, 1001],
-      "label_at": [1540, 1000],
-      "label_text": "130",
       "note": "Label has an arrow to the passage end; the dot is to its right, where the shots put it."
     },
     {
       "scrap": "plan-2",
       "name": "CI131",
-      "at": [1727, 1095],
-      "label_at": [1605, 1100],
-      "label_text": "131"
+      "at": [1727, 1095]
     },
     {
       "scrap": "plan-2",
       "name": "CI132",
       "at": [1909, 1218],
-      "label_at": [1888, 1268],
-      "label_text": "132",
       "note": "Dot above the label (an earlier reading took the end of the ledge at 1932,1255)."
     },
     {
       "scrap": "plan-2",
       "name": "CI133",
-      "at": [1940, 1122],
-      "label_at": [1928, 1082],
-      "label_text": "133"
+      "at": [1940, 1122]
     },
     {
       "scrap": "plan-2",
       "name": "CI134",
-      "at": [2142, 1092],
-      "label_at": [2135, 1055],
-      "label_text": "134"
+      "at": [2142, 1092]
     },
     {
       "scrap": "plan-2",
       "name": "CI135",
-      "at": [2305, 1152],
-      "label_at": [2345, 1130],
-      "label_text": "135"
+      "at": [2305, 1152]
     },
     {
       "scrap": "plan-2",
       "name": "CI136",
-      "at": [2340, 1257],
-      "label_at": [2370, 1290],
-      "label_text": "136"
+      "at": [2340, 1257]
     },
     {
       "scrap": "plan-2",
       "name": "CI137",
-      "at": [2518, 1118],
-      "label_at": [2548, 1155],
-      "label_text": "137"
+      "at": [2518, 1118]
     },
     {
       "scrap": "plan-3",
       "name": "CI137",
-      "at": [1653, 1953],
-      "label_at": [1670, 1985],
-      "label_text": "137"
+      "at": [1653, 1953]
     },
     {
       "scrap": "plan-3",
       "name": "CI138",
       "at": [1664, 1813],
-      "label_at": [1640, 1785],
-      "label_text": "138",
       "note": "Dot drawn on the wall line, as a bulge just south of the projection (Peter, 2026-12-21). The label is to its left."
     },
     {
@@ -159,16 +125,12 @@
     {
       "scrap": "plan-3",
       "name": "CI142",
-      "at": [2130, 1780],
-      "label_at": [2135, 1830],
-      "label_text": "142"
+      "at": [2130, 1780]
     },
     {
       "scrap": "plan-3",
       "name": "CI143",
-      "at": [2456, 1813],
-      "label_at": [2440, 1748],
-      "label_text": "143"
+      "at": [2456, 1813]
     }
   ],
   "scraps": {

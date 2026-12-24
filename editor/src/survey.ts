@@ -233,7 +233,7 @@ export interface Person {
 }
 
 export interface SurveyInfo {
-  /** Therion survey name, such as CI_knee_print. */
+  /** Therion survey name, such as CI124_knee_print. */
   id?: string;
   title?: string;
   date?: string;

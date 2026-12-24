@@ -20,7 +20,7 @@ This writes into `samples/book37-page10/therion/`:
 
 | File | What it is |
 |---|---|
-| `book37-page10.th` | The survey `CI_knee_print` (from `survey_info.id`), with title, date, team and the shots read off the page |
+| `book37-page10.th` | The survey `CI124_knee_print` (from `survey_info.id`), with title, date, team and the shots read off the page |
 | `book37-page10.th2` | One Therion scrap per cavemap scrap |
 | `thconfig` | Layout (1:200, grey passage fill) and the PDF export |
 | `book37-page10.pdf`, `.png` | The map, and a 100 dpi preview |
@@ -43,7 +43,7 @@ python tools/therion/export_therion.py My_Cave/My_Cave.survey.json --run --png
 A [survey archive](../../docs/ARCHIVE_FORMAT.md) works the same way, as a folder or a zip. The output goes to `output/therion/` in the folder, or to `<id>-therion/` beside the zip:
 
 ```
-python tools/therion/export_therion.py CI_knee_print.survey.zip --run --png
+python tools/therion/export_therion.py CI124_knee_print.survey.zip --run --png
 ```
 
 A cave archive cannot be exported as a whole yet.

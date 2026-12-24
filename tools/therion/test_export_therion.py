@@ -183,15 +183,15 @@ class ArchiveTest(unittest.TestCase):
             results = []
             for path in (folder, packed):
                 out, maps, _ = ex.export_archive(str(path))
-                self.assertEqual(maps, ["CI_knee_print", "CI_knee_print-extended"])
+                self.assertEqual(maps, ["CI124_knee_print", "CI124_knee_print-extended"])
                 files = {}
                 for n in sorted(os.listdir(out)):
                     with open(os.path.join(out, n), encoding="utf-8") as f:
                         files[n] = f.read()
                 results.append(files)
-            self.assertEqual(sorted(results[0]), ["CI_knee_print.th", "book37-page10.th2", "book37-page11.th2", "thconfig"])
+            self.assertEqual(sorted(results[0]), ["CI124_knee_print.th", "book37-page10.th2", "book37-page11.th2", "thconfig"])
             self.assertEqual(results[0], results[1])
-            self.assertIn("CI124 CI125 8.1 134 23", results[0]["CI_knee_print.th"])
+            self.assertIn("CI124 CI125 8.1 134 23", results[0]["CI124_knee_print.th"])
 
 
 @unittest.skipUnless(shutil.which("therion"), "therion is not installed")

@@ -2,7 +2,7 @@ encoding utf-8
 # Made by tools/therion/export_therion.py from the cavemap scraps file. Do not edit.
 
 # Station markers in many cases are mislabelled "BI-xx".
-survey CI_knee_print -title "Calenturas: Knee Print Passage"
+survey CI124_knee_print -title "Calenturas: Knee Print Passage"
   centreline
     date 1995.05.29
     team "B. Luke" pictures
