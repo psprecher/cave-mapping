@@ -6,6 +6,7 @@ import json, os, shutil, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.dirname(__file__))
 import export_therion as ex
+import archive
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BOOK37_PROFILE = os.path.join(REPO, "samples", "book37-page11", "book37-page11.scraps.json")
@@ -172,6 +173,25 @@ class ExportTest(unittest.TestCase):
                 json.dump(doc, f)
             with self.assertRaises(SystemExit):
                 ex.export(path, os.path.join(d, "out"))
+
+
+class ArchiveTest(unittest.TestCase):
+    def test_folder_and_zip_give_the_same_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = archive.create(d, [BOOK37, BOOK37_PROFILE])
+            packed = archive.pack(folder)
+            results = []
+            for path in (folder, packed):
+                out, maps, _ = ex.export_archive(str(path))
+                self.assertEqual(maps, ["CI_knee_print", "CI_knee_print-extended"])
+                files = {}
+                for n in sorted(os.listdir(out)):
+                    with open(os.path.join(out, n), encoding="utf-8") as f:
+                        files[n] = f.read()
+                results.append(files)
+            self.assertEqual(sorted(results[0]), ["CI_knee_print.th", "book37-page10.th2", "book37-page11.th2", "thconfig"])
+            self.assertEqual(results[0], results[1])
+            self.assertIn("CI124 CI125 8.1 134 23", results[0]["CI_knee_print.th"])
 
 
 @unittest.skipUnless(shutil.which("therion"), "therion is not installed")

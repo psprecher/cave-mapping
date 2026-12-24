@@ -91,7 +91,7 @@ Each stage reads and writes plain files in the project folder, so any stage can 
 | Sketch element | Typed vector line or symbol, confidence, auto vs. edited |
 | Station anchor | Where a station sits on a sketch page |
 
-The file formats are specified in [DATA_FORMAT.md](DATA_FORMAT.md). The manual editor is planned in [ANNOTATOR.md](ANNOTATOR.md).
+The file formats are specified in [DATA_FORMAT.md](DATA_FORMAT.md), and how the files of a survey or a cave are kept together in [ARCHIVE_FORMAT.md](ARCHIVE_FORMAT.md). The manual editor is planned in [ANNOTATOR.md](ANNOTATOR.md).
 
 Guiding choices:
 - Open, human-readable files, following a Therion or TopoDroid format (or something close) for annotations and survey data where practical, so the data outlives the tool.

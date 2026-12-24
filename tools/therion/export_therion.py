@@ -4,6 +4,7 @@ Usage:
   python tools/therion/export_therion.py <file.scraps.json> [--with <other.scraps.json> ...] [-o <out dir>]
       [--scale 200] [--run] [--png]
   python tools/therion/export_therion.py <file.survey.json> [--with <file.scraps.json> ...] [same options]
+  python tools/therion/export_therion.py <survey archive, folder or .zip> [same options]
 
 The output folder (default: a "therion" folder next to the scraps file) gets:
 - <page>.th: the survey, named by survey_info.id, with its title, date, team and a centreline from the
@@ -14,7 +15,8 @@ The output folder (default: a "therion" folder next to the scraps file) gets:
 --with adds the sketches of another page of the same survey, whose shots are on the first page (a profile
 page, say): each gets its own <other page>.th2, with the page id in front of its ids to keep them apart.
 Given a survey file, the shots come from it, and the map holds every scraps file next to it whose survey_ref
-names the survey, or only the ones given with --with.
+names the survey, or only the ones given with --with. A survey archive (docs/ARCHIVE_FORMAT.md) is its survey
+file and the scraps files in its scraps/ folder.
 All of these are rewritten on every run, so change the scraps file or this script, never the output.
 
 --run runs `therion` in the output folder (install it with `sudo apt install therion`) and fails if Therion
@@ -23,6 +25,9 @@ reports an error. --png also writes <page>.png from the PDF with pdftoppm (poppl
 The mapping follows docs/DATA_FORMAT.md, "Conversion notes". Uses only the standard library.
 """
 import argparse, collections, glob, json, math, os, re, shutil, subprocess, sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cavemap"))
+from archive import ArchiveError, is_archive, main_file, open_archive
 
 ROLES = {  # cavemap role -> Therion team role
     "sketch": "pictures", "instruments": "instruments", "tape": "tape", "book": "notes",
@@ -293,10 +298,16 @@ def load_survey(path):
     return {"survey_info": s, "survey": s, "scraps": []}, os.path.basename(path).removesuffix(".json").removesuffix(".survey")
 
 
+def survey_of(doc):
+    """The survey a scraps file belongs to: its survey_ref, or the survey info written on its page."""
+    return doc.get("survey_ref") or (doc.get("survey_info") or {}).get("id")
+
+
 def scraps_beside(path, survey_id):
-    """The scraps files in the survey file's folder that belong to the survey."""
-    names = sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(os.path.abspath(path))), "*.scraps.json")))
-    return [n for n in names if load(n)[0].get("survey_ref") == survey_id]
+    """The scraps files beside the survey file, or in scraps/ there (a survey archive), that belong to the survey."""
+    folder = glob.escape(os.path.dirname(os.path.abspath(path)))
+    names = sorted(n for sub in ("", "scraps") for n in glob.glob(os.path.join(folder, sub, "*.scraps.json")))
+    return [n for n in names if survey_of(load(n)[0]) == survey_id]
 
 
 def map_names(base, projections):
@@ -317,13 +328,13 @@ def export(scraps_path, out_dir, scale=200, others=()):
         others = others or scraps_beside(scraps_path, survey_id)
         if not others:
             raise SystemExit(f"{scraps_path}: no scraps file beside it has survey_ref {survey_id!r}")
-        warnings += [f"the {key} of the survey are not exported yet" for key in ("fixed", "lrud", "equates") if doc["survey"].get(key)]
+        warnings += [f"the {key} of the survey are not exported yet" for key in ("fixed", "lrud", "equates", "joins", "maps") if doc["survey"].get(key)]
     files = {} if is_survey else {f"{base}.th2": export_th2(doc, warnings)}
     projections = {s["projection"] for s in doc["scraps"]}
     for path in others:
         other, name = load(path)
-        if other.get("survey_ref") != survey_id:
-            raise SystemExit(f"{path}: survey_ref is {other.get('survey_ref')!r}, not {survey_id!r}")
+        if survey_of(other) != survey_id:
+            raise SystemExit(f"{path}: survey_ref is {survey_of(other)!r}, not {survey_id!r}")
         if f"{name}.th2" in files:
             raise SystemExit(f"{path}: a page named {name} is already in the map")
         files[f"{name}.th2"] = export_th2(other, warnings, prefix=f"{name}_")
@@ -337,6 +348,22 @@ def export(scraps_path, out_dir, scale=200, others=()):
         with open(os.path.join(out_dir, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
     return map_names(base, projections), warnings
+
+
+def export_archive(path, out_dir=None, scale=200, others=()):
+    """export() for a survey archive, a folder or a zip. Also returns the output folder."""
+    try:
+        with open_archive(path) as folder:
+            kind, survey_file = main_file(folder)
+            if kind == "cave":
+                raise SystemExit(f"{path}: caves cannot be exported yet, only the surveys in it")
+            if not out_dir and os.path.isdir(path):
+                out_dir = os.path.join(folder, "output", "therion")
+            elif not out_dir:
+                out_dir = os.path.join(os.path.dirname(os.path.abspath(path)), f"{folder.name}-therion")
+            return (out_dir, *export(str(survey_file), out_dir, scale, others))
+    except ArchiveError as e:
+        raise SystemExit(str(e))
 
 
 def run_therion(out_dir):
@@ -353,16 +380,19 @@ def run_therion(out_dir):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("scraps", help="scraps file, or survey file (*.survey.json)")
-    ap.add_argument("-o", "--out", help="output folder (default: therion/ next to the scraps file)")
+    ap.add_argument("scraps", help="survey archive (folder or zip), survey file (*.survey.json) or scraps file")
+    ap.add_argument("-o", "--out", help="output folder (default: therion/ next to the file; for an archive, output/therion/ in the folder or <id>-therion/ beside the zip)")
     ap.add_argument("--with", dest="others", metavar="SCRAPS", nargs="+", default=[],
                     help="scraps files of other pages of this survey (their survey_ref names it)")
     ap.add_argument("--scale", type=int, default=200, help="map scale 1:N (default 200)")
     ap.add_argument("--run", action="store_true", help="run therion to make the PDF")
     ap.add_argument("--png", action="store_true", help="with --run, also make a PNG preview (pdftoppm)")
     a = ap.parse_args()
-    out = a.out or os.path.join(os.path.dirname(os.path.abspath(a.scraps)), "therion")
-    maps, warnings = export(a.scraps, out, a.scale, a.others)
+    if is_archive(a.scraps):
+        out, maps, warnings = export_archive(a.scraps, a.out, a.scale, a.others)
+    else:
+        out = a.out or os.path.join(os.path.dirname(os.path.abspath(a.scraps)), "therion")
+        maps, warnings = export(a.scraps, out, a.scale, a.others)
     print(f"{out}: Therion files for {', '.join(maps)}")
     for w in warnings:
         print("export warning:", w)

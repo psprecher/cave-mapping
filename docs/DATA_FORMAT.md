@@ -12,9 +12,11 @@ Export to Therion is built ([tools/therion](../tools/therion/)). Import from [To
 |---|---|---|---|
 | `<page>.scraps.json` | `.th2` | Everything traced from one scanned page spread, or one imported sketch | One per page spread, or per TopoDroid sketch (its plan and profile together) |
 | `<name>.survey.json` | `.th` with `survey` and `centreline` | Centreline data, usually imported from a survey database | One per survey or per import |
-| `<cave>.cave.json` (not decided) | `thconfig` and the top survey's `input` lines | Index of a cave's files | One per cave |
+| `<cave>.cave.json` | The top survey, with its `equate`, `join` and `map` | What connects the surveys of a cave | One per cave with two or more surveys |
 
-Survey data normally comes from a survey database, not from the scanned pages. A scraps file may also hold the shots written on its own page, if someone annotates them, but it doesn't have to. When the two disagree, the survey database wins for map geometry and the page shots are kept only for cross-checking.
+How these files and the scans are kept together, as a folder or a zip for one survey or a whole cave, is in [ARCHIVE_FORMAT.md](ARCHIVE_FORMAT.md). It also describes the cave file.
+
+The survey file is the source of record for shots: every shot is in it, including the ones read off a scanned page. A scraps file may also hold the shots written on its own page, if someone annotates them. Those are a record of what was written there. When the two disagree, the survey file is used for the map.
 
 Schemas live in [schema/](../schema/). Validate a file with:
 
@@ -72,6 +74,7 @@ Example: [schema/examples/book37-page10-excerpt.scraps.json](../schema/examples/
 
 - `number`: the page number as written in the notebook, kept as text (`37-17`). A scan is usually a two-page spread: by convention the number is the first page's, and when only the second page is numbered, that number is used and `number_on_second_page` is `true`. Absent when neither page is numbered.
 - `images`: the scans of this spread. `path` is relative to the scraps file. `sha256` lets a tool notice when a scan was replaced.
+  `source` optionally says which file and page the image was taken from: `{ "file": "Book 37.pdf", "page": 11 }`.
 - `calibration`: one entry per image. `px_per_m` turns pixels into metres; it is absent until the scale has been measured. `north_deg` is the direction of north, clockwise from page up, or `null` when the page has no north arrow. A plan scrap can have its own `north_deg`, which wins. `scale_bar` records the bar it was measured from, and `north_arrow` (`from` tail, `to` head) the arrow north was measured from.
 
 ### Scraps
@@ -311,8 +314,7 @@ A survey file holds centreline data for one or more surveys, independent of any 
         { "id": "s2", "from": "CI127", "length": 1.10, "azimuth": 300, "inclination": 0, "flags": ["splay"] }
       ],
       "lrud": [{ "station": "CI127", "left": 1.2, "right": 0.8, "up": 2.0, "down": 0.3 }],
-      "fixed": [{ "station": "CI126", "longitude": 0.0, "latitude": 0.0, "altitude": 312 }],
-      "equates": [["CI143", "CJ1@Crystal_south"]]
+      "fixed": [{ "station": "CI126", "longitude": 0.0, "latitude": 0.0, "altitude": 312 }]
     }
   ]
 }
@@ -323,11 +325,12 @@ A survey file holds centreline data for one or more surveys, independent of any 
 - `shots` are written as in the scraps file's [survey block](#survey-block-optional), without `source`. Shot flags follow Therion: `splay`, `duplicate`, `surface`, `approximate`.
 - `readings`: a leg measured more than once, as laser instruments do to confirm it. All readings are kept, and the shot's own values are their mean. The mean is taken of the shots as vectors, because averaging angles goes wrong around north and on steep shots.
 - `extend` can also be `ignore` (left out when the profile is unrolled, to choose where a loop opens) or `hide`, as in Therion.
-- `stations` lists only stations there is something to say about. The rest are known from the shots.
+- `stations` lists only stations there is something to say about. The rest are known from the shots. `flags` are Therion's station flags, such as `entrance` or `continuation` (a lead).
+- `equates` here are for nested surveys. Surveys in separate files are equated in the [cave file](ARCHIVE_FORMAT.md#the-cave-file).
+- `joins` and `maps` say which scraps of this survey meet and which are drawn together, written as in the [cave file](ARCHIVE_FORMAT.md#joins-and-maps) but without `@survey`.
 - `fixed`: stations with a known position. Degrees are WGS84, `altitude` is metres above sea level and `ellipsoid_height` above the ellipsoid. These give away where a cave is, so check before sharing the file.
 
 ## Not decided yet
 
 - Which survey databases to import from after TopoDroid.
 - Whether to keep instrument data (roll, magnetic field, dip, time) for checking shots. For now it stays in the imported file.
-- Whether a `<cave>.cave.json` index file is needed. To revisit when the compose stage starts.

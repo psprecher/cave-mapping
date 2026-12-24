@@ -179,6 +179,28 @@
         "dpi": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "description": "Name of the PDF or book scan the image was taken from."
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page in that file, counted from 1."
+            }
+          },
+          "required": [
+            "file"
+          ],
+          "patternProperties": {
+            "^x-": {}
+          },
+          "additionalProperties": false,
+          "description": "Where the image came from, when the archive does not hold the whole file."
         }
       },
       "required": [

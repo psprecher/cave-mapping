@@ -40,6 +40,14 @@ Imported surveys have their shots in a survey file. Give that file instead, and 
 python tools/therion/export_therion.py My_Cave/My_Cave.survey.json --run --png
 ```
 
+A [survey archive](../../docs/ARCHIVE_FORMAT.md) works the same way, as a folder or a zip. The output goes to `output/therion/` in the folder, or to `<id>-therion/` beside the zip:
+
+```
+python tools/therion/export_therion.py CI_knee_print.survey.zip --run --png
+```
+
+A cave archive cannot be exported as a whole yet.
+
 Every run rewrites these files, so the process is repeatable: change the scraps file (or this script), then run the command again. Don't edit the output by hand. `--scale N` sets the map scale (default 1:200), and `-o DIR` writes somewhere else. The script fails if Therion reports an error, and prints any Therion warnings.
 
 Tests: `python -m unittest discover tools/therion` (the last test runs Therion on Book 37 when it is installed).
@@ -57,7 +65,7 @@ See the conversion notes in [docs/DATA_FORMAT.md](../../docs/DATA_FORMAT.md#conv
 - Scraps without a scan are written in cm with `-scale [100 1 m]`, since they are to scale already. A cross section goes at its cut's `section_at`, or just past the end of the cut.
 - Stations on a cross section are left out: Therion does not use them.
 - `cm:pencil` becomes `u:pencil`, a thin black line defined in the thconfig, not clipped to the walls because notes are often written beside them. Other `cm:` types are not exported yet (warned).
-- `flags` `duplicate`, `surface` and `approximate` are kept. A survey file's `fixed`, `lrud` and `equates` are not exported yet (warned).
+- `flags` `duplicate`, `surface` and `approximate` are kept. A survey file's `fixed`, `lrud`, `equates`, `joins` and `maps` are not exported yet (warned).
 - "Scrap outline intersects itself" from Therion means that walls cross, often a wall that runs under another. The map is still made, but the grey fill can have gaps there.
 
 Therion is GPL-2; this script only writes Therion's text format and copies none of its code.
