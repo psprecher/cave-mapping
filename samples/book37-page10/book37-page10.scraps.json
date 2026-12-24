@@ -175,8 +175,6 @@
           "id": "plan-1-st1",
           "name": "CI123",
           "at": [2114, 357],
-          "label_at": [2100, 372],
-          "label_text": "123, 124",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations",
@@ -187,8 +185,6 @@
           "id": "plan-1-st2",
           "name": "CI124",
           "at": [2114, 357],
-          "label_at": [2100, 372],
-          "label_text": "123, 124",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations",
@@ -199,8 +195,6 @@
           "id": "plan-1-st3",
           "name": "CI125",
           "at": [2295, 536],
-          "label_at": [2212, 583],
-          "label_text": "125",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -210,8 +204,6 @@
           "id": "plan-1-st4",
           "name": "CV58",
           "at": [2400, 431],
-          "label_at": [2473, 382],
-          "label_text": "CV58",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -241,8 +233,6 @@
           "id": "plan-1-st7",
           "name": "CI128",
           "at": [2668, 768],
-          "label_at": [2710, 765],
-          "label_text": "128",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -252,8 +242,6 @@
           "id": "plan-1-st8",
           "name": "CI129",
           "at": [2615, 911],
-          "label_at": [2565, 925],
-          "label_text": "129",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations",
@@ -264,8 +252,6 @@
           "id": "plan-1-st9",
           "name": "CI130",
           "at": [2722, 998],
-          "label_at": [2665, 1005],
-          "label_text": "130",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -413,8 +399,6 @@
           "id": "plan-2-st1",
           "name": "CI130",
           "at": [1649, 1001],
-          "label_at": [1540, 1000],
-          "label_text": "130",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations",
@@ -425,8 +409,6 @@
           "id": "plan-2-st2",
           "name": "CI131",
           "at": [1727, 1095],
-          "label_at": [1605, 1100],
-          "label_text": "131",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -436,8 +418,6 @@
           "id": "plan-2-st3",
           "name": "CI132",
           "at": [1909, 1218],
-          "label_at": [1888, 1268],
-          "label_text": "132",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations",
@@ -448,8 +428,6 @@
           "id": "plan-2-st4",
           "name": "CI133",
           "at": [1940, 1122],
-          "label_at": [1928, 1082],
-          "label_text": "133",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -459,8 +437,6 @@
           "id": "plan-2-st5",
           "name": "CI134",
           "at": [2142, 1092],
-          "label_at": [2135, 1055],
-          "label_text": "134",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -470,8 +446,6 @@
           "id": "plan-2-st6",
           "name": "CI135",
           "at": [2305, 1152],
-          "label_at": [2345, 1130],
-          "label_text": "135",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -481,8 +455,6 @@
           "id": "plan-2-st7",
           "name": "CI136",
           "at": [2340, 1257],
-          "label_at": [2370, 1290],
-          "label_text": "136",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -492,8 +464,6 @@
           "id": "plan-2-st8",
           "name": "CI137",
           "at": [2518, 1118],
-          "label_at": [2548, 1155],
-          "label_text": "137",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -844,8 +814,6 @@
           "id": "plan-3-st1",
           "name": "CI137",
           "at": [1653, 1953],
-          "label_at": [1670, 1985],
-          "label_text": "137",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -855,8 +823,6 @@
           "id": "plan-3-st2",
           "name": "CI138",
           "at": [1664, 1813],
-          "label_at": [1640, 1785],
-          "label_text": "138",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations",
@@ -897,8 +863,6 @@
           "id": "plan-3-st6",
           "name": "CI142",
           "at": [2130, 1780],
-          "label_at": [2135, 1830],
-          "label_text": "142",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -908,8 +872,6 @@
           "id": "plan-3-st7",
           "name": "CI143",
           "at": [2456, 1813],
-          "label_at": [2440, 1748],
-          "label_text": "143",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -1558,7 +1520,7 @@
     }
   },
   "survey_info": {
-    "id": "CI_knee_print",
+    "id": "CI124_knee_print",
     "title": "Calenturas: Knee Print Passage",
     "date": "1995-05-29",
     "team": [

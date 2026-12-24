@@ -1058,7 +1058,7 @@ $<HTMLInputElement>('infoTitle').onchange = (e) => changeInfo((i) => (i.title = 
 $<HTMLInputElement>('infoId').onchange = (e) => {
   const id = (e.target as HTMLInputElement).value.trim();
   if (id && !/^[A-Za-z][A-Za-z0-9_]*$/.test(id)) {
-    warn('A survey id is letters, digits and _ only, starting with a letter, such as CI_knee_print.');
+    warn('A survey id is letters, digits and _ only, starting with a letter, such as CI124_knee_print.');
     return renderInfoPanel();
   }
   changeInfo((i) => (i.id = id || undefined));

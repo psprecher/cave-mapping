@@ -1,7 +1,7 @@
 {
   "format": "cavemap-scraps",
   "version": "0.1",
-  "survey_ref": "CI_knee_print",
+  "survey_ref": "CI124_knee_print",
   "page": {
     "id": "book37-page11",
     "number": "37-19",
@@ -70,8 +70,6 @@
           "id": "extended-1-st1",
           "name": "CI123",
           "at": [307, 1990],
-          "label_at": [302, 1961],
-          "label_text": "CI 125",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations",
@@ -82,8 +80,6 @@
           "id": "extended-1-st2",
           "name": "CI124",
           "at": [306, 1808],
-          "label_at": [348, 1807],
-          "label_text": "CI 124",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -93,8 +89,6 @@
           "id": "extended-1-st3",
           "name": "CI125",
           "at": [616, 1691],
-          "label_at": [616, 1656],
-          "label_text": "CI 125",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -104,8 +98,6 @@
           "id": "extended-1-st4",
           "name": "CV58",
           "at": [752, 1534],
-          "label_at": [752, 1476],
-          "label_text": "CV 58",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations",
@@ -204,8 +196,6 @@
           "id": "extended-2-st1",
           "name": "CV58",
           "at": [2667, 1816],
-          "label_at": [2680, 1718],
-          "label_text": "CV 58",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations",
@@ -216,8 +206,6 @@
           "id": "extended-2-st2",
           "name": "CI126",
           "at": [2424, 1798],
-          "label_at": [2437, 1865],
-          "label_text": "126",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -227,8 +215,6 @@
           "id": "extended-2-st3",
           "name": "CI127",
           "at": [2338, 1772],
-          "label_at": [2338, 1850],
-          "label_text": "127",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations",
@@ -239,8 +225,6 @@
           "id": "extended-2-st4",
           "name": "CI128",
           "at": [2184, 1671],
-          "label_at": [2177, 1757],
-          "label_text": "128",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -250,8 +234,6 @@
           "id": "extended-2-st5",
           "name": "CI129",
           "at": [2041, 1686],
-          "label_at": [2045, 1774],
-          "label_text": "129",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -261,8 +243,6 @@
           "id": "extended-2-st6",
           "name": "CI130",
           "at": [1921, 1631],
-          "label_at": [1916, 1766],
-          "label_text": "130",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations",
@@ -273,8 +253,6 @@
           "id": "extended-2-st7",
           "name": "CI131",
           "at": [1791, 1622],
-          "label_at": [1785, 1712],
-          "label_text": "131",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -284,8 +262,6 @@
           "id": "extended-2-st8",
           "name": "CI132",
           "at": [1583, 1526],
-          "label_at": [1571, 1633],
-          "label_text": "132",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -295,8 +271,6 @@
           "id": "extended-2-st9",
           "name": "CI133",
           "at": [1475, 1480],
-          "label_at": [1483, 1546],
-          "label_text": "133",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -306,8 +280,6 @@
           "id": "extended-2-st10",
           "name": "CI134",
           "at": [1251, 1405],
-          "label_at": [1257, 1481],
-          "label_text": "134",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations",
@@ -318,8 +290,6 @@
           "id": "extended-2-st11",
           "name": "CI135",
           "at": [1048, 1344],
-          "label_at": [1050, 1418],
-          "label_text": "135",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -329,8 +299,6 @@
           "id": "extended-2-st12",
           "name": "CI136",
           "at": [940, 1324],
-          "label_at": [941, 1391],
-          "label_text": "136",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -340,8 +308,6 @@
           "id": "extended-2-st13",
           "name": "CI137",
           "at": [700, 1217],
-          "label_at": [688, 1299],
-          "label_text": "137",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -351,8 +317,6 @@
           "id": "extended-2-st14",
           "name": "CI138",
           "at": [544, 1224],
-          "label_at": [552, 1297],
-          "label_text": "138",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -382,8 +346,6 @@
           "id": "extended-2-st17",
           "name": "CI141",
           "at": [215, 1143],
-          "label_at": [224, 1200],
-          "label_text": "141",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -455,8 +417,6 @@
           "id": "extended-3-st1",
           "name": "CI141",
           "at": [2717, 1047],
-          "label_at": [2714, 1121],
-          "label_text": "141",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -466,8 +426,6 @@
           "id": "extended-3-st2",
           "name": "CI142",
           "at": [2572, 1045],
-          "label_at": [2577, 1119],
-          "label_text": "142",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
@@ -477,8 +435,6 @@
           "id": "extended-3-st3",
           "name": "CI143",
           "at": [2244, 1043],
-          "label_at": [2249, 1121],
-          "label_text": "143",
           "meta": {
             "origin": "manual",
             "tool": "tools/stations"
