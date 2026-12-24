@@ -50,7 +50,7 @@
       "items": {
         "$ref": "#/$defs/map"
       },
-      "description": "Maps to draw. Without any, each projection is one map of all its scraps."
+      "description": "Maps to draw, across surveys. Without any, each projection is one map of all the cave's scraps."
     },
     "meta": {
       "$ref": "#/$defs/meta"
@@ -74,8 +74,8 @@
     },
     "scrap_ref": {
       "type": "string",
-      "pattern": "^[^/@]+/[A-Za-z0-9_.:-]+(@[A-Za-z][A-Za-z0-9_]*)?$",
-      "description": "A scrap: its scraps file's name without .scraps.json, a slash and its id, as in book37-page10/plan-1. In a cave file, followed by @ and the survey, unless the scraps file is the cave's own."
+      "pattern": "^[^/@]+/[A-Za-z0-9_.:-]+@[A-Za-z][A-Za-z0-9_]*$",
+      "description": "A scrap: its scraps file's name without .scraps.json, a slash, its id, @ and its survey, as in book37-page10/plan-1@CI_knee_print."
     },
     "join": {
       "type": "object",

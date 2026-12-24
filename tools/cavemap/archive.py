@@ -236,7 +236,7 @@ def check_survey(folder, prefix, report):
         used = {st["name"] for s in doc["scraps"] for st in s.get("stations", []) if st.get("name")}
         for name in sorted(used - stations):
             if "@" in name:
-                report.problems.append(f"{where}: station '{name}' is in another survey; only a cave can refer to one")
+                report.problems.append(f"{where}: station '{name}' is in another survey; use this survey's own name, and equate the two in the cave file")
             else:
                 report.notes.append(f"{where}: no shot reaches station '{name}'")
         check_page_shots(doc, survey, where, report)
@@ -271,13 +271,8 @@ def check_cave(folder, report):
         local = f"{name}@{'.'.join(nested)}" if nested else name
         return local in stations.get(survey, ())
 
-    shared = list(check_scraps(folder, "", report))
-    for path, where, doc in shared:
-        for s in doc["scraps"]:
-            for st in s.get("stations", []):
-                if st.get("name") and not known(st["name"]):
-                    report.problems.append(f"{where}: unknown station '{st['name']}' (a shared drawing names stations as name@survey)")
-        scraps.update({f"{stem(path)}/{s['id']}": s["projection"] for s in doc["scraps"]})
+    if scraps_files(folder) or list(folder.glob("*.scraps.json")):
+        report.problems.append(f"{label}: a cave has no scraps of its own; put each scraps file in its survey's scraps/ folder")
     if cave:
         if cave.get("entrance") and not known(cave["entrance"]):
             report.problems.append(f"{label}: entrance: unknown station '{cave['entrance']}'")

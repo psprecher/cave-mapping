@@ -38,9 +38,7 @@ Calenturas/
   surveys/
     CI_knee_print/                 a complete survey archive folder
     CV_main/
-  scraps/                          optional: drawings that span surveys
-  pages/                           optional: their scans
-  output/                          optional
+  output/                          optional: finished maps
 ```
 
 To add a survey to a cave, copy its folder into `surveys/`. When a one-survey cave gets a second survey, make the cave folder and move the first survey's folder in unchanged.
@@ -59,7 +57,6 @@ To add a survey to a cave, copy its folder into `surveys/`. When a one-survey ca
 | Cave info and main entrance | cave file | Top `survey` |
 | The same station in two surveys | cave file, `equates` | `equate` |
 | Joins and maps across surveys | cave file | `join`, `map` |
-| Drawings that span surveys | the cave's `scraps/` | `.th2` read in at the top level |
 
 Not stored, because they are rebuilt when needed: station positions, loop closure and passage fill.
 
@@ -70,9 +67,9 @@ Not stored, because they are rebuilt when needed: station positions, loop closur
 3. **One survey per survey file** at the top level. It can have nested `surveys`, but the folders in `surveys/` are one level only.
 4. **The survey file is the source of record for shots.** Every shot is in it, including those read off a page. A page's shots in its scraps file record what was written there. A page shot missing from the survey file is an error; one with other readings gives a note, and the survey file is used.
 5. **Every scraps file names its survey** in `survey_ref`.
-6. **A survey never refers to another survey.** It uses its own station names. Only the cave file equates them, and only drawings in the cave's own `scraps/` name stations as `name@survey`.
+6. **A survey never refers to another survey.** It uses its own station names. Only the cave file names stations as `name@survey` and equates them. So every scraps file is in a survey, and a cave has none of its own.
 7. **Equates are written out.** The same name in two surveys does not make it the same station.
-8. **Image paths are relative** (`../pages/book37-page10.jpg`) and stay inside the survey's folder, or the cave's for its own drawings. A page used by two surveys is copied into both. Only the pages used are kept, not whole notebook PDFs: an image's `source` can name the PDF and page.
+8. **Image paths are relative** (`../pages/book37-page10.jpg`) and stay inside the survey's folder. A page used by two surveys is copied into both. Only the pages used are kept, not whole notebook PDFs: an image's `source` can name the PDF and page.
 9. **A zip holds exactly one folder,** the archive's. Hidden files are left out.
 
 ## The cave file
@@ -99,7 +96,7 @@ Only `format`, `version`, `id` and `title` are required. `notes` and `meta` are 
 
 ### Joins and maps
 
-A scrap is named by its file, without `.scraps.json`, and its id: `book37-page10/plan-1`. Scrap ids are only unique within a file. In a cave file `@survey` follows, except for the cave's own `scraps/`.
+A scrap is named by its file, without `.scraps.json`, and its id: `book37-page10/plan-1`. Scrap ids are only unique within a file. In a cave file `@survey` follows.
 
 - `joins`: two scraps whose nearest open ends meet.
 - `maps`: scraps of one projection drawn together. `levels` go from the top down, for passages that cross. Without any maps, each projection is one map of all its scraps.
@@ -126,7 +123,8 @@ python tools/cavemap/archive.py create out samples/book37-page10/book37-page10.s
 | TopoDroid import | Not yet: use `create` on its output | |
 | Annotator | Not yet. It will also keep opening scraps files directly. | Not yet |
 
-## Not decided yet
+## Possible extensions
 
+- Drawings that span surveys, such as a junction room sketched with stations from both. A possible extension is a `scraps/` folder (and `pages/`) in the cave itself, whose drawings name stations as `name@survey`. Therion does the same: a `.th2` file read in at the cave level can use the stations of every survey below it. Until a drawing needs this, each scraps file belongs to one survey.
 - Maps made of other maps, and joining single walls by hand, as Therion can.
 - Exploration dates and teams, instrument calibration, copyright, surface terrain, photos and 3D scan meshes.

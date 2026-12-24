@@ -121,28 +121,23 @@ class ArchiveTest(unittest.TestCase):
 
         def broken(d):
             d.update(entrance="9@A", equates=[["2@A", "1@C"]])
-            d["joins"][0]["scraps"][0] = "p/plan-1"
+            d["joins"][0]["scraps"][0] = "q/plan-1@A"
             d["maps"][0]["projection"] = "extended"
         self.edit(cave / "Cave.cave.json", broken)
         text = "\n".join(self.problems(cave))
-        for part in ("entrance: unknown station '9@A'", "unknown station '1@C'", "unknown scrap 'p/plan-1'", "is plan, not extended"):
+        for part in ("entrance: unknown station '9@A'", "unknown station '1@C'", "unknown scrap 'q/plan-1@A'", "is plan, not extended"):
             self.assertIn(part, text)
 
-    def test_cave_shared_scraps(self):
+    def test_cave_has_no_scraps_of_its_own(self):
         cave = self.cave()
-        (cave / "scraps").mkdir()
-        doc = small_survey("Cave", "plan-1", [("2@A", "3@B")])[1]
-        archive.write_json(cave / "scraps" / "both.scraps.json", doc)
-        self.edit(cave / "Cave.cave.json", lambda d: d["maps"][0]["levels"].append(["both/plan-1"]))
-        self.assertEqual(self.problems(cave), [])
-        self.edit(cave / "scraps" / "both.scraps.json", lambda d: d["scraps"][0]["stations"][0].update(name="2"))
-        self.assertIn("unknown station '2'", self.problems(cave)[0])
+        shutil.copytree(cave / "surveys" / "A" / "scraps", cave / "scraps")
+        self.assertIn("a cave has no scraps of its own", self.problems(cave)[0])
 
     def test_survey_cannot_name_another(self):
         cave = self.cave()
         self.edit(cave / "surveys" / "A" / "scraps" / "p.scraps.json",
                   lambda d: d["scraps"][0]["stations"][0].update(name="1@B"))
-        self.assertIn("only a cave can refer to one", self.problems(cave)[0])
+        self.assertIn("is in another survey", self.problems(cave)[0])
 
     def test_pack_without_locations(self):
         cave = self.cave()

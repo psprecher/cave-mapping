@@ -480,8 +480,8 @@
     },
     "scrap_ref": {
       "type": "string",
-      "pattern": "^[^/@]+/[A-Za-z0-9_.:-]+(@[A-Za-z][A-Za-z0-9_]*)?$",
-      "description": "A scrap: its scraps file's name without .scraps.json, a slash and its id, as in book37-page10/plan-1. In a cave file, followed by @ and the survey, unless the scraps file is the cave's own."
+      "pattern": "^[^/@]+/[A-Za-z0-9_.:-]+$",
+      "description": "A scrap of this survey: its scraps file's name without .scraps.json, a slash and its id, as in book37-page10/plan-1."
     },
     "join": {
       "type": "object",
