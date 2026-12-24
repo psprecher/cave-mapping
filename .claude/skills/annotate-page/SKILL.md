@@ -5,10 +5,12 @@ description: Fully annotate one scanned cave sketch page end to end (plan sectio
 
 # Annotate a scanned sketch page end to end
 
-The result is a folder `samples/<page>/` with the scan, the annotation specs and outputs of each step, and one
+The working folder is `samples/annotation/<page>/`, with the scan, the annotation specs and outputs of each step, and one
 scraps file, `<page>.scraps.json` ([docs/DATA_FORMAT.md](../../../docs/DATA_FORMAT.md)), that opens in the
-annotator (`editor/`). Each step below can be rerun on its own. `samples/book37-page10/` (plans) and
-`samples/book37-page11/` (profiles, with the shots on page 10) are the worked examples.
+annotator (`editor/`). Each step below can be rerun on its own. `samples/annotation/book37-page10/` (plans) and
+`samples/annotation/book37-page11/` (profiles, with the shots on page 10) are the worked examples.
+The finished survey goes in `samples/surveys/<id>/` ([docs/ARCHIVE_FORMAT.md](../../../docs/ARCHIVE_FORMAT.md)), which is
+the master copy from then on.
 
 This skill grows step by step. It covers, so far: plan sections, extended profiles, cross sections, the scale bar, the north arrow,
 the page number, the survey info and shots written on the page, and the survey stations on the sketch.
@@ -16,7 +18,7 @@ Ledges, floor symbols and notes are not part of it yet.
 
 ## Setup
 
-1. Put the scan in `samples/<page>/` as a JPEG. The page id is its file name without the extension
+1. Put the scan in `samples/annotation/<page>/` as a JPEG. The page id is its file name without the extension
    (`book37-page10.jpg` is `book37-page10`). A PDF is converted to JPEG first.
 2. Install the tools: `pip install -r tools/plan_sections/requirements.txt -r tools/cross_sections/requirements.txt scipy opencv-python-headless`.
    (`tools/cross_sections/requirements.txt` leaves out scipy, which its script needs.)
@@ -36,22 +38,28 @@ Ledges, floor symbols and notes are not part of it yet.
    `stations.spec.json`.
    **Check the views, then mark the shots** left, right or vertical, when the page has profiles. See "Shots in the
    profile" below; needs the stations.
-5. **Build the scraps file:** `python tools/cavemap/build_scraps.py samples/<page>`, then
-   `python tools/cavemap/validate.py samples/<page>/<page>.scraps.json`. The build script reads the outputs of
+5. **Build the scraps file:** `python tools/cavemap/build_scraps.py samples/annotation/<page>`, then
+   `python tools/cavemap/validate.py samples/annotation/<page>/<page>.scraps.json`. The build script reads the outputs of
    steps 1 to 4 and replaces the whole scraps file.
 6. **Check it in the annotator.** Run `npm run dev` in `editor/` and open
-   `http://localhost:5173/?file=/@fs/<repo path>/samples/<page>/<page>.scraps.json`. The scale bar and north
+   `http://localhost:5173/?file=/@fs/<repo path>/samples/annotation/<page>/<page>.scraps.json`. The scale bar and north
    arrow are drawn in magenta, and the Scale and north panel shows px/m and north. Shot boxes are drawn in teal
    with their stations beside them, and the survey info box dashed; stations are black triangles with their
    full numbers; check that each box sits on what it holds,
    and that the Survey info panel reads right. Take a screenshot for the person.
-7. **Therion map.** With `therion` installed (`sudo apt install therion poppler-utils`), run
-   `python tools/therion/export_therion.py samples/<page>/<page>.scraps.json --run --png`. It writes
-   `samples/<page>/therion/` (`.th`, `.th2`, `thconfig`, PDF and PNG preview). Check the preview against the scan:
+7. **Survey folder.** When every page of the survey is done and checked, run
+   `python tools/cavemap/archive.py create samples/surveys samples/annotation/<page>/<page>.scraps.json [more pages]`, then
+   `python tools/cavemap/archive.py check samples/surveys/<id>`. Then keep one copy of the scan: set `image` in the
+   specs and their outputs to `../../surveys/<id>/pages/<page>.jpg`, and delete the scan in the working folder.
+   Git ignores the working scraps file. `create` never overwrites an existing survey folder: it may hold edits made in
+   the annotator, so ask the person before replacing it.
+8. **Therion map.** With `therion` installed (`sudo apt install therion poppler-utils`), run
+   `python tools/therion/export_therion.py samples/surveys/<id> -o samples/exports/<id> --run --png`. It writes
+   the export there (`.th`, `.th2`, `thconfig`, PDF and PNG preview). Check the preview against the scan:
    passage filled, columns left white, each cross section beside its cut with the arrows pointing the way the
    tick does. Fix any Therion warning in the scraps data, not in the output (see tools/therion/README.md).
    Skip this step if Therion can't be installed, and say so.
-8. **Report.** Give the numbers (scraps, lines, cuts, px/m, north, shots) and list anything you were unsure of. Attach the
+9. **Report.** Give the numbers (scraps, lines, cuts, px/m, north, shots) and list anything you were unsure of. Attach the
    images of each step, and the Therion preview.
 
 ## Plan or profile
@@ -71,7 +79,7 @@ projected, **do not annotate it**: list it under `manual_review` in `plan-sectio
 **Check every drawing against the shots** once its stations are in and the scraps file is built:
 
 ```
-python tools/stations/profile_shots.py samples/<page>/<page>.scraps.json [--survey samples/<shots page>/<shots page>.scraps.json]
+python tools/stations/profile_shots.py samples/annotation/<page>/<page>.scraps.json [--survey samples/annotation/<shots page>/<shots page>.scraps.json]
 ```
 
 For each scrap it prints how far the stations are from a plan, an extended profile and a projected profile of the
@@ -113,13 +121,13 @@ list against the sketch (the direction should change only where the drawing doub
 that has the shots and rebuild that page:
 
 ```
-python tools/stations/profile_shots.py samples/<page>/<page>.scraps.json --survey samples/<shots page>/<shots page>.scraps.json \
-  --write samples/<shots page>/survey.json
-python tools/cavemap/build_scraps.py samples/<shots page>
+python tools/stations/profile_shots.py samples/annotation/<page>/<page>.scraps.json --survey samples/annotation/<shots page>/<shots page>.scraps.json \
+  --write samples/annotation/<shots page>/survey.json
+python tools/cavemap/build_scraps.py samples/annotation/<shots page>
 ```
 
-Shots that no profile shows are left unmarked. Then make the Therion map with
-`--with samples/<page>/<page>.scraps.json`, which adds the extended profile, and check it against the sketch.
+Shots that no profile shows are left unmarked. The Therion map then also has the
+extended profile; check it against the sketch.
 
 ## Scale bar and north arrow
 
@@ -146,7 +154,7 @@ Both are drawn by hand near the top of the drawing page, and their form varies b
 
 The annotator's Scale (M) and North (N) tools do the same snapping on screen (Alt places a point freely).
 
-Write `samples/<page>/calibration.json`:
+Write `samples/annotation/<page>/calibration.json`:
 
 ```json
 {
@@ -181,7 +189,7 @@ bottom right). A scan is normally a two-page spread, and there is one number per
 Keep the number as text, exactly as written (`37-17`, `12a`). It is not the page of the scanned PDF, which
 is in the page id (`book37-page10`).
 
-Write `samples/<page>/page.json`:
+Write `samples/annotation/<page>/page.json`:
 
 ```json
 {
@@ -248,7 +256,7 @@ The shot list (usually the left page of a spread) has one row per shot. Read eve
    shot: they are read by hand and still need a person to check them. Values that look odd but are clearly
    written (a 0.43 m shot) are kept as written.
 
-Write `samples/<page>/survey.json`, with the survey info and the shots:
+Write `samples/annotation/<page>/survey.json`, with the survey info and the shots:
 
 ```json
 {
@@ -292,7 +300,7 @@ look like stations, and some stations are not labelled at all. The shots tell yo
    shots, and explain it in the `note`, with the label as written.
 2. **Which drawing each station is in.** Each plan scrap covers a run of stations. A station where two
    drawings meet (Book 37: 130 and 137) is drawn in both, once in each scrap, at different places.
-3. **Write `samples/<page>/stations.spec.json`** with what you found so far:
+3. **Write `samples/annotation/<page>/stations.spec.json`** with what you found so far:
 
    ```json
    {
@@ -308,7 +316,7 @@ look like stations, and some stations are not labelled at all. The shots tell yo
    ```
 
 4. **Project the rest from the shots:**
-   `python tools/stations/project_stations.py samples/<page>/<page>.scraps.json samples/<page>/stations.spec.json --sheet /tmp/sheet.jpg`.
+   `python tools/stations/project_stations.py samples/annotation/<page>/<page>.scraps.json samples/annotation/<page>/stations.spec.json --sheet /tmp/sheet.jpg`.
    For each scrap it fits the line plot (horizontal projection of the shots, at the page scale and north) onto
    the stations found, prints how far each found station is from the fit, predicts the missing ones and lists
    dot candidates near each. The sheet has a zoomed tile per station: blue cross = prediction (circle = 0.5 m),

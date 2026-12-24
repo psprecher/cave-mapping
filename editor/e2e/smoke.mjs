@@ -31,7 +31,7 @@ try {
       createWritable: async () => ({ write: async (t) => (window.__saved = t), close: async () => {} }),
     });
   });
-  await page.goto(`http://localhost:5199/?file=/@fs${repo}/samples/book37-page10/book37-page10.scraps.json`);
+  await page.goto(`http://localhost:5199/?file=/@fs${repo}/samples/surveys/CI124_knee_print/scraps/book37-page10.scraps.json`);
   await page.waitForSelector('#overlay .line');
   const lines0 = await page.locator('#overlay .line').count();
   check(lines0 > 20, `opens Book 37 with ${lines0} lines drawn`);
@@ -377,7 +377,7 @@ try {
 
   // A profile page: Book 37 page 11, with the up direction set by hand.
   page.on('dialog', (d) => d.accept());
-  await page.goto(`http://localhost:5199/?file=/@fs${repo}/samples/book37-page11/book37-page11.scraps.json`);
+  await page.goto(`http://localhost:5199/?file=/@fs${repo}/samples/surveys/CI124_knee_print/scraps/book37-page11.scraps.json`);
   await page.waitForSelector('#overlay .line');
   check((await page.locator('#overlay .direction-arrow').count()) === 3, 'draws an up arrow on each profile');
   await page.locator('#scrapList li', { hasText: 'extended-1' }).click();

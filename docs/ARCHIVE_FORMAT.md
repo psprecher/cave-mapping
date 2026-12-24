@@ -28,6 +28,8 @@ CI124_knee_print/
   output/                          optional: finished maps, which can be rebuilt
 ```
 
+A full example is [samples/surveys/CI124_knee_print](../samples/surveys/CI124_knee_print/).
+
 ## Cave archive
 
 `Calenturas.cave.zip`, or the folder:
@@ -117,7 +119,7 @@ python tools/cavemap/archive.py check CI124_knee_print.survey.zip
 python tools/cavemap/archive.py pack CI124_knee_print
 python tools/cavemap/archive.py unpack CI124_knee_print.survey.zip
 python tools/cavemap/archive.py create-cave out Calenturas CI124_knee_print.survey.zip CV_main.survey.zip
-python tools/cavemap/archive.py create out samples/book37-page10/book37-page10.scraps.json samples/book37-page11/book37-page11.scraps.json
+python tools/cavemap/archive.py create out page10.scraps.json page11.scraps.json
 ```
 
 `create-cave` copies survey archives, folders or zips, into a new cave and lists the equates that are missing, ready to paste into the cave file. `--reuse-stations` turns strict station names off.

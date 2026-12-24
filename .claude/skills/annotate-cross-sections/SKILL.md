@@ -15,7 +15,7 @@ Tools are in `tools/cross_sections/` (`pip install -r tools/cross_sections/requi
 - `crop_grid.py`: a zoomed crop with pixel rulers, for reading coordinates by eye.
 - `annotate_cross_sections.py`: turns a spec of hand-read marks into the image and JSON. It finds the regions and fits the boxes itself.
 
-The worked example is `samples/book37-page10/`: `cross-sections.spec.json` is the input, and `cross-sections.json` and `book37-page10-cross-sections.jpg` are the output.
+The worked example is `samples/annotation/book37-page10/`: `cross-sections.spec.json` is the input, and `cross-sections.json` and `book37-page10-cross-sections.jpg` are the output.
 
 ## How cross sections are drawn (conventions confirmed by the surveyor)
 
@@ -38,7 +38,7 @@ The worked example is `samples/book37-page10/`: `cross-sections.spec.json` is th
    - `tick`: the tip of the tick.
 
    Check that `from`→`to` crosses the passage, and that the tick is roughly perpendicular to the cut. If you can't find the far-side mark, look again: every cut has one. A mark you took for a station number, a ledge tick or a label may be the one.
-4. **Write the spec** next to the scan, as `samples/<page>/cross-sections.spec.json`:
+4. **Write the spec** next to the scan, as `samples/annotation/<page>/cross-sections.spec.json`:
    ```json
    {"image": "book37-page10.jpg", "title": "Book 37, page 10: cross sections", "north_deg": 0,
     "sections": [{"id": 1, "search_box": [x0, y0, x1, y1],
@@ -47,7 +47,7 @@ The worked example is `samples/book37-page10/`: `cross-sections.spec.json` is th
    ```
    `north_deg` is the page bearing of the north arrow, clockwise from straight up. Use 0 when north is up the page.
 5. **Run it:**
-   `python tools/cross_sections/annotate_cross_sections.py <scan> <spec> samples/<page>/<page>-cross-sections.jpg samples/<page>/cross-sections.json`
+   `python tools/cross_sections/annotate_cross_sections.py <scan> <spec> samples/annotation/<page>/<page>-cross-sections.jpg samples/annotation/<page>/cross-sections.json`
 6. **Check the output up close.** Crop each box at ×3 and draw the region polygons from the JSON over the raw scan.
    - Every profile should have its region(s), and each region should follow the middle of the pencil line into sharp corners.
    - A column should leave an unfilled strip between its regions.

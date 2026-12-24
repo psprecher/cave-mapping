@@ -13,37 +13,31 @@ sudo apt install therion poppler-utils
 ## Make a map
 
 ```
-python tools/therion/export_therion.py samples/book37-page10/book37-page10.scraps.json --run --png
+python tools/therion/export_therion.py samples/surveys/CI124_knee_print -o samples/exports/CI124_knee_print --run --png
 ```
 
-This writes into `samples/book37-page10/therion/`:
+The input is a [survey archive](../../docs/ARCHIVE_FORMAT.md), as a folder or a zip. This is how the sample output in [samples/exports](../../samples/exports/CI124_knee_print/) was made:
 
 | File | What it is |
 |---|---|
-| `book37-page10.th` | The survey `CI124_knee_print` (from `survey_info.id`), with title, date, team and the shots read off the page |
-| `book37-page10.th2` | One Therion scrap per cavemap scrap |
-| `thconfig` | Layout (1:200, grey passage fill) and the PDF export |
-| `book37-page10.pdf`, `.png` | The map, and a 100 dpi preview |
+| `CI124_knee_print.th` | The survey, with title, date, team and shots |
+| `book37-page10.th2`, `book37-page11.th2` | One file per scraps file, with one Therion scrap per cavemap scrap |
+| `thconfig` | Layout (1:200, grey passage fill) and the PDF exports |
+| `CI124_knee_print.pdf`, `.png` | The plan map, and a 100 dpi preview |
+| `CI124_knee_print-extended.pdf`, `.png` | The extended profile map, when the survey has profiles |
 
-Sketches of the same survey on other pages, such as its profiles, are added with `--with`. Their shots stay on the first page, and their `survey_ref` must name its survey:
+Without `-o`, the output goes to `output/therion/` in the folder, or to `<id>-therion/` beside the zip.
+
+A single scraps file works too, if it has the shots. The output goes to `therion/` beside it. Sketches of the same survey on other pages, such as its profiles, are added with `--with`; their `survey_ref` must name its survey:
 
 ```
-python tools/therion/export_therion.py samples/book37-page10/book37-page10.scraps.json \
-  --with samples/book37-page11/book37-page11.scraps.json --run --png
+python tools/therion/export_therion.py page10.scraps.json --with page11.scraps.json --run --png
 ```
-
-This adds `book37-page11.th2`, and `book37-page10-extended.pdf` and `.png`, the extended profile map. It is how the sample output was made.
 
 Imported surveys have their shots in a survey file. Give that file instead, and every scraps file beside it whose `survey_ref` names the survey goes on the map (or only the ones listed after `--with`):
 
 ```
 python tools/therion/export_therion.py My_Cave/My_Cave.survey.json --run --png
-```
-
-A [survey archive](../../docs/ARCHIVE_FORMAT.md) works the same way, as a folder or a zip. The output goes to `output/therion/` in the folder, or to `<id>-therion/` beside the zip:
-
-```
-python tools/therion/export_therion.py CI124_knee_print.survey.zip --run --png
 ```
 
 A cave archive cannot be exported as a whole yet.

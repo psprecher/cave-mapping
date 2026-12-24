@@ -436,8 +436,18 @@ def pack(folder, out=None, locations=True):
     return out
 
 
+def dump(doc):
+    """JSON with each coordinate pair on one line, so diffs stay readable. The annotator writes the same style."""
+    text = json.dumps(doc, indent=2, ensure_ascii=False)
+    text = re.sub(r"\[\s+(-?\d+(?:\.\d+)?),\s+(-?\d+(?:\.\d+)?)\s+\]", r"[\1, \2]", text)
+    text = re.sub(r"\[\s+(-?\d+),\s+(-?\d+),\s+(-?\d+),\s+(-?\d+)\s+\]", r"[\1, \2, \3, \4]", text)
+    text = re.sub(r"\[\s+(\[-?\d+, -?\d+\](?:,\s+\[-?\d+, -?\d+\])*)\s+\]",
+                  lambda m: "[" + re.sub(r",\s+", ", ", m.group(1)) + "]", text)
+    return text + "\n"
+
+
 def write_json(path, doc):
-    Path(path).write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    Path(path).write_text(dump(doc), encoding="utf-8", newline="\n")
 
 
 def survey_from_pages(docs):

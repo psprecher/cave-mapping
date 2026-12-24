@@ -11,7 +11,7 @@ Status: early design. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the h
 - [SACS cave map symbols](https://sacs.caves.org/resources/symbols-full.pdf): the full list of cave symbols used in sketches.
 - [Cave Sketch Symbol Sheet](https://static1.squarespace.com/static/5d2f9f3650b8c90001ec831c/t/5e03d7ed3c0d2457768679e4/1577310190577/Cave+Sketch+Symbol+Sheet.pdf) by Derek Bristol (from [derekbristol.com/survey-efficiency](https://www.derekbristol.com/survey-efficiency)): a one-page cheat sheet of sketch symbols.
 - [Therion](https://github.com/therion/therion) and [TopoDroid](https://github.com/marcocorvi/topodroid): open-source cave surveying tools we draw ideas from. Annotations will be stored in one of their formats, or one close to them.
-- [samples/](samples/): sample scanned pages with descriptions of their contents, starting with [Book 37, page 10](samples/book37-page10/README.md) (plans), its profiles on [page 11](samples/book37-page11/README.md) and [Book 47, page 30](samples/book47-page30/README.md).
+- [samples/](samples/README.md): a complete sample survey, its exports, and how the scanned pages were annotated: [Book 37, page 10](samples/annotation/book37-page10/README.md) (plans), its profiles on [page 11](samples/annotation/book37-page11/README.md) and [Book 47, page 30](samples/annotation/book47-page30/README.md).
 
 ## Tools
 

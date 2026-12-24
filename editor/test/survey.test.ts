@@ -7,7 +7,7 @@ import { addShot, missing, normBox, parseReading, removeShot, renderShots, setSh
 import { validateDoc } from '../src/validate';
 
 // Book 37 without its shots, to add them from scratch.
-const book37 = JSON.stringify({ ...JSON.parse(readFileSync(new URL('../../samples/book37-page10/book37-page10.scraps.json', import.meta.url), 'utf8')), survey: null });
+const book37 = JSON.stringify({ ...JSON.parse(readFileSync(new URL('../../samples/surveys/CI124_knee_print/scraps/book37-page10.scraps.json', import.meta.url), 'utf8')), survey: null });
 
 describe('survey shots', () => {
   it('reads numbers as written in survey notes', () => {
@@ -66,7 +66,7 @@ describe('survey shots', () => {
   });
 
   it('reads the Book 37 sample shots', () => {
-    const doc = parseScraps(readFileSync(new URL('../../samples/book37-page10/book37-page10.scraps.json', import.meta.url), 'utf8'));
+    const doc = parseScraps(readFileSync(new URL('../../samples/surveys/CI124_knee_print/scraps/book37-page10.scraps.json', import.meta.url), 'utf8'));
     const sv = surveyOf(doc)!;
     expect(sv.shots).toHaveLength(22);
     expect(shotSummary(sv.shots[6], sv.units)).toBe('CI127 → CI128  4.75 m  99.5°  +33°  ←');

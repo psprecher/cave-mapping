@@ -1,7 +1,7 @@
 encoding utf-8
 # Made by tools/therion/export_therion.py from the cavemap scraps file. Do not edit.
 
-scrap plan-1 -projection plan -title "Sump to 130 (stations 123-130)"
+scrap book37-page10_plan-1 -projection plan -title "Sump to 130 (stations 123-130)"
   point 2114 1899 station -name CI123
   point 2114 1899 station -name CI124
   point 2295 1720 station -name CI125
@@ -11,7 +11,7 @@ scrap plan-1 -projection plan -title "Sump to 130 (stations 123-130)"
   point 2668 1488 station -name CI128
   point 2615 1345 station -name CI129
   point 2722 1258 station -name CI130
-  line wall -id plan-1-w1
+  line wall -id book37-page10_plan-1-w1
     2053 1997
     2055 1987
     2055 1970
@@ -115,14 +115,14 @@ scrap plan-1 -projection plan -title "Sump to 130 (stations 123-130)"
     2709 1240
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id plan-1-w2 -subtype invisible
+  line wall -id book37-page10_plan-1-w2 -subtype invisible
     2709 1240
     2712 1241
     2767 1300
     2768 1306
     2765 1312
   endline
-  line wall -id plan-1-w3
+  line wall -id book37-page10_plan-1-w3
     2765 1312
     2756 1320
     2744 1326
@@ -146,13 +146,13 @@ scrap plan-1 -projection plan -title "Sump to 130 (stations 123-130)"
     2676 1500
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id plan-1-w4 -subtype invisible
+  line wall -id book37-page10_plan-1-w4 -subtype invisible
     2676 1500
     2678 1502
     2679 1508
     2678 1517
   endline
-  line wall -id plan-1-w5
+  line wall -id book37-page10_plan-1-w5
     2678 1517
     2679 1518
     2676 1527
@@ -197,13 +197,13 @@ scrap plan-1 -projection plan -title "Sump to 130 (stations 123-130)"
     2420 1857
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id plan-1-w6 -subtype invisible
+  line wall -id book37-page10_plan-1-w6 -subtype invisible
     2420 1857
     2383 1871
     2379 1871
     2371 1860
   endline
-  line wall -id plan-1-w7
+  line wall -id book37-page10_plan-1-w7
     2371 1860
     2370 1856
     2365 1851
@@ -236,7 +236,7 @@ scrap plan-1 -projection plan -title "Sump to 130 (stations 123-130)"
     2104 2002
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id plan-1-w8 -subtype invisible
+  line wall -id book37-page10_plan-1-w8 -subtype invisible
     2104 2002
     2102 2004
     2054 2007
@@ -246,15 +246,15 @@ scrap plan-1 -projection plan -title "Sump to 130 (stations 123-130)"
     2520 1619
     2403 1615
   endline
-  point 2647 1608.5 section -scrap xs-5
+  point 2647 1608.5 section -scrap book37-page10_xs-5
   line section -direction both
     2617 1578
     2517 1444
   endline
-  point 2324.5 1504 section -scrap xs-6
+  point 2324.5 1504 section -scrap book37-page10_xs-6
 endscrap
 
-scrap plan-2 -projection plan -title "130 to 137"
+scrap book37-page10_plan-2 -projection plan -title "130 to 137"
   point 1649 1255 station -name CI130
   point 1727 1161 station -name CI131
   point 1909 1038 station -name CI132
@@ -263,7 +263,7 @@ scrap plan-2 -projection plan -title "130 to 137"
   point 2305 1104 station -name CI135
   point 2340 999 station -name CI136
   point 2518 1138 station -name CI137
-  line wall -id plan-2-w1
+  line wall -id book37-page10_plan-2-w1
     1622 1243
     1628 1232
     1639 1222
@@ -293,7 +293,7 @@ scrap plan-2 -projection plan -title "130 to 137"
     1935 997
   endline
   # Dashed wall on the sketch, traced by hand.
-  line wall -id plan-2-w2 -subtype presumed
+  line wall -id book37-page10_plan-2-w2 -subtype presumed
     1935 997
     1926 973
     1931 966
@@ -305,7 +305,7 @@ scrap plan-2 -projection plan -title "130 to 137"
     1964 992
     1965 998
   endline
-  line wall -id plan-2-w3
+  line wall -id book37-page10_plan-2-w3
     1965 998
     1977 1008
     1994 1036
@@ -361,14 +361,14 @@ scrap plan-2 -projection plan -title "130 to 137"
     2517 1128
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id plan-2-w4 -subtype invisible
+  line wall -id book37-page10_plan-2-w4 -subtype invisible
     2517 1128
     2516 1137
     2512 1140
     2494 1165
     2482 1159
   endline
-  line wall -id plan-2-w5
+  line wall -id book37-page10_plan-2-w5
     2482 1159
     2469 1155
     2465 1152
@@ -452,7 +452,7 @@ scrap plan-2 -projection plan -title "130 to 137"
     1737 1288
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id plan-2-w6 -subtype invisible
+  line wall -id book37-page10_plan-2-w6 -subtype invisible
     1737 1288
     1727 1293
     1711 1307
@@ -466,25 +466,25 @@ scrap plan-2 -projection plan -title "130 to 137"
     1592 1219
     1727 1306
   endline
-  point 1864 1327.5 section -scrap xs-1
+  point 1864 1327.5 section -scrap book37-page10_xs-1
   line section -direction both
     1910 1169
     2047 1041
   endline
-  point 1845 1231 section -scrap xs-2
+  point 1845 1231 section -scrap book37-page10_xs-2
   line section -direction both
     2280 1169
     2167 1023
   endline
-  point 2288 1289.5 section -scrap xs-3
+  point 2288 1289.5 section -scrap book37-page10_xs-3
   line section -direction both
     2372 1156
     2447 1044
   endline
-  point 2586 963.5 section -scrap xs-4
+  point 2586 963.5 section -scrap book37-page10_xs-4
 endscrap
 
-scrap plan-3 -projection plan -title "137 to 143"
+scrap book37-page10_plan-3 -projection plan -title "137 to 143"
   point 1653 303 station -name CI137
   point 1664 443 station -name CI138
   point 1813 510 station -name CI139
@@ -492,7 +492,7 @@ scrap plan-3 -projection plan -title "137 to 143"
   point 1992 426 station -name CI141
   point 2130 476 station -name CI142
   point 2456 443 station -name CI143
-  line wall -id plan-3-w1
+  line wall -id book37-page10_plan-3-w1
     1632 278
     1648 295
     1652 305
@@ -511,7 +511,7 @@ scrap plan-3 -projection plan -title "137 to 143"
     1801 368
   endline
   # Dashed wall on the sketch, traced by hand.
-  line wall -id plan-3-w2 -subtype presumed
+  line wall -id book37-page10_plan-3-w2 -subtype presumed
     1801 368
     1808 359
     1808 352
@@ -520,7 +520,7 @@ scrap plan-3 -projection plan -title "137 to 143"
     1831 296
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id plan-3-w3 -subtype invisible
+  line wall -id book37-page10_plan-3-w3 -subtype invisible
     1831 296
     1834 295
     1859 303
@@ -528,7 +528,7 @@ scrap plan-3 -projection plan -title "137 to 143"
     1864 312
   endline
   # Dashed wall on the sketch, traced by hand.
-  line wall -id plan-3-w4 -subtype presumed
+  line wall -id book37-page10_plan-3-w4 -subtype presumed
     1864 312
     1865 348
     1870 355
@@ -537,7 +537,7 @@ scrap plan-3 -projection plan -title "137 to 143"
     1940 357
     1987 358
   endline
-  line wall -id plan-3-w5
+  line wall -id book37-page10_plan-3-w5
     1987 358
     1994 359
     2009 365
@@ -589,28 +589,28 @@ scrap plan-3 -projection plan -title "137 to 143"
     2598 368
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id plan-3-w6 -subtype invisible
+  line wall -id book37-page10_plan-3-w6 -subtype invisible
     2598 368
     2602 368
     2610 377
     2610 380
     2598 391
   endline
-  line wall -id plan-3-w7
+  line wall -id book37-page10_plan-3-w7
     2598 391
     2590 406
     2582 412
     2564 432
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id plan-3-w8 -subtype invisible
+  line wall -id book37-page10_plan-3-w8 -subtype invisible
     2564 432
     2562 432
     2552 422
     2552 419
     2557 413
   endline
-  line wall -id plan-3-w9
+  line wall -id book37-page10_plan-3-w9
     2557 413
     2559 407
     2559 400
@@ -677,28 +677,28 @@ scrap plan-3 -projection plan -title "137 to 143"
     1839 587
   endline
   # Dashed wall on the sketch, traced by hand.
-  line wall -id plan-3-w10 -subtype presumed
+  line wall -id book37-page10_plan-3-w10 -subtype presumed
     1839 587
     1840 595
     1848 612
     1848 616
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id plan-3-w11 -subtype invisible
+  line wall -id book37-page10_plan-3-w11 -subtype invisible
     1848 616
     1846 618
     1841 618
     1838 615
   endline
   # Dashed wall on the sketch, traced by hand.
-  line wall -id plan-3-w12 -subtype presumed
+  line wall -id book37-page10_plan-3-w12 -subtype presumed
     1838 615
     1834 602
     1829 592
     1823 588
     1816 592
   endline
-  line wall -id plan-3-w13
+  line wall -id book37-page10_plan-3-w13
     1816 592
     1802 595
     1793 595
@@ -716,13 +716,13 @@ scrap plan-3 -projection plan -title "137 to 143"
     1708 548
   endline
   # Dashed wall on the sketch, traced by hand.
-  line wall -id plan-3-w14 -subtype presumed
+  line wall -id book37-page10_plan-3-w14 -subtype presumed
     1708 548
     1690 549
     1681 559
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id plan-3-w15 -subtype invisible
+  line wall -id book37-page10_plan-3-w15 -subtype invisible
     1681 559
     1678 559
     1671 551
@@ -730,7 +730,7 @@ scrap plan-3 -projection plan -title "137 to 143"
     1677 546
   endline
   # Dashed wall on the sketch, traced by hand.
-  line wall -id plan-3-w16 -subtype presumed
+  line wall -id book37-page10_plan-3-w16 -subtype presumed
     1677 546
     1683 541
     1701 515
@@ -744,12 +744,12 @@ scrap plan-3 -projection plan -title "137 to 143"
   endline
   # plan-3-w17 left out: shorter than 0.2 m (Therion closes the gap)
   # Dashed wall on the sketch, traced by hand.
-  line wall -id plan-3-w18 -subtype presumed
+  line wall -id book37-page10_plan-3-w18 -subtype presumed
     1668 456
     1665 453
     1664 444
   endline
-  line wall -id plan-3-w19
+  line wall -id book37-page10_plan-3-w19
     1664 444
     1650 430
     1647 415
@@ -761,14 +761,14 @@ scrap plan-3 -projection plan -title "137 to 143"
     1592 306
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id plan-3-w20 -subtype invisible
+  line wall -id book37-page10_plan-3-w20 -subtype invisible
     1592 306
     1592 303
     1621 273
     1632 278
   endline
   # Column outline.
-  line wall -id plan-3-w21 -close on -outline in
+  line wall -id book37-page10_plan-3-w21 -close on -outline in
     1710 403
     1714 399
     1715 395
@@ -782,14 +782,14 @@ scrap plan-3 -projection plan -title "137 to 143"
     1697 403
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id plan-3-w22 -subtype invisible -outline in
+  line wall -id book37-page10_plan-3-w22 -subtype invisible -outline in
     1686 465
     1701 484
     1702 489
     1704 491
   endline
   # Column outline.
-  line wall -id plan-3-w23 -outline in
+  line wall -id book37-page10_plan-3-w23 -outline in
     1704 491
     1712 490
     1718 485
@@ -805,7 +805,7 @@ scrap plan-3 -projection plan -title "137 to 143"
     1686 465
   endline
   # Dashed wall on the sketch, traced by hand.
-  line wall -id plan-3-w24 -subtype presumed -outline in
+  line wall -id book37-page10_plan-3-w24 -subtype presumed -outline in
     1945 380
     1940 382
     1931 382
@@ -816,7 +816,7 @@ scrap plan-3 -projection plan -title "137 to 143"
     1865 390
   endline
   # Column outline.
-  line wall -id plan-3-w25 -outline in
+  line wall -id book37-page10_plan-3-w25 -outline in
     1865 390
     1844 390
     1829 415
@@ -851,17 +851,17 @@ scrap plan-3 -projection plan -title "137 to 143"
     1905 536
     1842 478
   endline
-  point 2003.5 621 section -scrap xs-7
+  point 2003.5 621 section -scrap book37-page10_xs-7
   line section -direction both
     2255 518
     2199 394
   endline
-  point 2319.5 614 section -scrap xs-8
+  point 2319.5 614 section -scrap book37-page10_xs-8
 endscrap
 
 # Top of the 130-131 passage, by 130. Zigzag leader up to an oval profile
-scrap xs-1 -projection none -title "Cross section 1" -scale [37.6 1 m]
-  line wall -id xs-1-w1 -close on
+scrap book37-page10_xs-1 -projection none -title "Cross section 1" -scale [37.6 1 m]
+  line wall -id book37-page10_xs-1-w1 -close on
     1925 1365
     1912 1365
     1906 1361
@@ -891,8 +891,8 @@ scrap xs-1 -projection none -title "Cross section 1" -scale [37.6 1 m]
 endscrap
 
 # At 133, through the column. Two outlines because the column splits the passage
-scrap xs-2 -projection none -title "Cross section 2" -scale [37.6 1 m]
-  line wall -id xs-2-w1 -close on
+scrap book37-page10_xs-2 -projection none -title "Cross section 2" -scale [37.6 1 m]
+  line wall -id book37-page10_xs-2-w1 -close on
     1829 1240
     1824 1242
     1810 1233
@@ -904,7 +904,7 @@ scrap xs-2 -projection none -title "Cross section 2" -scale [37.6 1 m]
     1831 1222
     1831 1233
   endline
-  line wall -id xs-2-w2 -close on
+  line wall -id book37-page10_xs-2-w2 -close on
     1889 1243
     1885 1247
     1879 1249
@@ -921,8 +921,8 @@ scrap xs-2 -projection none -title "Cross section 2" -scale [37.6 1 m]
 endscrap
 
 # Between 134 and 135 (wide part). Long leader up to a flat oval
-scrap xs-3 -projection none -title "Cross section 3" -scale [37.6 1 m]
-  line wall -id xs-3-w1 -close on
+scrap book37-page10_xs-3 -projection none -title "Cross section 3" -scale [37.6 1 m]
+  line wall -id book37-page10_xs-3-w1 -close on
     2225 1303
     2231 1298
     2261 1284
@@ -946,8 +946,8 @@ scrap xs-3 -projection none -title "Cross section 3" -scale [37.6 1 m]
 endscrap
 
 # Between 135 and 137. Leader down to a tall profile (18 in the earlier image)
-scrap xs-4 -projection none -title "Cross section 4" -scale [37.6 1 m]
-  line wall -id xs-4-w1 -close on
+scrap book37-page10_xs-4 -projection none -title "Cross section 4" -scale [37.6 1 m]
+  line wall -id book37-page10_xs-4-w1 -close on
     2603 1009
     2599 1010
     2592 1007
@@ -981,8 +981,8 @@ scrap xs-4 -projection none -title "Cross section 4" -scale [37.6 1 m]
 endscrap
 
 # Passage below CV58 / GOES UP. Straight leader across to the profile
-scrap xs-5 -projection none -title "Cross section 5" -scale [37.6 1 m]
-  line wall -id xs-5-w1 -close on
+scrap book37-page10_xs-5 -projection none -title "Cross section 5" -scale [37.6 1 m]
+  line wall -id book37-page10_xs-5-w1 -close on
     2612 1628
     2612 1620
     2615 1616
@@ -1008,8 +1008,8 @@ scrap xs-5 -projection none -title "Cross section 5" -scale [37.6 1 m]
 endscrap
 
 # Near 128, across the sloping part. V-shaped leader to a large profile (19 in the earlier image)
-scrap xs-6 -projection none -title "Cross section 6" -scale [37.6 1 m]
-  line wall -id xs-6-w1 -close on
+scrap book37-page10_xs-6 -projection none -title "Cross section 6" -scale [37.6 1 m]
+  line wall -id book37-page10_xs-6-w1 -close on
     2260 1486
     2264 1481
     2270 1477
@@ -1053,8 +1053,8 @@ scrap xs-6 -projection none -title "Cross section 6" -scale [37.6 1 m]
 endscrap
 
 # Passage between 141 and 142. Zigzag leader up to a dome profile
-scrap xs-7 -projection none -title "Cross section 7" -scale [37.6 1 m]
-  line wall -id xs-7-w1 -close on
+scrap book37-page10_xs-7 -projection none -title "Cross section 7" -scale [37.6 1 m]
+  line wall -id book37-page10_xs-7-w1 -close on
     1978 609
     2000 611
     2028 610
@@ -1071,8 +1071,8 @@ scrap xs-7 -projection none -title "Cross section 7" -scale [37.6 1 m]
 endscrap
 
 # Between 142 and 143. Leader up to a low, flat profile
-scrap xs-8 -projection none -title "Cross section 8" -scale [37.6 1 m]
-  line wall -id xs-8-w1 -close on
+scrap book37-page10_xs-8 -projection none -title "Cross section 8" -scale [37.6 1 m]
+  line wall -id book37-page10_xs-8-w1 -close on
     2352 614
     2342 621
     2296 620

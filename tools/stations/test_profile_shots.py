@@ -39,7 +39,7 @@ class ProfileShotsTest(unittest.TestCase):
 
     def test_book37(self):
         def load(page):
-            with open(os.path.join(REPO, "samples", page, f"{page}.scraps.json")) as f:
+            with open(os.path.join(REPO, "samples", "surveys", "CI124_knee_print", "scraps", f"{page}.scraps.json")) as f:
                 return json.load(f)
         survey = load("book37-page10")["survey"]
         for page, view, count in (("book37-page10", "plan", 3), ("book37-page11", "extended", 2)):

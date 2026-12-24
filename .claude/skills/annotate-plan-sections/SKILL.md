@@ -12,7 +12,7 @@ The result is an annotated image and a JSON file for one scanned page. Each sepa
 
 Tools are in `tools/plan_sections/` (`pip install -r tools/plan_sections/requirements.txt`). `tools/cross_sections/crop_grid.py` makes zoomed crops with pixel rulers.
 
-The worked example is `samples/book37-page10/`: `plan-sections.spec.json` is the input, and `plan-sections.json` and `book37-page10-plan-sections.jpg` are the output.
+The worked example is `samples/annotation/book37-page10/`: `plan-sections.spec.json` is the input, and `plan-sections.json` and `book37-page10-plan-sections.jpg` are the output.
 
 ## Plan or profile
 
@@ -36,7 +36,7 @@ A plan section is one continuous drawing of passage. A page often has several, d
 1. **Annotate the cross sections first** (the `annotate-cross-sections` skill). The plan spec points at `cross-sections.json`, and every profile box in it is left out automatically.
 2. **Measure the grid angle of each page** of the spread (`python tools/calibration/grid_angle.py <scan> <x> <y>`). If either is off by 0.2 degrees or more, add `"pages": [{"box": [x0, y0, x1, y1], "grid_deg": 0.6}, ...]` to the spec, one box per page, split at the gutter. Without it, tilted grid lines are taken for walls and the fill leaks into square blocks (Book 37 p11).
    **Survey the page** and give each plan section a loose `search_box`, 20-40 px outside the drawing. It must not take in another plan section's walls.
-3. **Write the spec** next to the scan, as `samples/<page>/plan-sections.spec.json`:
+3. **Write the spec** next to the scan, as `samples/annotation/<page>/plan-sections.spec.json`:
    ```json
    {"image": "book37-page10.jpg", "title": "Book 37, page 10: plan view sections",
     "cross_sections": "cross-sections.json",
@@ -45,7 +45,7 @@ A plan section is one continuous drawing of passage. A page often has several, d
                   "confidence": "high", "note": "Where it is, and what is unsure"}]}
    ```
 4. **Run it:**
-   `python tools/plan_sections/annotate_plan_sections.py <scan> <spec> samples/<page>/<page>-plan-sections.jpg samples/<page>/plan-sections.json`
+   `python tools/plan_sections/annotate_plan_sections.py <scan> <spec> samples/annotation/<page>/<page>-plan-sections.jpg samples/annotation/<page>/plan-sections.json`
    It prints each box and, for each side, the pencil point that sets it (`edge_set_by` in the JSON).
 5. **Check every side at zoom.** Crop around each `edge_set_by` point (×3 or ×4) and decide whether that mark is part of the drawn passage.
    - If it is a leader, cut tick or label touching a wall, add an `exclude` box around it and rerun. Keep exclude boxes clear of the wall itself.

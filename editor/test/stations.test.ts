@@ -5,7 +5,7 @@ import { renderStation } from '../src/render';
 import { addStation, namePrefix, nextLabel, station, stationName, Store } from '../src/store';
 import { validateDoc } from '../src/validate';
 
-const book37 = readFileSync(new URL('../../samples/book37-page10/book37-page10.scraps.json', import.meta.url), 'utf8');
+const book37 = readFileSync(new URL('../../samples/surveys/CI124_knee_print/scraps/book37-page10.scraps.json', import.meta.url), 'utf8');
 
 describe('stations', () => {
   it('fills in the letters left out of a written number', () => {

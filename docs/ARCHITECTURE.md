@@ -100,7 +100,7 @@ Guiding choices:
 
 ## 6. Feature list (starter, to be refined)
 
-A worked example of the features on a real page is in [samples/book37-page10](../samples/book37-page10/README.md). The standard symbols are in the [SACS cave symbols list](https://sacs.caves.org/resources/symbols-full.pdf).
+A worked example of the features on a real page is in [samples/annotation/book37-page10](../samples/annotation/book37-page10/README.md). The standard symbols are in the [SACS cave symbols list](https://sacs.caves.org/resources/symbols-full.pdf).
 
 Survey notes page: header (cave/passage name, date, team by role), shot list (from/to station, inclination, distance, azimuth in varying column order; station names are letters plus a number, with the letters sometimes left out), free-text notes.
 
@@ -132,7 +132,7 @@ Open question for later: build on these tools (import/export, or Therion as a ba
 
 ```
 docs/          architecture, glossary, decisions, sample notes
-samples/       representative scanned pages with feature descriptions
+samples/       sample surveys (as archives), their exports, and how each page was annotated
 pipeline/      ingest, extract, survey, compose, render
 editor/        review/edit web app
 ```

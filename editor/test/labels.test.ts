@@ -5,7 +5,7 @@ import { renderPoint } from '../src/render';
 import { addLabel, point, Store } from '../src/store';
 import { validateDoc } from '../src/validate';
 
-const book37 = readFileSync(new URL('../../samples/book37-page10/book37-page10.scraps.json', import.meta.url), 'utf8');
+const book37 = readFileSync(new URL('../../samples/surveys/CI124_knee_print/scraps/book37-page10.scraps.json', import.meta.url), 'utf8');
 
 describe('text labels', () => {
   it('adds a label that validates and is left out of the scrap box', () => {
