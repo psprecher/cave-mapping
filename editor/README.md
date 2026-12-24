@@ -18,8 +18,9 @@ Then open http://localhost:5173/.
 
 - **Open image**: a JPEG or PNG scan. Starts a new, empty scraps file for it.
 - **Open scraps file**: a `.scraps.json`. The browser can't see the folder of a single picked file, so it asks you to pick the scan too.
-- **Open folder**: lists the scans and scraps files in a folder (three levels down) and finds each scan next to its scraps file.
-- **Example** (dev server only): the Book 37 excerpt from `schema/examples/`. `?example` in the address loads it at start, and `?file=<url>` loads any scraps file by URL.
+- **Open folder** (Chrome and Edge): a [survey or cave archive](../docs/ARCHIVE_FORMAT.md), or any folder with scans and scraps files. It lists them (three levels down) and finds the scans by itself.
+- **Open zip**: the same for an archive as a zip, in any browser.
+- **Example** (dev server only): the Book 37 excerpt from `schema/examples/`. `?example` in the address loads it at start, and `?file=<url>` loads any scraps file or zip by URL.
 
 Scraps with no scan behind them, such as [TopoDroid imports](../tools/topodroid/), are each drawn on a white sheet with a grid in metres, one below the other. They are edited like any other scrap and saved in metres again. `examples/local-demo.scraps.json` is a small one.
 
@@ -98,7 +99,18 @@ On your network, `npm run dev -- --host` prints an address to open on a phone. T
 Ctrl+S or **Save** checks the file against the JSON Schema and the same cross checks as `tools/cavemap/validate.py`, and lists any problems before writing. The file is written in the repo's JSON style, so an unchanged file saves byte for byte.
 
 - Opened with **Open folder** or **Open scraps file** in Chrome or Edge: saves in place. A new file started from a scan in a folder is saved next to the scan.
+- Opened with **Open zip**: in Chrome or Edge, saves into the zip, and asks first if another program changed it in the meantime. In other browsers and on phones, Save downloads the whole zip with your changes in it.
 - Otherwise: asks where to save, or downloads the file in browsers without the File System Access API. Keep it next to its scan, because the scan's path is stored relative to the file.
+
+### Survey archives
+
+In a [survey archive](../docs/ARCHIVE_FORMAT.md), as a folder, a zip or part of a cave, the survey file is the record of all shots. So Save also updates it:
+
+- New shots on the page are added to the survey file.
+- A shot or survey info (title, date, team, notes) you correct on the page is corrected there too, if both were the same before. If the survey file already had another reading, it is left as it is.
+- A shot you delete from the page stays in the survey file.
+
+The status line says what was changed. A new sketch started from a scan in `pages/` is saved in `scraps/`, with its `survey_ref` filled in. A scraps file opened on its own with **Open scraps file** is saved on its own, and the survey file is not touched.
 
 ### Hosted copies
 
@@ -113,6 +125,7 @@ On a claude.ai page that declares the `db` capability, also add `<meta name="cav
 ```
 npm test          # unit tests (Vitest)
 npm run typecheck
+npm run e2e:archive # survey archives, as a zip and a folder; checks the result with tools/cavemap/archive.py (needs Python)
 npm run e2e:touch # the same on an emulated phone, with taps, drags and pinches
 npm run e2e       # browser smoke test: draw, edit, undo, save (Playwright; set PW_CHROMIUM to use another Chromium)
 ```

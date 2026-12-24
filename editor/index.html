@@ -12,7 +12,8 @@
       <span class="group in-menu">
         <button id="openImage" title="Start a new scraps file from a scanned page (JPEG or PNG)">Open image</button>
         <button id="openScraps" title="Open a .scraps.json file">Open scraps file</button>
-        <button id="openFolder" title="Open a folder with scans and scraps files (Chrome and Edge)">Open folder</button>
+        <button id="openFolder" title="Open a survey or cave archive, or any folder with scans and scraps files (Chrome and Edge)">Open folder</button>
+        <button id="openZip" title="Open a survey or cave archive as a zip">Open zip</button>
         <button id="openExample" hidden title="Load the Book 37 excerpt from this repo">Example</button>
       </span>
       <span class="group">
@@ -67,7 +68,7 @@
         <input id="textInput" enterkeyhint="done" class="float-input wide" hidden autocomplete="off" aria-label="Label text" />
         <input id="stationInput" enterkeyhint="done" class="float-input" hidden autocomplete="off" spellcheck="false" aria-label="Station label" />
         <div id="empty" class="empty">
-          <p>Open a scanned sketch page to start a new scraps file, or open an existing <code>.scraps.json</code>.</p>
+          <p>Open a scanned sketch page to start a new scraps file, or open an existing <code>.scraps.json</code> or a survey archive (a folder or zip).</p>
           <p>Drag to pan, scroll or pinch to zoom.</p>
         </div>
         <div class="stage-foot">
@@ -87,7 +88,7 @@
 
       <aside class="panel">
         <section id="folderSection" hidden>
-          <h2>Folder</h2>
+          <h2 id="folderHeading">Folder</h2>
           <ul id="folderList" class="list"></ul>
         </section>
         <section>
@@ -285,6 +286,7 @@
 
     <input id="imageInput" type="file" accept="image/jpeg,image/png" hidden />
     <input id="scrapsInput" type="file" accept=".json,application/json" hidden />
+    <input id="zipInput" type="file" accept=".zip,application/zip" hidden />
     <input id="pickInput" type="file" accept="image/jpeg,image/png" hidden />
     <script type="module" src="/src/main.ts"></script>
   </body>

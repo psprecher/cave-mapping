@@ -1,16 +1,12 @@
 // Cave sketch annotator: open a scan or scraps file, draw walls and cross sections, save (docs/ANNOTATOR.md).
 
 import './app.css';
+import { archiveOf, IMAGE_EXT, labelOf, newScrapsPath, openFolder, openZip, SCRAPS_EXT, surveyFileFor, ZIP_EXT, type FileSet } from './archive';
 import {
-  canOpenFolders,
-  fileInFolder,
-  IMAGE_EXT,
-  listFolder,
   loadImageFile,
   loadScraps,
   loadScrapsFromUrl,
-  newFileInFolder,
-  pickScrapsFile,
+  pickFile,
   resolveRelative,
   saveText,
   type Loaded,
@@ -28,10 +24,11 @@ import {
   setScaleLength,
 } from './calibration';
 import { formatJson } from './format';
+import { pageRecord, parseSurveyFile, syncSurvey } from './surveyFile';
 import { openHosted, type HostedSketch } from './hosted';
 import { GridReader, snapToGrid } from './grid';
 import { pathD, round, scalePts } from './geometry';
-import { isRejected, isUncertain, type Cut, type Line, type Meta, type PageImage, type Point, type Pt, type Scrap, type Station } from './model';
+import { isRejected, isUncertain, type Cut, type Line, type Meta, type PageImage, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
 import { placementOf, toLocal, unplacedDoc } from './local';
 import { esc, renderCut, renderDoc, renderStation, scrapBox } from './render';
 import {
@@ -2108,6 +2105,7 @@ function show(loaded: Loaded) {
     scanEl.style.display = 'none';
   }
   $('docName').textContent = loaded.name;
+  renderFiles();
   $('empty').hidden = true;
   setMenu(false);
   $('warnings').textContent = loaded.warnings.join(' ');
@@ -2183,7 +2181,7 @@ $<HTMLInputElement>('imageInput').onchange = async (e) => {
 $('openScraps').onclick = async () => {
   if (!(await okToDiscard())) return;
   if (!('showOpenFilePicker' in window)) return $<HTMLInputElement>('scrapsInput').click();
-  const handle = await pickScrapsFile();
+  const handle = await pickFile('scraps');
   if (!handle) return;
   try {
     const file = await handle.getFile();
@@ -2203,56 +2201,136 @@ $<HTMLInputElement>('scrapsInput').onchange = async (e) => {
   loadScraps(await file.text(), file.name, async () => null, pickImage).then(show, fail);
 };
 
-let folder: FileSystemDirectoryHandle | null = null;
-if (!canOpenFolders()) {
+/** The open folder or zip, listed in the panel. */
+let files: FileSet | null = null;
+if (!('showDirectoryPicker' in window)) {
   const b = $<HTMLButtonElement>('openFolder');
   b.disabled = true;
-  b.title = 'Opening folders needs Chrome or Edge.';
+  b.title = 'Opening folders needs Chrome or Edge. A zip of the folder works in any browser.';
 }
 $('openFolder').onclick = async () => {
+  let root: FileSystemDirectoryHandle;
   try {
-    folder = await (window as any).showDirectoryPicker({ id: 'cavemap', mode: 'readwrite' });
+    root = await (window as any).showDirectoryPicker({ id: 'cavemap', mode: 'readwrite' });
   } catch {
     return; // cancelled
   }
-  const entries = await listFolder(folder!);
+  openFolder(root).then(showFiles).catch(fail);
+};
+
+$('openZip').onclick = async () => {
+  if (!('showOpenFilePicker' in window)) return $<HTMLInputElement>('zipInput').click();
+  const handle = await pickFile('zip');
+  if (handle) openZipFile(await handle.getFile(), handle).catch(fail);
+};
+$<HTMLInputElement>('zipInput').onchange = (e) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (file) openZipFile(file, null).catch(fail);
+};
+
+async function openZipFile(file: File, handle: FileSystemFileHandle | null) {
+  const zip = await openZip(file, handle, async () => (await ask('Another program changed this zip after you opened it. Saving replaces all of it.', ['Replace it', 'Cancel'])) === 0);
+  if (!zip.paths.some((p) => SCRAPS_EXT.test(p) || IMAGE_EXT.test(p))) {
+    throw new Error(`${file.name} has no scans or scraps files. A TopoDroid export has to be imported first (tools/topodroid).`);
+  }
+  await showFiles(zip);
+}
+
+/** List a folder or zip. An archive opens its first sketch right away. */
+async function showFiles(opened: FileSet) {
+  files = opened;
+  renderFiles();
+  $('folderSection').hidden = false;
+  const first = files.paths.find((p) => SCRAPS_EXT.test(p));
+  if (archiveOf(files.paths) && first && (await okToDiscard())) await openFromFiles(first);
+}
+
+function renderFiles() {
+  if (!files) return;
+  const archive = archiveOf(files.paths);
+  $('folderHeading').textContent = archive ? `${archive.kind === 'cave' ? 'Cave' : 'Survey'}: ${archive.id}` : 'Folder';
+  $('folderHeading').title = files.name;
+  const target = state.loaded?.target;
   const list = $('folderList');
   list.innerHTML = '';
-  for (const entry of entries) {
+  // In an archive, sketches come first: its scans are mostly traced already.
+  const paths = archive ? [...files.paths.filter((p) => SCRAPS_EXT.test(p)), ...files.paths.filter((p) => !SCRAPS_EXT.test(p))] : files.paths;
+  for (const path of paths) {
+    const scan = IMAGE_EXT.test(path);
+    if (!scan && !SCRAPS_EXT.test(path)) continue;
     const li = document.createElement('li');
-    li.innerHTML = `<span class="grow" title="${esc(entry.path)}">${esc(entry.path)}</span><span class="sub">${IMAGE_EXT.test(entry.path) ? 'scan' : 'scraps'}</span>`;
+    const label = archive ? labelOf(path, archive.prefix) : path;
+    li.classList.toggle('active', target?.kind === 'files' && target.files === files && target.path === path);
+    li.innerHTML = `<span class="grow" title="${esc(path)}">${esc(label)}</span><span class="sub">${scan ? 'scan' : 'scraps'}</span>`;
     li.onclick = async () => {
-      if (await okToDiscard()) openFromFolder(entry.path).catch(fail);
+      if (await okToDiscard()) openFromFiles(path).catch(fail);
     };
     list.appendChild(li);
   }
-  if (!entries.length) list.innerHTML = '<li class="hint">No scans or .scraps.json files here.</li>';
-  $('folderSection').hidden = false;
-};
+  if (!list.children.length) list.innerHTML = '<li class="hint">No scans or .scraps.json files here.</li>';
+}
 
-async function openFromFolder(path: string) {
-  if (!folder) return;
-  const root = folder;
-  const file = await fileInFolder(root, path);
-  if (!file) throw new Error(`Could not read ${path}.`);
-  if (IMAGE_EXT.test(path)) {
-    const loaded = await loadImageFile(file);
-    const target = await newFileInFolder(root, path, loaded.doc.page!.id!);
-    loaded.target = { kind: 'folder', root, path: target };
-    loaded.name = target.split('/').pop()!;
-    return show(loaded);
+/** The survey id in a survey file, or null when it can't be read. */
+async function surveyId(from: FileSet, path: string | null): Promise<string | null> {
+  const file = path ? await from.read(path) : null;
+  try {
+    return file ? parseSurveyFile(await file.text()).survey.id : null;
+  } catch {
+    return null;
   }
-  const loaded = await loadScraps(
-    await file.text(),
-    file.name,
-    async (rel) => {
-      const p = resolveRelative(path, rel);
-      return p ? fileInFolder(root, p) : null;
-    },
-    pickImage,
-  );
-  loaded.target = { kind: 'folder', root, path };
+}
+
+async function openFromFiles(path: string) {
+  if (!files) return;
+  const from = files;
+  const file = await from.read(path);
+  if (!file) throw new Error(`Could not read ${path}.`);
+  const survey = surveyFileFor(from.paths, path);
+  const id = await surveyId(from, survey);
+  let loaded: Loaded;
+  if (IMAGE_EXT.test(path)) {
+    loaded = await loadImageFile(file);
+    const target = await newScrapsPath(from, path, loaded.doc.page!.id!);
+    loaded.doc.page!.images![0].path = target.image;
+    if (id) {
+      const { format, version, ...rest } = loaded.doc;
+      loaded.doc = { format, version, survey_ref: id, ...rest };
+    }
+    loaded.target = { kind: 'files', files: from, path: target.path, survey };
+    loaded.name = target.path.split('/').pop()!;
+  } else {
+    loaded = await loadScraps(
+      await file.text(),
+      file.name,
+      async (rel) => {
+        const p = resolveRelative(path, rel);
+        return p ? from.read(p) : null;
+      },
+      pickImage,
+    );
+    loaded.target = { kind: 'files', files: from, path, survey };
+    if (id && loaded.doc.survey_ref !== id) {
+      loaded.warnings.push(`This file is in survey ${id}, but its survey_ref is ${loaded.doc.survey_ref ?? 'missing'}.`);
+    }
+  }
   show(loaded);
+}
+
+/** The archive's survey file with this page's new and corrected shots, and what to tell the person. */
+async function surveyUpdate(loaded: Loaded, doc: ScrapsDoc): Promise<{ extra?: Map<string, string>; notes: string[] }> {
+  const target = loaded.target;
+  if (target?.kind !== 'files' || !target.survey) return { notes: [] };
+  try {
+    const { doc: file, survey } = parseSurveyFile(await (await target.files.read(target.survey))!.text());
+    if (doc.survey_ref !== undefined && doc.survey_ref !== survey.id) return { notes: ['Its shots were not copied to the survey file, which is for another survey.'] };
+    const { changed, notes } = syncSurvey(survey, loaded.record, doc, loaded.name.replace(SCRAPS_EXT, ''));
+    return { extra: changed ? new Map([[target.survey, formatJson(file)]]) : undefined, notes };
+  } catch (err) {
+    console.error(err);
+    return { notes: ['The survey file could not be read, so its shots were not updated.'] };
+  }
 }
 
 // ---- Saving ----
@@ -2271,14 +2349,19 @@ async function save() {
     if (choice !== 0) return;
   }
   try {
-    const target = await saveText(formatJson(doc), loaded.name, loaded.target);
-    loaded.target = target;
+    const { extra, notes } = await surveyUpdate(loaded, doc);
+    const target = await saveText(formatJson(doc), loaded.name, loaded.target, extra);
+    // A downloaded zip is still open here, so later changes go into it too.
+    const zip = loaded.target?.kind === 'files' ? loaded.target.files.name : null;
+    if (!zip) loaded.target = target;
     if (target?.kind === 'handle') loaded.name = target.handle.name;
-    if (target?.kind === 'folder') loaded.name = target.path.split('/').pop()!;
+    loaded.record = pageRecord(doc);
     store.markSaved();
+    if (zip) renderFiles();
     $('docName').textContent = loaded.name;
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    warn(target ? `Saved ${loaded.name} at ${time}.` : `Downloaded ${loaded.name} at ${time}. Move it next to the scan.`);
+    const done = target ? `Saved ${loaded.name} at ${time}.` : zip ? `Downloaded ${zip} at ${time}, with your changes in it.` : `Downloaded ${loaded.name} at ${time}. Move it next to the scan.`;
+    warn([done, ...notes].join(' '));
     refreshUi();
   } catch (err) {
     fail(err);
@@ -2417,6 +2500,13 @@ function openBundled(files: string[]) {
 
 const params = new URLSearchParams(location.search);
 const fileParam = params.get('file');
-if (fileParam) loadScrapsFromUrl(fileParam, pickImage).then(show, fail);
+if (fileParam && ZIP_EXT.test(fileParam)) {
+  fetch(fileParam)
+    .then(async (r) => {
+      if (!r.ok) throw new Error(`Could not load ${fileParam} (${r.status}).`);
+      await openZipFile(new File([await r.blob()], decodeURIComponent(fileParam.split('/').pop()!)), null);
+    })
+    .catch(fail);
+} else if (fileParam) loadScrapsFromUrl(fileParam, pickImage).then(show, fail);
 else if (bundled) openBundled(bundled.split(/\s+/));
 else if (params.has('example') && exampleUrl) loadScrapsFromUrl(exampleUrl, pickImage).then(show, fail);

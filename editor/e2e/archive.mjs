@@ -1,0 +1,177 @@
+// Browser test: open a survey archive as a zip and as a folder, add a shot, save, and check the result with archive.py.
+// Run with `npm run e2e:archive`. Needs Python with tools/cavemap/requirements.txt.
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { strFromU8, unzipSync } from 'fflate';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(here, '../..');
+const python = process.env.PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');
+const archivePy = (...args) => execFileSync(python, [join(repo, 'tools/cavemap/archive.py'), ...args], { encoding: 'utf8' });
+const tmp = mkdtempSync(join(tmpdir(), 'cavemap-'));
+let failed = false;
+const check = (ok, msg) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`);
+  if (!ok) failed = true;
+};
+const sample = (p) => join(repo, `samples/${p}/${p}.scraps.json`);
+archivePy('create', tmp, sample('book37-page10'), sample('book37-page11'));
+archivePy('pack', join(tmp, 'CI_knee_print'));
+const zipPath = join(tmp, 'CI_knee_print.survey.zip');
+const original = unzipSync(readFileSync(zipPath));
+
+const server = await createServer({ root: resolve(here, '..'), server: { port: 5198, strictPort: true }, logLevel: 'error' });
+await server.listen();
+const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+
+/** Box a row and type a shot into the panel. */
+async function addShot(page, from, to) {
+  await page.keyboard.press('d');
+  const box = await page.locator('#canvas').boundingBox();
+  await page.mouse.click(box.x + 200, box.y + 500);
+  await page.mouse.click(box.x + 330, box.y + 530);
+  for (const [id, value] of [['shotFrom', from], ['shotTo', to], ['shotLength', '4.2'], ['shotAzimuth', '88'], ['shotInclination', '-3']]) {
+    await page.locator(`#${id}`).fill(value);
+    await page.locator(`#${id}`).press('Tab');
+  }
+}
+const waitSaved = (page) => page.waitForFunction(() => /^(Saved|Downloaded)/.test(document.querySelector('#warnings').textContent));
+const status = (page) => page.locator('#warnings').textContent();
+
+function checkSaved(files, prefix, from, to) {
+  const survey = JSON.parse(files[`${prefix}CI_knee_print.survey.json`]).surveys[0];
+  const last = survey.shots.at(-1);
+  check(last.from === from && last.to === to && last.length === 4.2 && !last.source, `the new shot is in the survey file (${last.id})`);
+  const page10 = JSON.parse(files[`${prefix}scraps/book37-page10.scraps.json`]);
+  check(page10.survey.shots.at(-1).to === to && !!page10.survey.shots.at(-1).source, 'and on the page');
+}
+
+try {
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  // A zip in a browser without file access: Save downloads the whole zip.
+  await page.addInitScript(() => {
+    if (sessionStorage.pickers) return;
+    delete window.showOpenFilePicker;
+    delete window.showSaveFilePicker;
+  });
+  await page.goto('http://localhost:5198/');
+  await page.locator('#zipInput').setInputFiles(zipPath);
+  await page.waitForSelector('#overlay .line');
+  check((await page.locator('#folderHeading').textContent()) === 'Survey: CI_knee_print', 'opens a zip as a survey');
+  check((await page.locator('#docName').textContent()) === 'book37-page10.scraps.json' && (await page.locator('#folderList li').count()) === 4, 'lists its files and opens the first sketch');
+  check(!!(await page.locator('#scan').getAttribute('href')) && !(await status(page)), 'finds the scan in pages/, without warnings');
+  if (process.env.ARCHIVE_PNG) await page.screenshot({ path: process.env.ARCHIVE_PNG });
+  await addShot(page, 'CI143', 'CI144');
+  let downloading = page.waitForEvent('download');
+  await page.keyboard.press('Control+s');
+  let file = await downloading;
+  check(file.suggestedFilename() === 'CI_knee_print.survey.zip', 'Save downloads the zip');
+  await waitSaved(page);
+  check(/1 shot added to the survey file/.test(await status(page)), `reports it (${await status(page)})`);
+  await file.saveAs(zipPath);
+  let saved = unzipSync(readFileSync(zipPath));
+  checkSaved(Object.fromEntries(Object.entries(saved).filter(([p]) => p.endsWith('.json')).map(([p, d]) => [p, strFromU8(d)])), 'CI_knee_print/', 'CI143', 'CI144');
+  check(Object.keys(saved).length === Object.keys(original).length
+    && Object.keys(original).filter((p) => /page11|\.jpg$/.test(p)).every((p) => Buffer.compare(Buffer.from(original[p]), Buffer.from(saved[p])) === 0), 'the other files are unchanged');
+  check(/: ok/.test(archivePy('check', zipPath)), 'archive.py finds no problems in the zip');
+
+  // The next sketch of the same zip still has the earlier change around it.
+  await page.locator('#folderList li:has([title$="page11.scraps.json"])').click();
+  await page.waitForFunction(() => /page11/.test(document.querySelector('#docName').textContent));
+  downloading = page.waitForEvent('download');
+  await page.keyboard.press('Control+s');
+  file = await downloading;
+  await file.saveAs(zipPath);
+  saved = unzipSync(readFileSync(zipPath));
+  check(/CI144/.test(strFromU8(saved['CI_knee_print/CI_knee_print.survey.json'])), 'a second save keeps the first one');
+
+  // A cave: its surveys' sketches are listed by survey, and a shot goes to the right survey file.
+  archivePy('create-cave', tmp, 'Calenturas', zipPath);
+  archivePy('pack', join(tmp, 'Calenturas'));
+  await page.goto('http://localhost:5198/');
+  await page.locator('#zipInput').setInputFiles(join(tmp, 'Calenturas.cave.zip'));
+  await page.waitForSelector('#overlay .line');
+  const first = await page.locator('#folderList li .grow').first().textContent();
+  check((await page.locator('#folderHeading').textContent()) === 'Cave: Calenturas' && first === 'CI_knee_print/book37-page10', `opens a cave (${first})`);
+  await addShot(page, 'CI143', 'CI160');
+  downloading = page.waitForEvent('download');
+  await page.keyboard.press('Control+s');
+  file = await downloading;
+  await file.saveAs(join(tmp, 'Calenturas.cave.zip'));
+  check(/CI160/.test(strFromU8(unzipSync(readFileSync(join(tmp, 'Calenturas.cave.zip')))['Calenturas/surveys/CI_knee_print/CI_knee_print.survey.json'])), "saves the shot in its survey's file");
+  check(/: ok/.test(archivePy('check', join(tmp, 'Calenturas.cave.zip'))), 'archive.py finds no problems in the cave');
+
+  // The same as a folder and as a zip saved in place, with the browser's own private file system for the pickers.
+  await page.evaluate(() => (sessionStorage.pickers = '1'));
+  await page.goto('http://localhost:5198/');
+  const files = Object.entries(original).map(([path, data]) => [path, Buffer.from(data).toString('base64')]);
+  await page.evaluate(async ({ files, zip }) => {
+    const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const root = await navigator.storage.getDirectory();
+    const put = async (path, b64) => {
+      const parts = path.split('/');
+      let dir = root;
+      for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p, { create: true });
+      const w = await (await dir.getFileHandle(parts.at(-1), { create: true })).createWritable();
+      await w.write(bytes(b64));
+      await w.close();
+    };
+    for (const [path, b64] of files) await put(path, b64);
+    await put('x.survey.zip', zip);
+    window.showDirectoryPicker = () => root.getDirectoryHandle('CI_knee_print');
+    window.showOpenFilePicker = async () => [await root.getFileHandle('x.survey.zip')];
+    window.readBack = async (path) => {
+      const parts = path.split('/');
+      let dir = root;
+      for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p);
+      const buf = new Uint8Array(await (await (await dir.getFileHandle(parts.at(-1))).getFile()).arrayBuffer());
+      let s = '';
+      for (const b of buf) s += String.fromCharCode(b);
+      return btoa(s);
+    };
+  }, { files, zip: readFileSync(zipPath).toString('base64') });
+  const readBack = async (path) => Buffer.from(await page.evaluate((p) => window.readBack(p), path), 'base64');
+
+  await page.locator('#openFolder').click();
+  await page.waitForSelector('#overlay .line');
+  check((await page.locator('#folderHeading').textContent()) === 'Survey: CI_knee_print', 'opens a folder as a survey');
+  await addShot(page, 'CI143', 'CI150');
+  await page.keyboard.press('Control+s');
+  await waitSaved(page);
+  const names = ['CI_knee_print.survey.json', 'scraps/book37-page10.scraps.json'];
+  checkSaved(Object.fromEntries(await Promise.all(names.map(async (n) => [n, (await readBack(`CI_knee_print/${n}`)).toString('utf8')]))), '', 'CI143', 'CI150');
+
+  // A new sketch from a scan goes in scraps/.
+  await page.locator('#folderList li', { hasText: 'page11.jpg' }).click();
+  await page.waitForFunction(() => /page11-2/.test(document.querySelector('#docName').textContent));
+  await page.keyboard.press('Control+s');
+  await waitSaved(page);
+  const fresh = JSON.parse((await readBack('CI_knee_print/scraps/book37-page11-2.scraps.json')).toString('utf8'));
+  check(fresh.survey_ref === 'CI_knee_print' && fresh.page.images[0].path === '../pages/book37-page11.jpg', 'a new sketch goes in scraps/ and names its survey');
+  check((await page.locator('#folderList li.active').textContent()).includes('page11-2'), 'and is listed');
+
+  await page.locator('#openZip').click();
+  await page.waitForFunction(() => document.querySelector('#folderHeading').title === 'x.survey.zip' && /page10/.test(document.querySelector('#docName').textContent));
+  await addShot(page, 'CI144', 'CI145');
+  await page.keyboard.press('Control+s');
+  await waitSaved(page);
+  check(/^Saved/.test(await status(page)), 'saves a zip in place');
+  writeFileSync(zipPath, await readBack('x.survey.zip'));
+  check(/CI145/.test(strFromU8(unzipSync(readFileSync(zipPath))['CI_knee_print/CI_knee_print.survey.json'])), 'with the new shot in it');
+  check(/: ok/.test(archivePy('check', zipPath)), 'archive.py finds no problems in it');
+  check(!errors.length, `no page errors ${errors.join(' ')}`);
+} finally {
+  await browser.close();
+  await server.close();
+  rmSync(tmp, { recursive: true, force: true });
+}
+process.exit(failed ? 1 : 0);
