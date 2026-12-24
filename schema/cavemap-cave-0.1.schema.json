@@ -26,6 +26,10 @@
       "$ref": "#/$defs/station_ref",
       "description": "The main entrance."
     },
+    "strict_stations": {
+      "type": "boolean",
+      "description": "True when the project gives every station its own name: a name used in more than one survey must be equated. Absent or false: surveys may reuse names. New caves get true."
+    },
     "equates": {
       "type": "array",
       "items": {

@@ -68,7 +68,7 @@ Not stored, because they are rebuilt when needed: station positions, loop closur
 4. **The survey file is the source of record for shots.** Every shot is in it, including those read off a page. A page's shots in its scraps file record what was written there. A page shot missing from the survey file is an error; one with other readings gives a note, and the survey file is used.
 5. **Every scraps file names its survey** in `survey_ref`.
 6. **A survey never refers to another survey.** It uses its own station names. Only the cave file names stations as `name@survey` and equates them. So every scraps file is in a survey, and a cave has none of its own.
-7. **Equates are written out.** The same name in two surveys does not make it the same station. Every survey must be connected to the rest by an equate, or have a fixed point: Therion refuses a cave with a loose survey, and `check` gives a note.
+7. **Equates are written out.** The same name in two surveys does not by itself make it the same station, also with [strict station names](#strict-station-names). Every survey must be connected to the rest by an equate, or have a fixed point: Therion refuses a cave with a loose survey, and `check` gives a note.
 8. **Image paths are relative** (`../pages/book37-page10.jpg`) and stay inside the survey's folder. A page used by two surveys is copied into both. Only the pages used are kept, not whole notebook PDFs: an image's `source` can name the PDF and page.
 9. **A zip holds exactly one folder,** the archive's. Hidden files are left out.
 
@@ -83,6 +83,7 @@ Schema: [cavemap-cave-0.1.schema.json](../schema/cavemap-cave-0.1.schema.json). 
   "id": "Calenturas",
   "title": "Calenturas",
   "entrance": "CV1@CV_main",
+  "strict_stations": true,
   "equates": [["CV58@CI_knee_print", "CV58@CV_main"]],
   "joins": [{ "scraps": ["book37-page10/plan-1@CI_knee_print", "book36-page4/plan-2@CV_main"] }],
   "maps": [
@@ -93,6 +94,12 @@ Schema: [cavemap-cave-0.1.schema.json](../schema/cavemap-cave-0.1.schema.json). 
 ```
 
 Only `format`, `version`, `id` and `title` are required. `notes` and `meta` are as in the other files. A station in a nested survey is `name@nested.survey`.
+
+### Strict station names
+
+Many projects give every station in a cave its own name, so a name that appears in two surveys must be the same station. `"strict_stations": true` enforces that: every name used in more than one survey needs an equate, and `check` reports the ones without as errors. That catches both a forgotten equate and a name given out twice by mistake. Several equates in a row count, such as A to B and B to C.
+
+New caves get `true`. Set it to `false`, or leave it out, when surveys reuse names, as TopoDroid surveys that each start at 0 do. Therion has no such setting; it only affects our check.
 
 ### Joins and maps
 
@@ -109,8 +116,11 @@ A scrap is named by its file, without `.scraps.json`, and its id: `book37-page10
 python tools/cavemap/archive.py check CI_knee_print.survey.zip
 python tools/cavemap/archive.py pack CI_knee_print
 python tools/cavemap/archive.py unpack CI_knee_print.survey.zip
+python tools/cavemap/archive.py create-cave out Calenturas CI_knee_print.survey.zip CV_main.survey.zip
 python tools/cavemap/archive.py create out samples/book37-page10/book37-page10.scraps.json samples/book37-page11/book37-page11.scraps.json
 ```
+
+`create-cave` copies survey archives, folders or zips, into a new cave and lists the equates that are missing, ready to paste into the cave file. `--reuse-stations` turns strict station names off.
 
 `pack` includes everything, so the zip can give away where a cave is. `pack --no-locations` leaves out fixed points, `sources/` and `output/`. It cannot see a location written in notes, comments or on a scan, so check those before sharing.
 

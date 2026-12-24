@@ -142,6 +142,39 @@ class ArchiveTest(unittest.TestCase):
                       lambda d: d["surveys"][0].update(fixed=[{"station": "1", "longitude": 1, "latitude": 1}]))
         self.assertEqual(archive.check(cave).notes, [])
 
+    def test_strict_stations(self):
+        cave = self.cave()
+        main = cave / "Cave.cave.json"
+        self.assertEqual(self.problems(cave), [])  # off when absent
+        self.edit(main, lambda d: d.update(strict_stations=True))
+        self.assertEqual([p.partition("equate: ")[2] for p in self.problems(cave)], ['["1@A", "1@B"]', '["2@A", "2@B"]'])
+        self.edit(main, lambda d: d.update(equates=[["1@A", "1@B"], ["2@A", "3@B"], ["3@B", "2@B"]]))
+        self.assertEqual(self.problems(cave), [])  # 2 is equated by way of 3@B
+        self.edit(main, lambda d: d.update(strict_stations=False, equates=[["2@A", "1@B"]]))
+        self.assertEqual(self.problems(cave), [])
+
+    def test_strict_stations_in_nested_surveys(self):
+        def survey(survey_id, **more):
+            return {"id": survey_id, "shots": [{"from": "1", "to": "2"}], **more}
+        nested = survey("A", surveys=[survey("up")])
+        self.assertEqual(archive.missing_equates([nested], []), [["1@A", "1@up.A"], ["2@A", "2@up.A"]])
+        nested["equates"] = [["1", "1@up"], ["2", "2@up"]]
+        self.assertEqual(archive.missing_equates([nested], []), [])
+
+    def test_create_cave(self):
+        surveys = self.cave() / "surveys"
+        packed = archive.pack(surveys / "B")
+        shutil.move(packed, self.tmp / packed.name)
+        new = archive.create_cave(self.tmp, "New", [surveys / "A", self.tmp / packed.name], "New Cave")
+        self.assertTrue(archive.load(new / "New.cave.json")["strict_stations"])
+        self.assertEqual(len(self.problems(new)), 2)
+        loose = archive.create_cave(self.tmp, "Loose", [surveys / "A", surveys / "B"], strict=False)
+        self.assertEqual(self.problems(loose), [])
+        for bad_id, archives in (("New", [surveys / "A"]), ("Twice", [surveys / "A"] * 2), ("bad id", [surveys / "A"])):
+            with self.assertRaises(ArchiveError):
+                archive.create_cave(self.tmp, bad_id, archives)
+        self.assertFalse((self.tmp / "Twice").exists() or (self.tmp / "bad id").exists())
+
     def test_cave_has_no_scraps_of_its_own(self):
         cave = self.cave()
         shutil.copytree(cave / "surveys" / "A" / "scraps", cave / "scraps")

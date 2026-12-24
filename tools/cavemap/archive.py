@@ -5,12 +5,14 @@ Usage:
   python tools/cavemap/archive.py pack FOLDER [-o FILE.zip] [--no-locations]
   python tools/cavemap/archive.py unpack FILE.zip [-o PARENT_FOLDER]
   python tools/cavemap/archive.py create PARENT_FOLDER [FILE.survey.json] FILE.scraps.json [...]
+  python tools/cavemap/archive.py create-cave PARENT_FOLDER ID SURVEY_ARCHIVE [...] [--title TITLE] [--reuse-stations]
 
 An archive is a folder, or a zip of one. `check` validates every file in it and the links between them.
 `pack` checks first and refuses an archive with problems. With --no-locations it leaves out fixed points,
 sources/ and output/; it cannot see a location written in notes or on a scan. `unpack` never overwrites a folder.
 `create` makes a survey folder from loose files, copying them and their scans. Without a survey file it
 makes one from the shots and survey info read off the pages.
+`create-cave` copies survey archives into a new cave with strict station names, then lists the equates to add.
 
 Other tools use open_archive() to work on a folder and a zip in the same way. Opening needs only the
 standard library; checking needs requirements.txt.
@@ -20,6 +22,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -249,46 +252,76 @@ def check_survey(folder, prefix, report):
     return survey, scraps
 
 
+class Groups:
+    """Stations sorted into groups that belong together."""
+
+    def __init__(self):
+        self.parent = {}
+
+    def find(self, a):
+        self.parent.setdefault(a, a)
+        while self.parent[a] != a:
+            self.parent[a] = self.parent[self.parent[a]]
+            a = self.parent[a]
+        return a
+
+    def join(self, names):
+        for n in names:
+            self.parent[self.find(names[0])] = self.find(n)
+
+
+def full_name(name, path):
+    """A station as the cave names it, from its name inside the survey at path."""
+    name, _, nested = name.partition("@")
+    return f"{name}@{nested}.{path}" if nested else f"{name}@{path}"
+
+
+def with_nested(surveys, above=""):
+    """Every survey and nested survey, with its path as in name@path."""
+    for survey in surveys:
+        path = f"{survey['id']}.{above}" if above else survey["id"]
+        yield survey, path
+        yield from with_nested(survey.get("surveys", []), path)
+
+
+def equate_groups(surveys, equates):
+    groups = Groups()
+    for survey, path in with_nested(surveys):
+        for names in survey.get("equates", []):
+            groups.join([full_name(n, path) for n in names])
+    for names in equates:
+        groups.join(names)
+    return groups
+
+
 def loose_surveys(surveys, equates):
     """Surveys with stations that nothing places: not joined by shots or equates to the rest, or to a fixed point.
 
     Therion refuses such a cave. Without any fixed point, the largest connected part is taken as placed."""
-    parent = {}
-
-    def find(a):
-        parent.setdefault(a, a)
-        while parent[a] != a:
-            parent[a] = parent[parent[a]]
-            a = parent[a]
-        return a
-
-    fixed = set()
-
-    def add(survey, path):
-        def full(name):
-            name, _, nested = name.partition("@")
-            return f"{name}@{nested}.{path}" if nested else f"{name}@{path}"
+    groups = equate_groups(surveys, equates)
+    fixed = []
+    for survey, path in with_nested(surveys):
         for shot in survey["shots"]:
-            find(full(shot["from"]))
-            if shot.get("to"):
-                parent[find(full(shot["from"]))] = find(full(shot["to"]))
-        for names in survey.get("equates", []):
-            for n in names[1:]:
-                parent[find(full(names[0]))] = find(full(n))
-        fixed.update(full(f["station"]) for f in survey.get("fixed", []))
-        for nested in survey.get("surveys", []):
-            add(nested, f"{nested['id']}.{path}")
-
-    for survey in surveys:
-        add(survey, survey["id"])
-    for names in equates:
-        for n in names[1:]:
-            parent[find(names[0])] = find(n)
+            groups.join([full_name(n, path) for n in (shot["from"], shot.get("to")) if n])
+        fixed += [full_name(f["station"], path) for f in survey.get("fixed", [])]
     parts = {}
-    for station in list(parent):
-        parts.setdefault(find(station), set()).add(station)
-    placed = {find(s) for s in fixed} or {max(parts, key=lambda p: len(parts[p]))} if parts else set()
+    for station in list(groups.parent):
+        parts.setdefault(groups.find(station), set()).add(station)
+    placed = {groups.find(s) for s in fixed}
+    if not placed and parts:
+        placed = {max(parts, key=lambda p: len(parts[p]))}
     return sorted({s.rpartition("@")[2].rpartition(".")[2] for p, names in parts.items() if p not in placed for s in names})
+
+
+def missing_equates(surveys, equates):
+    """Stations with the same name in different surveys that no equates tie together: one list of full names per name."""
+    groups = equate_groups(surveys, equates)
+    by_name = {}
+    for survey in surveys:
+        for n in station_names(survey):
+            full = full_name(n, survey["id"])
+            by_name.setdefault(full.partition("@")[0], []).append(full)
+    return [sorted(full) for _, full in sorted(by_name.items()) if len({groups.find(f) for f in full}) > 1]
 
 
 def check_cave(folder, report):
@@ -324,6 +357,9 @@ def check_cave(folder, report):
                 if not known(n):
                     report.problems.append(f"{label}: equates[{k}]: unknown station '{n}'")
         check_links(cave, scraps, label, report)
+        if cave.get("strict_stations"):
+            for names in missing_equates(surveys, cave.get("equates", [])):
+                report.problems.append(f"{label}: strict_stations: the same name without an equate: {json.dumps(names)}")
         for name in loose_surveys(surveys, cave.get("equates", [])):
             report.notes.append(f"{label}: {name} has stations not connected to the rest of the cave by an equate, or to a fixed point")
 
@@ -477,6 +513,40 @@ def create(parent, files):
     return folder
 
 
+def create_cave(parent, cave_id, archives, title=None, strict=True):
+    """Make a cave folder with copies of survey archives (folders or zips). Returns the folder.
+
+    Its equates are left for a person to add: the same name does not prove that it is the same station."""
+    if not re.fullmatch("[A-Za-z][A-Za-z0-9_]*", cave_id):
+        raise ArchiveError(f"{cave_id!r} can't be an id: use letters, digits and _, starting with a letter")
+    folder = Path(parent) / cave_id
+    if folder.exists():
+        raise ArchiveError(f"{folder} already exists")
+    Path(parent).mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=parent) as tmp:
+        made = Path(tmp) / cave_id
+        (made / "surveys").mkdir(parents=True)
+        for path in archives:
+            with open_archive(path) as survey:
+                problems = check_folder(survey).problems
+                if problems:
+                    raise ArchiveError(f"{path}: not used, {len(problems)} problem(s)\n  " + "\n  ".join(problems))
+                if main_file(survey)[0] != "survey":
+                    raise ArchiveError(f"{path}: not a survey archive")
+                target = made / "surveys" / survey.name
+                if target.exists():
+                    raise ArchiveError(f"two surveys are named {survey.name}")
+                shutil.copytree(survey, target, ignore=lambda _, names: [n for n in names if skipped([n])])
+        main = made / f"{cave_id}.cave.json"
+        write_json(main, {"format": "cavemap-cave", "version": "0.1", "id": cave_id, "title": title or cave_id,
+                          "strict_stations": strict, "equates": []})
+        report = Report()
+        if check_file(main, main.name, report) is None:
+            raise ArchiveError("\n".join(report.problems))
+        made.rename(folder)
+    return folder
+
+
 def print_report(path, report):
     for note in report.notes:
         print(f"{path}: note: {note}")
@@ -505,6 +575,12 @@ def main(argv=None):
     p = sub.add_parser("create", help="make a survey folder from loose files")
     p.add_argument("parent")
     p.add_argument("files", nargs="+")
+    p = sub.add_parser("create-cave", help="make a cave folder from survey archives")
+    p.add_argument("parent")
+    p.add_argument("id")
+    p.add_argument("surveys", nargs="+")
+    p.add_argument("--title", help="default: the id")
+    p.add_argument("--reuse-stations", action="store_true", help="surveys may use the same station names for different stations")
     a = ap.parse_args(argv)
     try:
         if a.command == "check":
@@ -513,6 +589,9 @@ def main(argv=None):
             print(pack(a.folder, a.out, not a.no_locations))
         elif a.command == "unpack":
             print(extract(a.zip, a.out or Path(a.zip).resolve().parent))
+        elif a.command == "create-cave":
+            folder = create_cave(a.parent, a.id, a.surveys, a.title, not a.reuse_stations)
+            print_report(folder, check(folder))
         else:
             print(create(a.parent, a.files))
     except (ArchiveError, OSError) as e:
