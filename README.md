@@ -17,4 +17,4 @@ Status: early design. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the h
 
 - [tools/cross_sections/](tools/cross_sections/): annotate the cross sections on a scanned page (profile regions, boxes and directional cut lines) from a spec of hand-read marks. The steps are in the [annotate-cross-sections skill](.claude/skills/annotate-cross-sections/SKILL.md).
 - [tools/cavemap/](tools/cavemap/): `validate.py` checks scraps, survey and cave files against their [schemas](schema/), `archive.py` checks, zips, unzips and creates [survey and cave archives](docs/ARCHIVE_FORMAT.md), and `preview_local.py` draws imported scraps, which have no scan, as an SVG.
-- [tools/topodroid/](tools/topodroid/): import a TopoDroid survey zip as a survey file and one scraps file per sketch.
+- [tools/topodroid/](tools/topodroid/): import a TopoDroid survey zip as a [survey archive](docs/ARCHIVE_FORMAT.md): a survey file and one scraps file per sketch.

@@ -1,23 +1,28 @@
 # TopoDroid import
 
-[import_topodroid.py](import_topodroid.py) turns a [TopoDroid](https://github.com/marcocorvi/topodroid) survey zip into cavemap files. It uses only the Python standard library.
+[import_topodroid.py](import_topodroid.py) turns a [TopoDroid](https://github.com/marcocorvi/topodroid) survey zip into a cavemap [survey archive](../../docs/ARCHIVE_FORMAT.md). It uses only the Python standard library.
 
 ```
 python tools/topodroid/import_topodroid.py My_Cave.zip
-python tools/cavemap/validate.py My_Cave/*.json
-python tools/cavemap/preview_local.py My_Cave/My_Cave-Main.scraps.json --survey My_Cave/My_Cave.survey.json
+python tools/cavemap/archive.py check My_Cave
+python tools/cavemap/preview_local.py My_Cave/scraps/My_Cave-Main.scraps.json --survey My_Cave/My_Cave.survey.json
 ```
+
+The output is a folder named after the survey, next to the zip (or in the folder given with `-o`):
 
 | Output | Holds |
 |---|---|
-| `My_Cave.survey.json` | The survey: title, date, team, notes, declination, legs, splays, station comments and GPS fixes |
-| `My_Cave-Main.scraps.json` | One per TopoDroid sketch, with its plan and extended profile as two scraps, `Main-plan` and `Main-extended`, and one more scrap for each cross section cut across them (`xx0`, `xx1`, …) |
+| `My_Cave/My_Cave.survey.json` | The survey: title, date, team, notes, declination, legs, splays, station comments and GPS fixes |
+| `My_Cave/scraps/My_Cave-Main.scraps.json` | One per TopoDroid sketch, with its plan and extended profile as two scraps, `Main-plan` and `Main-extended`, and one more scrap for each cross section cut across them (`xx0`, `xx1`, …) |
+| `My_Cave/sources/My_Cave.zip` | A copy of the export. It can hold positions and the names of people and devices, so check before sharing the archive; `archive.py pack --no-locations` leaves it out. |
 
 The last command draws an SVG to check the import by eye. To edit the scraps, open their folder in the [annotator](../../editor/), which draws each one on its own sheet with a metre grid.
 
 An import does not overwrite earlier files unless told to with `--force`, because the scraps may have been edited since. What was left out or looks wrong is printed as a `note:`.
 
-To make a map with [Therion](../therion/): `python tools/therion/export_therion.py My_Cave/My_Cave.survey.json --run`.
+To make a map with [Therion](../therion/): `python tools/therion/export_therion.py My_Cave --run`. To zip the archive: `python tools/cavemap/archive.py pack My_Cave`.
+
+Imports made before survey archives have all their files in one folder. This turns one into an archive, with any edits kept: `python tools/cavemap/archive.py create new_folder My_Cave/*.json`.
 
 ## Why it is split this way
 

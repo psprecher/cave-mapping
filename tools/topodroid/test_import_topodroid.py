@@ -224,15 +224,32 @@ class ImportTest(unittest.TestCase):
         with self.assertRaisesRegex(td.ImportFailed, "diving"):
             td.convert(self.make({}, datamode=1))
 
-    def test_does_not_overwrite(self):
-        path = self.make({})
+    def run_tool(self, *args):
+        return subprocess.run([sys.executable, td.__file__, *args], capture_output=True, text=True)
+
+    def test_writes_a_survey_archive(self):
+        path = self.make({"Mainp": (1, tdr(1, [line("wall", [(0, 1), (2, 1)], outline=1)], AT_PLAN))})
         out = os.path.join(self.dir.name, "out")
-        run = lambda *a: subprocess.run([sys.executable, td.__file__, path, "-o", out, *a], capture_output=True, text=True)
-        self.assertEqual(run().returncode, 0)
-        with open(os.path.join(out, "Test_Cave.survey.json"), encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["format"], "cavemap-survey")
-        self.assertIn("--force", run().stderr)
-        self.assertEqual(run("--force").returncode, 0)
+        first = self.run_tool(path, "-o", out)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        folder = os.path.join(out, "Test_Cave")
+        found = sorted(os.path.relpath(os.path.join(d, n), folder).replace(os.sep, "/") for d, _, names in os.walk(folder) for n in names)
+        self.assertEqual(found, ["Test_Cave.survey.json", "scraps/Test_Cave-Main.scraps.json", "sources/" + os.path.basename(path)])
+        if validate:
+            import archive
+            self.assertEqual(archive.check(folder).problems, [])
+        self.assertIn("--force", self.run_tool(path, "-o", out).stderr)
+        self.assertEqual(self.run_tool(path, "-o", out, "--force").returncode, 0)
+        # Again from the copy in the archive itself.
+        self.assertEqual(self.run_tool(os.path.join(folder, "sources", os.path.basename(path)), "-o", out, "--force").returncode, 0)
+
+    def test_leaves_an_import_in_the_old_layout_alone(self):
+        path = self.make({})
+        folder = os.path.join(self.dir.name, "out", "Test_Cave")
+        os.makedirs(folder)
+        open(os.path.join(folder, "Test_Cave-Main.scraps.json"), "w").close()
+        self.assertIn("archive.py create", self.run_tool(path, "-o", os.path.dirname(folder), "--force").stderr)
+        self.assertEqual(os.listdir(folder), ["Test_Cave-Main.scraps.json"])
 
 
 if __name__ == "__main__":
