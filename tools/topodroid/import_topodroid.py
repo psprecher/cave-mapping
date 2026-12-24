@@ -1,12 +1,13 @@
-"""Import a TopoDroid survey zip as cavemap files: one survey file, and one scraps file per sketch.
+"""Import a TopoDroid survey zip as a cavemap survey archive (docs/ARCHIVE_FORMAT.md).
 
 Usage:
-  python tools/topodroid/import_topodroid.py <export.zip> [-o <out dir>] [--force]
+  python tools/topodroid/import_topodroid.py <export.zip> [-o <parent dir>] [--force]
 
-Writes, into the output folder (default: a folder named after the survey, next to the zip):
+Writes a folder named after the survey, next to the zip or in the folder given with -o:
 - <survey>.survey.json: title, date, team, declination, stations and shots (legs and splays);
-- <survey>-<sketch>.scraps.json: one per TopoDroid sketch, with its plan, its extended profile and the cross
-  sections cut across them, each a scrap in metres (frame "local"). Their station names belong to the survey named by survey_ref.
+- scraps/<survey>-<sketch>.scraps.json: one per TopoDroid sketch, with its plan, its extended profile and the cross
+  sections cut across them, each a scrap in metres (frame "local"). Their station names belong to the survey named by survey_ref;
+- sources/<export.zip>: a copy of the zip.
 
 Existing files are left alone unless --force is given, because a scraps file may have been edited since.
 Everything the importer leaves out or is unsure of is printed. Uses only the standard library.
@@ -14,7 +15,7 @@ Everything the importer leaves out or is unsure of is printed. Uses only the sta
 The zip is TopoDroid's own export ("zip" in its survey window): `manifest`, `survey.sql` (a dump of the
 survey's database rows) and one binary `.tdr` file per drawing. README.md describes how they are mapped.
 """
-import argparse, collections, hashlib, json, math, os, re, struct, sys, zipfile
+import argparse, collections, hashlib, json, math, os, re, shutil, struct, sys, zipfile
 
 TOOL = "tools/topodroid/import_topodroid.py"
 SCHEMA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "schema", "cavemap-scraps-0.1.schema.json")
@@ -634,18 +635,27 @@ def dump(value, indent=0):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("zip")
-    ap.add_argument("-o", "--out", help="output folder (default: named after the survey, next to the zip)")
+    ap.add_argument("-o", "--out", help="folder to put the survey's folder in (default: next to the zip)")
     ap.add_argument("--force", action="store_true", help="overwrite files from an earlier import, with any edits")
     a = ap.parse_args()
     try:
         docs, report = convert(a.zip)
     except (ImportFailed, OSError) as e:
         sys.exit(f"{a.zip}: {e}")
-    out = a.out or os.path.join(os.path.dirname(os.path.abspath(a.zip)), next(iter(docs)).removesuffix(".survey.json"))
+    survey_file = next(iter(docs))
+    out = os.path.join(a.out or os.path.dirname(os.path.abspath(a.zip)), survey_file.removesuffix(".survey.json"))
+    if os.path.isdir(out) and any(n.endswith(".scraps.json") for n in os.listdir(out)):
+        sys.exit(f"{out} has an import from before survey archives, with its scraps files beside the survey file. Use -o for "
+                 "another folder, or turn those files into an archive with tools/cavemap/archive.py create.")
+    docs = {n if n == survey_file else f"scraps/{n}": doc for n, doc in docs.items()}
     existing = [n for n in docs if os.path.exists(os.path.join(out, n))]
     if existing and not a.force:
         sys.exit(f"{out} already has {', '.join(existing)}. Use --force to overwrite, or -o for another folder.")
-    os.makedirs(out, exist_ok=True)
+    os.makedirs(os.path.join(out, "scraps"), exist_ok=True)
+    os.makedirs(os.path.join(out, "sources"), exist_ok=True)
+    source = os.path.join(out, "sources", os.path.basename(a.zip))
+    if not (os.path.exists(source) and os.path.samefile(a.zip, source)):
+        shutil.copyfile(a.zip, source)
     for name, doc in docs.items():
         with open(os.path.join(out, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(dump(doc) + "\n")
