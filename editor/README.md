@@ -17,8 +17,8 @@ npm run dev
 Then open http://localhost:5173/.
 
 - **Open image**: a JPEG or PNG scan. Starts a new, empty scraps file for it.
-- **Open scraps file**: a `.scraps.json`. The browser can't see the folder of a single picked file, so it asks you to pick the scan too.
-- **Open folder** (Chrome and Edge): a [survey or cave archive](../docs/ARCHIVE_FORMAT.md), or any folder with scans and scraps files. It lists them (three levels down) and finds the scans by itself.
+- **Open file**: a `.scraps.json`, or a `.survey.json` (see [Survey files](#survey-files)). The browser can't see the folder of a single picked file, so it asks you to pick the scan too.
+- **Open folder** (Chrome and Edge): a [survey or cave archive](../docs/ARCHIVE_FORMAT.md), or any folder with scans and scraps files. It lists them (three levels down) and finds the scans by itself. Scraps and scans are listed in folders to expand. An archive opens on its survey file.
 - **Open zip**: the same for an archive as a zip, in any browser.
 - **Example** (dev server only): the Book 37 excerpt from `schema/examples/`. `?example` in the address loads it at start, and `?file=<url>` loads any scraps file or zip by URL.
 
@@ -86,6 +86,19 @@ Hold **Shift** to snap to a join point within 12 screen px: the end of an open l
 
 Provenance follows [the plan](../docs/ANNOTATOR.md#provenance): new lines are `manual`, editing a tool's line makes it `manual`, and deleting a tool's line marks it `rejected` instead of removing it.
 
+## Survey files
+
+A `.survey.json` opens as a line plot instead of a sketch: the plan and the extended profile, at one scale. A survey archive opens on it. `examples/loop-demo.survey.json` is a small one.
+
+- **Both**, **Plan** and **Profile** choose what is shown; **Splays** and **Station names** can be turned off. Names that would overlap appear as you zoom in.
+- The plan has north up: true north when the survey has a declination, else magnetic north. The profile unrolls each leg to its `extend` side; one without goes the way of the leg before. Legs marked `ignore` or `hide` are left out, unless nothing else reaches a station. Splays are drawn as seen along the leg at their station.
+- Loops are not adjusted. A leg that closes one is drawn as measured, so an error shows as a gap, and the panel gives the largest. Duplicate legs are dashed, surface legs green; neither counts in the length.
+- The panel lists shots that could not be drawn as measured, such as ones without a distance, and parts that no shot connects.
+- Click a shot or station to see its data and mark it in both plots.
+- Title, id, date, team, notes, declination and units can be edited, with undo, and saved. Changing a unit says what the numbers are in; it does not convert them. In a folder or zip the id is fixed, because the folder, the file and the sketches are named by it.
+
+The shots themselves are not edited here. In a file with several surveys, each is drawn on its own.
+
 ## Phones and tablets
 
 On your network, `npm run dev -- --host` prints an address to open on a phone. That is plain http, where browsers have no file or folder access: open files with the pickers, and Save downloads the file. A new file started this way has no `sha256` for its scan.
@@ -98,7 +111,7 @@ On your network, `npm run dev -- --host` prints an address to open on a phone. T
 
 Ctrl+S or **Save** checks the file against the JSON Schema and the same cross checks as `tools/cavemap/validate.py`, and lists any problems before writing. The file is written in the repo's JSON style, so an unchanged file saves byte for byte.
 
-- Opened with **Open folder** or **Open scraps file** in Chrome or Edge: saves in place. A new file started from a scan in a folder is saved next to the scan.
+- Opened with **Open folder** or **Open file** in Chrome or Edge: saves in place. A new file started from a scan in a folder is saved next to the scan.
 - Opened with **Open zip**: in Chrome or Edge, saves into the zip, and asks first if another program changed it in the meantime. In other browsers and on phones, Save downloads the whole zip with your changes in it.
 - Otherwise: asks where to save, or downloads the file in browsers without the File System Access API. Keep it next to its scan, because the scan's path is stored relative to the file.
 
@@ -110,7 +123,7 @@ In a [survey archive](../docs/ARCHIVE_FORMAT.md), as a folder, a zip or part of 
 - A shot or survey info (title, date, team, notes) you correct on the page is corrected there too, if both were the same before. If the survey file already had another reading, it is left as it is.
 - A shot you delete from the page stays in the survey file.
 
-The status line says what was changed. A new sketch started from a scan in `pages/` is saved in `scraps/`, with its `survey_ref` filled in. A scraps file opened on its own with **Open scraps file** is saved on its own, and the survey file is not touched.
+The status line says what was changed. A new sketch started from a scan in `pages/` is saved in `scraps/`, with its `survey_ref` filled in. A scraps file opened on its own with **Open file** is saved on its own, and the survey file is not touched.
 
 ### Hosted copies
 
@@ -127,5 +140,6 @@ npm test          # unit tests (Vitest)
 npm run typecheck
 npm run e2e:archive # survey archives, as a zip and a folder; checks the result with tools/cavemap/archive.py (needs Python)
 npm run e2e:touch # the same on an emulated phone, with taps, drags and pinches
+npm run e2e:survey # open a survey file, edit its info, save
 npm run e2e       # browser smoke test: draw, edit, undo, save (Playwright; set PW_CHROMIUM to use another Chromium)
 ```

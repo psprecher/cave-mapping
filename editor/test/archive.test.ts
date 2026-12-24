@@ -1,6 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { archiveOf, labelOf, newScrapsPath, openZip, surveyFileFor, type FileSet } from '../src/archive';
+import { archiveOf, groupFiles, labelOf, newScrapsPath, openZip, surveyFileFor, type FileSet } from '../src/archive';
 
 const SURVEY = ['CI/CI.survey.json', 'CI/pages/p10.jpg', 'CI/scraps/p10.scraps.json'];
 const CAVE = ['C.cave.json', 'surveys/A/A.survey.json', 'surveys/A/pages/1.jpg', 'surveys/A/scraps/1.scraps.json', 'surveys/B/B.survey.json'];
@@ -27,9 +27,18 @@ describe('archive layout', () => {
   });
 
   it('shortens names in the list', () => {
-    expect(labelOf('CI/scraps/p10.scraps.json', 'CI/')).toBe('p10');
-    expect(labelOf('CI/pages/p10.jpg', 'CI/')).toBe('p10.jpg');
-    expect(labelOf('surveys/A/scraps/1.scraps.json', '')).toBe('A/1');
+    expect(labelOf('CI/scraps/p10.scraps.json')).toBe('p10');
+    expect(labelOf('CI/pages/p10.jpg')).toBe('p10.jpg');
+    expect(labelOf('surveys/A/A.survey.json')).toBe('A');
+  });
+
+  it('groups the files by kind, and by survey in a cave', () => {
+    expect(groupFiles(SURVEY)).toEqual([{ dir: '', surveys: ['CI/CI.survey.json'], scraps: ['CI/scraps/p10.scraps.json'], scans: ['CI/pages/p10.jpg'] }]);
+    expect(groupFiles([...CAVE, 'loose.png'])).toEqual([
+      { dir: 'surveys/A/', surveys: ['surveys/A/A.survey.json'], scraps: ['surveys/A/scraps/1.scraps.json'], scans: ['surveys/A/pages/1.jpg'] },
+      { dir: 'surveys/B/', surveys: ['surveys/B/B.survey.json'], scraps: [], scans: [] },
+      { dir: '', surveys: [], scraps: [], scans: ['loose.png'] },
+    ]);
   });
 
   it('finds the survey file of a sketch or scan', () => {

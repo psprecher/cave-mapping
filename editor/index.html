@@ -11,7 +11,7 @@
       <button id="menuToggle" class="menu-toggle" aria-label="Menu" aria-expanded="false">☰</button>
       <span class="group in-menu">
         <button id="openImage" title="Start a new scraps file from a scanned page (JPEG or PNG)">Open image</button>
-        <button id="openScraps" title="Open a .scraps.json file">Open scraps file</button>
+        <button id="openScraps" title="Open a sketch (.scraps.json) or a survey (.survey.json)">Open file</button>
         <button id="openFolder" title="Open a survey or cave archive, or any folder with scans and scraps files (Chrome and Edge)">Open folder</button>
         <button id="openZip" title="Open a survey or cave archive as a zip">Open zip</button>
         <button id="openExample" hidden title="Load the Book 37 excerpt from this repo">Example</button>
@@ -29,10 +29,10 @@
         <button id="zoomIn" title="Zoom in (+)">+</button>
         <button id="zoomFit" title="Fit the page (0)">Fit</button>
       </span>
-      <label class="group in-menu" title="How strongly the scan shows under the drawing">
+      <label class="group in-menu for-sketch" title="How strongly the scan shows under the drawing">
         Scan <input id="scanOpacity" type="range" min="0" max="100" value="70" />
       </label>
-      <label class="group in-menu"><input id="showBoxes" type="checkbox" checked /> Scrap boxes</label>
+      <label class="group in-menu for-sketch"><input id="showBoxes" type="checkbox" checked /> Scrap boxes</label>
     </header>
 
     <div id="banner" class="banner" hidden></div>
@@ -91,7 +91,44 @@
           <h2 id="folderHeading">Folder</h2>
           <ul id="folderList" class="list"></ul>
         </section>
-        <section>
+        <section id="plotSection" hidden>
+          <h2>Line plot</h2>
+          <div class="form">
+            <label id="svPickRow" hidden>Survey <select id="svPick"></select></label>
+            <div id="plotViews" class="row" role="group" aria-label="Views">
+              <button class="small" data-view="both">Both</button>
+              <button class="small" data-view="plan">Plan</button>
+              <button class="small" data-view="profile">Profile</button>
+            </div>
+            <div class="row">
+              <label class="check"><input id="plotSplays" type="checkbox" checked /> Splays</label>
+              <label class="check"><input id="plotNames" type="checkbox" checked /> Station names</label>
+            </div>
+            <dl id="plotStats" class="stats"></dl>
+            <div id="plotProblems" class="sub warn-text pre" hidden></div>
+          </div>
+        </section>
+        <section id="plotItemSection" hidden>
+          <h2 id="plotItemHeading">Selected shot</h2>
+          <div id="plotItem" class="mono pre"></div>
+        </section>
+        <section id="svSection" hidden>
+          <h2>Survey</h2>
+          <div class="form">
+            <label>Title <input id="svTitle" title="The survey's title as written, e.g. cave and passage" /></label>
+            <label>Survey id <input id="svId" spellcheck="false" /></label>
+            <label>Date <input id="svDate" title="As written: 5/29/95 (month first), 1995-05-29, 1995-05 or 1995" /></label>
+            <label>Team <textarea id="svTeam" rows="3" spellcheck="false" title="One person per line: 'B. Luke: sketch' or 'SK: B. Luke' as written. Roles: sketch (SK), instruments (Inst), tape (Ch), book (Bk), lead (PT)."></textarea></label>
+            <label>Notes <textarea id="svNotes" rows="3" title="Notes about the survey as a whole"></textarea></label>
+            <label title="Degrees to add to a compass azimuth to get true north, east positive. The plan is turned by it.">Declination <input id="svDeclination" inputmode="text" placeholder="not known" /> °</label>
+            <div class="sub">Units the shots are in. Changing one does not convert the numbers.</div>
+            <label>Distance <select id="svLength"><option value="m">m</option><option value="ft">ft</option></select></label>
+            <label>Azimuth <select id="svAzimuth"><option value="deg">degrees</option><option value="grad">grads</option></select></label>
+            <label>Inclination <select id="svInclination"><option value="deg">degrees</option><option value="grad">grads</option></select></label>
+            <div id="svMeta" class="mono sub pre"></div>
+          </div>
+        </section>
+        <section id="scrapsSection">
           <h2>Scraps</h2>
           <div class="row">
             <button id="addPlan" class="small" title="Add a plan view scrap">+ Plan</button>

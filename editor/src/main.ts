@@ -1,15 +1,18 @@
 // Cave sketch annotator: open a scan or scraps file, draw walls and cross sections, save (docs/ANNOTATOR.md).
+// A survey file opens as line plots with its survey info instead (surveyView.ts).
 
 import './app.css';
-import { archiveOf, IMAGE_EXT, labelOf, newScrapsPath, openFolder, openZip, SCRAPS_EXT, surveyFileFor, ZIP_EXT, type FileSet } from './archive';
+import { archiveOf, IMAGE_EXT, newScrapsPath, openFolder, openZip, SCRAPS_EXT, SURVEY_EXT, surveyFileFor, ZIP_EXT, type FileSet } from './archive';
 import {
+  loadFile,
+  loadFromUrl,
   loadImageFile,
   loadScraps,
-  loadScrapsFromUrl,
   pickFile,
   resolveRelative,
   saveText,
   type Loaded,
+  type SaveTarget,
 } from './files';
 import {
   bearing,
@@ -25,6 +28,7 @@ import {
 } from './calibration';
 import { formatJson } from './format';
 import { pageRecord, parseSurveyFile, syncSurvey } from './surveyFile';
+import { FileList } from './fileList';
 import { openHosted, type HostedSketch } from './hosted';
 import { GridReader, snapToGrid } from './grid';
 import { pathD, round, scalePts } from './geometry';
@@ -97,7 +101,8 @@ import {
   type ShotField,
 } from './survey';
 import { toolIcon } from './toolIcons';
-import { validateDoc } from './validate';
+import { SurveyView, type LoadedSurvey } from './surveyView';
+import { validateDoc, validateSurvey } from './validate';
 import { Viewport } from './viewport';
 
 const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
@@ -168,9 +173,20 @@ const state: State = {
 
 const viewport = new Viewport(svg, viewG, () => contentSize(), onViewChange, onCanvasClick);
 
+/** An open survey file. While there is one, no sketch is open: state.store and state.loaded are null. */
+const surveyView = new SurveyView({
+  refresh: () => refreshUi(),
+  fit: () => viewport.fit(),
+  warn: (msg) => warn(msg),
+  screen: () => ({ width: svg.clientWidth, height: svg.clientHeight }),
+});
+/** What undo, redo and the unsaved check act on. */
+const openStore = () => state.store ?? surveyView.store;
+
 // ---- Drawing ----
 
 function contentSize(): { width: number; height: number } | null {
+  if (surveyView.loaded) return surveyView.size();
   const l = state.loaded;
   if (!l || !state.store) return null;
   if (l.image) return { width: l.image.width, height: l.image.height };
@@ -204,7 +220,8 @@ function redraw() {
   const store = state.store;
   const l = state.loaded;
   if (!store || !l) {
-    overlay.innerHTML = handlesG.innerHTML = draftG.innerHTML = '';
+    handlesG.innerHTML = draftG.innerHTML = snapG.innerHTML = '';
+    overlay.innerHTML = surveyView.loaded ? surveyView.render(viewport.scale) : '';
     return;
   }
   const s = viewport.scale;
@@ -452,10 +469,12 @@ $('uncertainNext').onclick = () => {
 
 function refreshUi() {
   const store = state.store;
-  $<HTMLButtonElement>('save').disabled = !store;
-  $<HTMLButtonElement>('undo').disabled = !store?.canUndo;
-  $<HTMLButtonElement>('redo').disabled = !store?.canRedo;
-  $('docName').classList.toggle('dirty', !!store?.dirty);
+  const any = openStore();
+  $<HTMLButtonElement>('save').disabled = !any;
+  $<HTMLButtonElement>('undo').disabled = !any?.canUndo;
+  $<HTMLButtonElement>('redo').disabled = !any?.canRedo;
+  $('docName').classList.toggle('dirty', !!any?.dirty);
+  surveyView.refresh();
   // Drop selections that no longer exist (after undo, delete, rename).
   state.selected = state.selected.filter(
     (id) => store?.line(id) || (store && (findCut(store, id) || findStation(store, id) || findPoint(store, id) || findShot(store.doc, id) || (id === INFO_ID && infoOf(store.doc)?.source?.bbox))),
@@ -1432,6 +1451,7 @@ function itemAt(x: number, y: number): SVGElement | null {
 }
 
 function onCanvasClick(e: PointerEvent) {
+  if (surveyView.loaded) return surveyView.select(itemAt(e.clientX, e.clientY));
   const store = state.store;
   if (!store) return;
   const p = viewport.toImage(e.clientX, e.clientY);
@@ -2030,6 +2050,11 @@ $('showAll').onclick = () => {
 
 overlay.addEventListener('pointerover', (e) => {
   const el = (e.target as Element).closest('.item') as SVGElement | null;
+  if (surveyView.loaded) {
+    const data = el && surveyView.itemData(el);
+    if (data) $('itemInfo').textContent = data;
+    return;
+  }
   const id = el?.dataset.id;
   if (id === INFO_ID && state.store) {
     $('itemInfo').textContent = 'survey_info\n' + JSON.stringify(infoOf(state.store.doc), null, 1);
@@ -2051,7 +2076,7 @@ overlay.addEventListener('pointerover', (e) => {
 
 svg.addEventListener('pointermove', (e) => {
   const p = viewport.toImage(e.clientX, e.clientY);
-  $('coords').textContent = state.store ? cursorText(p) : '–';
+  $('coords').textContent = state.store ? cursorText(p) : surveyView.loaded ? surveyView.cursorText(p) : '–';
   lastPointer = { x: e.clientX, y: e.clientY, shift: e.shiftKey, alt: e.altKey };
   if (pointDrag) return;
   if (state.tool !== 'select' && !touch.on) updateDrawSnap(p, e.shiftKey);
@@ -2087,7 +2112,9 @@ for (const type of ['keydown', 'keyup'] as const) {
 
 // ---- Loading ----
 
-function show(loaded: Loaded) {
+function show(loaded: Loaded | LoadedSurvey) {
+  if ('kind' in loaded) return showSurvey(loaded);
+  surveyView.close();
   const old = state.loaded?.image?.url;
   if (old && old !== loaded.image?.url) URL.revokeObjectURL(old);
   const store = new Store(loaded.doc);
@@ -2104,6 +2131,21 @@ function show(loaded: Loaded) {
     scanEl.removeAttribute('href');
     scanEl.style.display = 'none';
   }
+  opened(loaded);
+}
+
+/** Open a survey file in place of a sketch. */
+function showSurvey(loaded: LoadedSurvey) {
+  if (state.loaded?.image) URL.revokeObjectURL(state.loaded.image.url);
+  Object.assign(state, { store: null, loaded: null, visible: new Set(), active: undefined, selected: [], vertex: null, draft: [] });
+  gridReader = null;
+  scanEl.removeAttribute('href');
+  scanEl.style.display = 'none';
+  surveyView.open(loaded);
+  opened(loaded);
+}
+
+function opened(loaded: Loaded | LoadedSurvey) {
   $('docName').textContent = loaded.name;
   renderFiles();
   $('empty').hidden = true;
@@ -2117,7 +2159,7 @@ function show(loaded: Loaded) {
 
 function warn(msg: string) {
   $('warnings').textContent = msg;
-  if (state.store) flashHint(msg);
+  if (openStore()) flashHint(msg);
 }
 
 function fail(err: unknown) {
@@ -2164,7 +2206,7 @@ function pickImage(expected: PageImage): Promise<Blob | null> {
 }
 
 async function okToDiscard(): Promise<boolean> {
-  if (!state.store?.dirty) return true;
+  if (!openStore()?.dirty) return true;
   return (await ask('There are unsaved changes.', ['Discard them', 'Cancel'])) === 0;
 }
 
@@ -2181,12 +2223,12 @@ $<HTMLInputElement>('imageInput').onchange = async (e) => {
 $('openScraps').onclick = async () => {
   if (!(await okToDiscard())) return;
   if (!('showOpenFilePicker' in window)) return $<HTMLInputElement>('scrapsInput').click();
-  const handle = await pickFile('scraps');
+  const handle = await pickFile('json');
   if (!handle) return;
   try {
     const file = await handle.getFile();
     // A picked file gives no access to its folder, so the scan is picked by hand. Open folder avoids that.
-    const loaded = await loadScraps(await file.text(), file.name, async () => null, pickImage);
+    const loaded = await loadFile(await file.text(), file.name, async () => null, pickImage);
     loaded.target = { kind: 'handle', handle };
     show(loaded);
   } catch (err) {
@@ -2198,7 +2240,7 @@ $<HTMLInputElement>('scrapsInput').onchange = async (e) => {
   const file = input.files?.[0];
   input.value = '';
   if (!file) return;
-  loadScraps(await file.text(), file.name, async () => null, pickImage).then(show, fail);
+  loadFile(await file.text(), file.name, async () => null, pickImage).then(show, fail);
 };
 
 /** The open folder or zip, listed in the panel. */
@@ -2232,44 +2274,44 @@ $<HTMLInputElement>('zipInput').onchange = (e) => {
 
 async function openZipFile(file: File, handle: FileSystemFileHandle | null) {
   const zip = await openZip(file, handle, async () => (await ask('Another program changed this zip after you opened it. Saving replaces all of it.', ['Replace it', 'Cancel'])) === 0);
-  if (!zip.paths.some((p) => SCRAPS_EXT.test(p) || IMAGE_EXT.test(p))) {
-    throw new Error(`${file.name} has no scans or scraps files. A TopoDroid export has to be imported first (tools/topodroid).`);
+  if (!zip.paths.some((p) => SCRAPS_EXT.test(p) || IMAGE_EXT.test(p) || SURVEY_EXT.test(p))) {
+    throw new Error(`${file.name} has no scans, scraps files or survey files. A TopoDroid export has to be imported first (tools/topodroid).`);
   }
   await showFiles(zip);
 }
 
-/** List a folder or zip. An archive opens its first sketch right away. */
+const fileList = new FileList($('folderList'));
+
+/** List a folder or zip. An archive opens its survey file right away, as the overview, or else its first sketch. */
 async function showFiles(opened: FileSet) {
   files = opened;
+  fileList.reset();
   renderFiles();
   $('folderSection').hidden = false;
-  const first = files.paths.find((p) => SCRAPS_EXT.test(p));
+  const first = files.paths.find((p) => SURVEY_EXT.test(p)) ?? files.paths.find((p) => SCRAPS_EXT.test(p));
   if (archiveOf(files.paths) && first && (await okToDiscard())) await openFromFiles(first);
+}
+
+/** The heading of the file list: the survey or cave that an archive holds. */
+function filesHeading(paths: string[], otherwise: string): string {
+  const archive = archiveOf(paths);
+  return archive ? `${archive.kind === 'cave' ? 'Cave' : 'Survey'}: ${archive.id}` : otherwise;
 }
 
 function renderFiles() {
   if (!files) return;
-  const archive = archiveOf(files.paths);
-  $('folderHeading').textContent = archive ? `${archive.kind === 'cave' ? 'Cave' : 'Survey'}: ${archive.id}` : 'Folder';
+  $('folderHeading').textContent = filesHeading(files.paths, 'Folder');
   $('folderHeading').title = files.name;
-  const target = state.loaded?.target;
-  const list = $('folderList');
-  list.innerHTML = '';
-  // In an archive, sketches come first: its scans are mostly traced already.
-  const paths = archive ? [...files.paths.filter((p) => SCRAPS_EXT.test(p)), ...files.paths.filter((p) => !SCRAPS_EXT.test(p))] : files.paths;
-  for (const path of paths) {
-    const scan = IMAGE_EXT.test(path);
-    if (!scan && !SCRAPS_EXT.test(path)) continue;
-    const li = document.createElement('li');
-    const label = archive ? labelOf(path, archive.prefix) : path;
-    li.classList.toggle('active', target?.kind === 'files' && target.files === files && target.path === path);
-    li.innerHTML = `<span class="grow" title="${esc(path)}">${esc(label)}</span><span class="sub">${scan ? 'scan' : 'scraps'}</span>`;
-    li.onclick = async () => {
+  const target = (state.loaded ?? surveyView.loaded)?.target;
+  const archive = !!archiveOf(files.paths);
+  fileList.render(files.paths, {
+    active: target?.kind === 'files' && target.files === files ? target.path : null,
+    paths: !archive,
+    expanded: !archive,
+    onOpen: async (path) => {
       if (await okToDiscard()) openFromFiles(path).catch(fail);
-    };
-    list.appendChild(li);
-  }
-  if (!list.children.length) list.innerHTML = '<li class="hint">No scans or .scraps.json files here.</li>';
+    },
+  });
 }
 
 /** The survey id in a survey file, or null when it can't be read. */
@@ -2287,6 +2329,11 @@ async function openFromFiles(path: string) {
   const from = files;
   const file = await from.read(path);
   if (!file) throw new Error(`Could not read ${path}.`);
+  if (SURVEY_EXT.test(path)) {
+    const loaded = await loadFile(await file.text(), file.name, async () => null, pickImage);
+    loaded.target = { kind: 'files', files: from, path, survey: null };
+    return show(loaded);
+  }
   const survey = surveyFileFor(from.paths, path);
   const id = await surveyId(from, survey);
   let loaded: Loaded;
@@ -2336,43 +2383,61 @@ async function surveyUpdate(loaded: Loaded, doc: ScrapsDoc): Promise<{ extra?: M
 // ---- Saving ----
 
 async function save() {
+  if (surveyView.loaded) return saveSurvey(surveyView.loaded, surveyView.store!);
   const store = state.store;
   const loaded = state.loaded;
   if (!store || !loaded) return;
   if (state.draft.length) finishDraft(false);
   refreshBboxes(store);
   const doc = unplacedDoc(store.doc);
-  const problems = validateDoc(doc);
-  if (problems.length) {
-    const list = problems.slice(0, 6).map(esc).join('<br>') + (problems.length > 6 ? `<br>…and ${problems.length - 6} more` : '');
-    const choice = await ask(`<b>${problems.length} problem(s) found:</b><br>${list}`, ['Save anyway', 'Cancel']);
-    if (choice !== 0) return;
-  }
+  if (!(await okToSave(validateDoc(doc)))) return;
   try {
     const { extra, notes } = await surveyUpdate(loaded, doc);
     const target = await saveText(formatJson(doc), loaded.name, loaded.target, extra);
-    // A downloaded zip is still open here, so later changes go into it too.
-    const zip = loaded.target?.kind === 'files' ? loaded.target.files.name : null;
-    if (!zip) loaded.target = target;
-    if (target?.kind === 'handle') loaded.name = target.handle.name;
     loaded.record = pageRecord(doc);
     store.markSaved();
-    if (zip) renderFiles();
-    $('docName').textContent = loaded.name;
-    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const done = target ? `Saved ${loaded.name} at ${time}.` : zip ? `Downloaded ${zip} at ${time}, with your changes in it.` : `Downloaded ${loaded.name} at ${time}. Move it next to the scan.`;
-    warn([done, ...notes].join(' '));
-    refreshUi();
+    saved(loaded, target, 'Move it next to the scan.', notes);
   } catch (err) {
     fail(err);
   }
 }
+
+async function saveSurvey(loaded: LoadedSurvey, store: NonNullable<typeof surveyView.store>) {
+  if (!(await okToSave(validateSurvey(store.doc)))) return;
+  try {
+    const target = await saveText(formatJson(store.doc), loaded.name, loaded.target);
+    store.markSaved();
+    saved(loaded, target, 'Put it in place of the old one.');
+  } catch (err) {
+    fail(err);
+  }
+}
+
+async function okToSave(problems: string[]): Promise<boolean> {
+  if (!problems.length) return true;
+  const list = problems.slice(0, 6).map(esc).join('<br>') + (problems.length > 6 ? `<br>…and ${problems.length - 6} more` : '');
+  return (await ask(`<b>${problems.length} problem(s) found:</b><br>${list}`, ['Save anyway', 'Cancel'])) === 0;
+}
+
+/** After saving: keep where it went, and say so. `target` is null when it was downloaded. */
+function saved(loaded: Loaded | LoadedSurvey, target: SaveTarget | null, downloaded: string, notes: string[] = []) {
+  // A downloaded zip is still open here, so later changes go into it too.
+  const zip = loaded.target?.kind === 'files' ? loaded.target.files.name : null;
+  if (!zip) loaded.target = target;
+  if (target?.kind === 'handle') loaded.name = target.handle.name;
+  if (zip) renderFiles();
+  $('docName').textContent = loaded.name;
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const done = target ? `Saved ${loaded.name} at ${time}.` : zip ? `Downloaded ${zip} at ${time}, with your changes in it.` : `Downloaded ${loaded.name} at ${time}. ${downloaded}`;
+  warn([done, ...notes].join(' '));
+  refreshUi();
+}
 $('save').onclick = () => save();
-$('undo').onclick = () => state.store?.undo();
-$('redo').onclick = () => state.store?.redo();
+$('undo').onclick = () => openStore()?.undo();
+$('redo').onclick = () => openStore()?.redo();
 
 window.addEventListener('beforeunload', (e) => {
-  if (state.store?.dirty) e.preventDefault();
+  if (openStore()?.dirty) e.preventDefault();
 });
 
 // ---- Toolbar and keys ----
@@ -2418,9 +2483,13 @@ window.addEventListener('keydown', (e) => {
   }
   const tag = (e.target as HTMLElement).tagName;
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-  if (mod && key === 'z') { e.preventDefault(); if (e.shiftKey) state.store?.redo(); else state.store?.undo(); return; }
-  if (mod && key === 'y') { e.preventDefault(); state.store?.redo(); return; }
+  if (mod && key === 'z') { e.preventDefault(); if (e.shiftKey) openStore()?.redo(); else openStore()?.undo(); return; }
+  if (mod && key === 'y') { e.preventDefault(); openStore()?.redo(); return; }
   if (mod) return;
+  if (surveyView.loaded) {
+    if (e.key === 'Escape') surveyView.select(null);
+    return zoomKey(e.key);
+  }
   if (state.tool !== 'select' && state.draft.length) {
     if (e.key === 'Enter') return finishDraft(e.shiftKey);
     if (e.key === 'Escape') return cancelDraft();
@@ -2441,10 +2510,14 @@ window.addEventListener('keydown', (e) => {
   if (key === 'r' && primaryCut()) return editCut((_, cut) => flipCut(cut));
   if (key === 'r' && state.selected.length) return editLine((_, line) => reverseLine(line));
   if (TOOL_KEYS[key]) return setTool(TOOL_KEYS[key]);
-  if (e.key === '+' || e.key === '=') viewport.zoomBy(1.25);
-  else if (e.key === '-') viewport.zoomBy(0.8);
-  else if (e.key === '0') viewport.fit();
+  zoomKey(e.key);
 });
+
+function zoomKey(key: string) {
+  if (key === '+' || key === '=') viewport.zoomBy(1.25);
+  else if (key === '-') viewport.zoomBy(0.8);
+  else if (key === '0') viewport.fit();
+}
 
 // ---- Example and ?file= ----
 
@@ -2453,7 +2526,7 @@ if (exampleUrl) {
   const b = $('openExample');
   b.hidden = false;
   b.onclick = async () => {
-    if (await okToDiscard()) loadScrapsFromUrl(exampleUrl, pickImage).then(show, fail);
+    if (await okToDiscard()) loadFromUrl(exampleUrl, pickImage).then(show, fail);
   };
 }
 /**
@@ -2465,7 +2538,7 @@ const bundled = document.querySelector<HTMLMetaElement>('meta[name="cavemap-file
 const hostedStore = document.querySelector<HTMLMetaElement>('meta[name="cavemap-store"]')?.content === 'db';
 function openBundled(files: string[]) {
   document.body.classList.add('bundled');
-  const list = $('folderList');
+  $('folderHeading').textContent = filesHeading(files, 'Files');
   $('folderSection').hidden = false;
   const open = async (file: string) => {
     if (!(await okToDiscard())) return;
@@ -2480,21 +2553,16 @@ function openBundled(files: string[]) {
         return null;
       });
     }
-    await loadScrapsFromUrl(file, pickImage, sketch?.text ?? null).then((loaded) => {
+    await loadFromUrl(file, pickImage, sketch?.text ?? null).then((loaded) => {
       if (sketch) loaded.target = { kind: 'hosted', save: sketch.save };
       document.body.classList.toggle('can-save', !!sketch);
       show(loaded);
       if (problem) warn(problem);
     }, fail);
-    for (const li of list.children) li.classList.toggle('active', (li as HTMLElement).dataset.file === file);
+    list(file);
   };
-  for (const file of files) {
-    const li = document.createElement('li');
-    li.dataset.file = file;
-    li.innerHTML = `<span class="grow">${esc(file.replace(/\.scraps\.json$/, ''))}</span>`;
-    li.onclick = () => open(file);
-    list.appendChild(li);
-  }
+  const list = (active: string | null) => fileList.render(files, { active, paths: false, expanded: false, onOpen: open });
+  list(null);
   open(files[0]);
 }
 
@@ -2507,6 +2575,6 @@ if (fileParam && ZIP_EXT.test(fileParam)) {
       await openZipFile(new File([await r.blob()], decodeURIComponent(fileParam.split('/').pop()!)), null);
     })
     .catch(fail);
-} else if (fileParam) loadScrapsFromUrl(fileParam, pickImage).then(show, fail);
+} else if (fileParam) loadFromUrl(fileParam, pickImage).then(show, fail);
 else if (bundled) openBundled(bundled.split(/\s+/));
-else if (params.has('example') && exampleUrl) loadScrapsFromUrl(exampleUrl, pickImage).then(show, fail);
+else if (params.has('example') && exampleUrl) loadFromUrl(exampleUrl, pickImage).then(show, fail);

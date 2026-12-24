@@ -10,20 +10,17 @@ const HISTORY_LIMIT = 200;
 type ItemKind = 'lines' | 'points' | 'stations' | 'cuts' | 'areas';
 const KINDS: ItemKind[] = ['lines', 'points', 'stations', 'cuts', 'areas'];
 
-export class Store {
+/** An open document with undo and redo. */
+export class History<D> {
   private undoStack: { snap: string; id: number }[] = [];
   private redoStack: { snap: string; id: number }[] = [];
   /** Each state of the document gets a number, so undoing back to the saved state is not "unsaved". */
   private stateId = 0;
   private nextStateId = 1;
   private savedStateId = 0;
-  /** Ids handed out in this session, so a deleted item's id is not given out again. */
-  readonly usedIds = new Set<string>();
-  /** Scraps whose bbox must be recomputed on save. */
-  touched = new Set<string>();
   private listeners: (() => void)[] = [];
 
-  constructor(public doc: ScrapsDoc) {}
+  constructor(public doc: D) {}
 
   onChange(fn: () => void) {
     this.listeners.push(fn);
@@ -60,7 +57,7 @@ export class Store {
   }
 
   /** Apply one undoable edit. */
-  change<T>(fn: (doc: ScrapsDoc) => T): T {
+  change<T>(fn: (doc: D) => T): T {
     this.checkpoint();
     const result = fn(this.doc);
     this.notify();
@@ -89,19 +86,42 @@ export class Store {
 
   markSaved() {
     this.savedStateId = this.stateId;
-    this.touched.clear();
   }
 
-  private snapshot() {
-    return JSON.stringify({ doc: this.doc, touched: [...this.touched] });
+  protected snapshot(): string {
+    return JSON.stringify(this.doc);
+  }
+
+  protected load(snap: string) {
+    this.doc = JSON.parse(snap);
   }
 
   private restore({ snap, id }: { snap: string; id: number }) {
+    this.load(snap);
+    this.stateId = id;
+    this.notify();
+  }
+}
+
+export class Store extends History<ScrapsDoc> {
+  /** Ids handed out in this session, so a deleted item's id is not given out again. */
+  readonly usedIds = new Set<string>();
+  /** Scraps whose bbox must be recomputed on save. */
+  touched = new Set<string>();
+
+  markSaved() {
+    super.markSaved();
+    this.touched.clear();
+  }
+
+  protected snapshot() {
+    return JSON.stringify({ doc: this.doc, touched: [...this.touched] });
+  }
+
+  protected load(snap: string) {
     const { doc, touched } = JSON.parse(snap);
     this.doc = doc;
     this.touched = new Set(touched);
-    this.stateId = id;
-    this.notify();
   }
 
   // ---- Lookup ----
