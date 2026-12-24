@@ -249,9 +249,51 @@ def check_survey(folder, prefix, report):
     return survey, scraps
 
 
+def loose_surveys(surveys, equates):
+    """Surveys with stations that nothing places: not joined by shots or equates to the rest, or to a fixed point.
+
+    Therion refuses such a cave. Without any fixed point, the largest connected part is taken as placed."""
+    parent = {}
+
+    def find(a):
+        parent.setdefault(a, a)
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    fixed = set()
+
+    def add(survey, path):
+        def full(name):
+            name, _, nested = name.partition("@")
+            return f"{name}@{nested}.{path}" if nested else f"{name}@{path}"
+        for shot in survey["shots"]:
+            find(full(shot["from"]))
+            if shot.get("to"):
+                parent[find(full(shot["from"]))] = find(full(shot["to"]))
+        for names in survey.get("equates", []):
+            for n in names[1:]:
+                parent[find(full(names[0]))] = find(full(n))
+        fixed.update(full(f["station"]) for f in survey.get("fixed", []))
+        for nested in survey.get("surveys", []):
+            add(nested, f"{nested['id']}.{path}")
+
+    for survey in surveys:
+        add(survey, survey["id"])
+    for names in equates:
+        for n in names[1:]:
+            parent[find(names[0])] = find(n)
+    parts = {}
+    for station in list(parent):
+        parts.setdefault(find(station), set()).add(station)
+    placed = {find(s) for s in fixed} or {max(parts, key=lambda p: len(parts[p]))} if parts else set()
+    return sorted({s.rpartition("@")[2].rpartition(".")[2] for p, names in parts.items() if p not in placed for s in names})
+
+
 def check_cave(folder, report):
     _, label, cave = check_main(folder, "", report)
-    stations, scraps = {}, {}
+    stations, scraps, surveys = {}, {}, []
     parent = folder / "surveys"
     for sub in sorted(p for p in parent.glob("*") if p.is_dir() and not skipped([p.name])):
         try:
@@ -260,6 +302,7 @@ def check_cave(folder, report):
             report.problems.append(str(e).replace(str(folder) + os.sep, "").replace(os.sep, "/"))
             continue
         if survey:
+            surveys.append(survey)
             stations[survey["id"]] = station_names(survey)
             scraps.update({f"{ref}@{survey['id']}": kind for ref, kind in own.items()})
     if not stations:
@@ -281,6 +324,8 @@ def check_cave(folder, report):
                 if not known(n):
                     report.problems.append(f"{label}: equates[{k}]: unknown station '{n}'")
         check_links(cave, scraps, label, report)
+        for name in loose_surveys(surveys, cave.get("equates", [])):
+            report.notes.append(f"{label}: {name} has stations not connected to the rest of the cave by an equate, or to a fixed point")
 
 
 def check_folder(folder):

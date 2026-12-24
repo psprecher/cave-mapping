@@ -128,6 +128,20 @@ class ArchiveTest(unittest.TestCase):
         for part in ("entrance: unknown station '9@A'", "unknown station '1@C'", "unknown scrap 'q/plan-1@A'", "is plan, not extended"):
             self.assertIn(part, text)
 
+    def test_unconnected_surveys(self):
+        cave = self.cave()
+        main = cave / "Cave.cave.json"
+        self.assertEqual(archive.check(cave).notes, [])
+        self.edit(main, lambda d: d.pop("equates"))
+        report = archive.check(cave)
+        self.assertEqual(report.problems, [])
+        self.assertEqual(len(report.notes), 1)
+        self.assertIn("A has stations not connected", report.notes[0])
+        for survey_id in "AB":
+            self.edit(cave / "surveys" / survey_id / f"{survey_id}.survey.json",
+                      lambda d: d["surveys"][0].update(fixed=[{"station": "1", "longitude": 1, "latitude": 1}]))
+        self.assertEqual(archive.check(cave).notes, [])
+
     def test_cave_has_no_scraps_of_its_own(self):
         cave = self.cave()
         shutil.copytree(cave / "surveys" / "A" / "scraps", cave / "scraps")

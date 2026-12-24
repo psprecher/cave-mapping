@@ -68,7 +68,7 @@ Not stored, because they are rebuilt when needed: station positions, loop closur
 4. **The survey file is the source of record for shots.** Every shot is in it, including those read off a page. A page's shots in its scraps file record what was written there. A page shot missing from the survey file is an error; one with other readings gives a note, and the survey file is used.
 5. **Every scraps file names its survey** in `survey_ref`.
 6. **A survey never refers to another survey.** It uses its own station names. Only the cave file names stations as `name@survey` and equates them. So every scraps file is in a survey, and a cave has none of its own.
-7. **Equates are written out.** The same name in two surveys does not make it the same station.
+7. **Equates are written out.** The same name in two surveys does not make it the same station. Every survey must be connected to the rest by an equate, or have a fixed point: Therion refuses a cave with a loose survey, and `check` gives a note.
 8. **Image paths are relative** (`../pages/book37-page10.jpg`) and stay inside the survey's folder. A page used by two surveys is copied into both. Only the pages used are kept, not whole notebook PDFs: an image's `source` can name the PDF and page.
 9. **A zip holds exactly one folder,** the archive's. Hidden files are left out.
 
