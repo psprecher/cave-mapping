@@ -5,6 +5,7 @@ import { unzipSync, zipSync, type Zippable } from 'fflate';
 const IMAGE_TYPES: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
 export const IMAGE_EXT = /\.(jpe?g|png)$/i;
 export const SCRAPS_EXT = /\.scraps\.json$/i;
+export const SURVEY_EXT = /\.survey\.json$/i;
 export const ZIP_EXT = /\.zip$/i;
 const MAIN_EXT = /\.(survey|cave)\.json$/i;
 const wanted = (name: string) => SCRAPS_EXT.test(name) || IMAGE_EXT.test(name) || MAIN_EXT.test(name);
@@ -157,6 +158,7 @@ export function archiveOf(paths: string[]): { kind: 'survey' | 'cave'; id: strin
 
 /** Short name of a file in an archive: the survey first in a cave, without the folders and endings everyone knows. */
 export function labelOf(path: string, prefix: string): string {
+  if (SURVEY_EXT.test(path)) return path.split('/').pop()!.replace(SURVEY_EXT, '');
   return path.slice(prefix.length).replace(/^surveys\//, '').replace(/(^|\/)(?:scraps|pages)\/([^/]+)$/, '$1$2').replace(SCRAPS_EXT, '');
 }
 
@@ -164,7 +166,7 @@ export function labelOf(path: string, prefix: string): string {
 export function surveyFileFor(paths: string[], path: string): string | null {
   const m = /^(.*\/)?(?:scraps|pages)\/[^/]+$/.exec(path);
   if (!m) return null;
-  const found = paths.filter((p) => dirOf(p) === (m[1] ?? '') && /\.survey\.json$/i.test(p));
+  const found = paths.filter((p) => dirOf(p) === (m[1] ?? '') && SURVEY_EXT.test(p));
   return found.length === 1 ? found[0] : null;
 }
 

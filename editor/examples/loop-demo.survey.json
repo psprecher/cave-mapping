@@ -1,0 +1,101 @@
+{
+  "format": "cavemap-survey",
+  "version": "0.1",
+  "surveys": [
+    {
+      "id": "A1_loop_demo",
+      "title": "Loop demo",
+      "date": "2024-03-09",
+      "team": [
+        {
+          "name": "A. Caver",
+          "roles": [
+            "sketch"
+          ]
+        }
+      ],
+      "units": {
+        "length": "m",
+        "azimuth": "deg",
+        "inclination": "deg"
+      },
+      "declination": {
+        "value": null
+      },
+      "stations": [
+        {
+          "name": "A1",
+          "comment": "Bolt on the left wall",
+          "flags": [
+            "entrance"
+          ]
+        }
+      ],
+      "shots": [
+        {
+          "id": "s1",
+          "from": "A1",
+          "to": "A2",
+          "length": 6,
+          "inclination": -90,
+          "extend": "vertical"
+        },
+        {
+          "id": "s2",
+          "from": "A2",
+          "to": "A3",
+          "length": 9,
+          "azimuth": 80,
+          "inclination": -5,
+          "extend": "right"
+        },
+        {
+          "id": "s3",
+          "from": "A3",
+          "to": "A4",
+          "length": 8,
+          "azimuth": 170,
+          "inclination": -10,
+          "extend": "right"
+        },
+        {
+          "id": "s4",
+          "from": "A4",
+          "to": "A2",
+          "length": 11.5,
+          "azimuth": 302,
+          "inclination": 11,
+          "extend": "ignore"
+        },
+        {
+          "id": "s5",
+          "from": "A4",
+          "to": "A5",
+          "length": 7.5,
+          "azimuth": 110,
+          "inclination": 15
+        },
+        {
+          "id": "s6",
+          "from": "A3",
+          "length": 2.2,
+          "azimuth": 20,
+          "inclination": 0,
+          "flags": [
+            "splay"
+          ]
+        },
+        {
+          "id": "s7",
+          "from": "A3",
+          "length": 3.1,
+          "azimuth": 85,
+          "inclination": 60,
+          "flags": [
+            "splay"
+          ]
+        }
+      ]
+    }
+  ]
+}

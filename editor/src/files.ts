@@ -1,9 +1,11 @@
-// Opening scans and scraps files: from a picked file, a picked folder, or a URL.
+// Opening scans, scraps files and survey files: from a picked file, a picked folder, or a URL.
 
 import { download, writeHandle, type FileSet } from './archive';
 import { placeLocalScraps } from './local';
 import { newScrapsDoc, pageIdFromFileName, parseScraps, type PageImage, type ScrapsDoc } from './model';
 import { pageRecord, type PageRecord } from './surveyFile';
+import { isSurveyText, parseSurveyDoc } from './surveyDoc';
+import type { LoadedSurvey } from './surveyView';
 
 export interface Loaded {
   doc: ScrapsDoc;
@@ -114,11 +116,17 @@ export async function loadScraps(
   return { doc, name, image, warnings, target: null, record: pageRecord(doc) };
 }
 
+/** Open a scraps or survey file, whichever it is. See loadScraps. */
+export async function loadFile(text: string, name: string, ...scan: [findImage: (relPath: string) => Promise<Blob | null>, pickImage: (expected: PageImage) => Promise<Blob | null>]): Promise<Loaded | LoadedSurvey> {
+  if (isSurveyText(text)) return { kind: 'survey', doc: parseSurveyDoc(text), name, warnings: [], target: null };
+  return loadScraps(text, name, ...scan);
+}
+
 /**
- * Open a scraps file from a URL (used for ?file= and the built-in example). Image paths resolve against it.
+ * Open a scraps or survey file from a URL (used for ?file= and the built-in example). Image paths resolve against it.
  * `saved` is a saved copy to open in place of the file's own text.
  */
-export async function loadScrapsFromUrl(url: string, pickImage: (expected: PageImage) => Promise<Blob | null>, saved: string | null = null): Promise<Loaded> {
+export async function loadFromUrl(url: string, pickImage: (expected: PageImage) => Promise<Blob | null>, saved: string | null = null): Promise<Loaded | LoadedSurvey> {
   let text = saved;
   if (text === null) {
     const res = await fetch(url);
@@ -126,7 +134,7 @@ export async function loadScrapsFromUrl(url: string, pickImage: (expected: PageI
     text = await res.text();
   }
   const name = decodeURIComponent(new URL(url, location.href).pathname.split('/').pop() ?? 'scraps.json');
-  return loadScraps(
+  return loadFile(
     text,
     name,
     async (rel) => {
@@ -161,7 +169,7 @@ export async function saveText(text: string, name: string, target: SaveTarget | 
     const handle: FileSystemFileHandle = await (window as any).showSaveFilePicker({
       id: 'cavemap',
       suggestedName: name,
-      types: [{ description: 'Scraps file', accept: { 'application/json': ['.json'] } }],
+      types: [{ description: name.endsWith('.survey.json') ? 'Survey file' : 'Scraps file', accept: { 'application/json': ['.json'] } }],
     });
     await writeHandle(handle, text);
     return { kind: 'handle', handle };
@@ -170,11 +178,11 @@ export async function saveText(text: string, name: string, target: SaveTarget | 
   return null;
 }
 
-/** Pick a scraps file or a zip with a handle that Save can write back to (Chrome and Edge). */
-export async function pickFile(kind: 'scraps' | 'zip'): Promise<FileSystemFileHandle | null> {
+/** Pick a scraps or survey file, or a zip, with a handle that Save can write back to (Chrome and Edge). */
+export async function pickFile(kind: 'json' | 'zip'): Promise<FileSystemFileHandle | null> {
   if (!('showOpenFilePicker' in window)) return null;
   const types = {
-    scraps: { description: 'Scraps file', accept: { 'application/json': ['.json'] } },
+    json: { description: 'Scraps or survey file', accept: { 'application/json': ['.json'] } },
     zip: { description: 'Survey or cave archive', accept: { 'application/zip': ['.zip'] } },
   };
   try {

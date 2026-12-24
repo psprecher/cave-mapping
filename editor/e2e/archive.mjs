@@ -70,7 +70,7 @@ try {
   await page.locator('#zipInput').setInputFiles(zipPath);
   await page.waitForSelector('#overlay .line');
   check((await page.locator('#folderHeading').textContent()) === `Survey: ${id}`, 'opens a zip as a survey');
-  check((await page.locator('#docName').textContent()) === 'book37-page10.scraps.json' && (await page.locator('#folderList li').count()) === 4, 'lists its files and opens the first sketch');
+  check((await page.locator('#docName').textContent()) === 'book37-page10.scraps.json' && (await page.locator('#folderList li').count()) === 5, 'lists its files and opens the first sketch');
   check(!!(await page.locator('#scan').getAttribute('href')) && !(await status(page)), 'finds the scan in pages/, without warnings');
   if (process.env.ARCHIVE_PNG) await page.screenshot({ path: process.env.ARCHIVE_PNG });
   await addShot(page, 'CI143', 'CI144');
@@ -97,14 +97,27 @@ try {
   saved = unzipSync(readFileSync(zipPath));
   check(/CI144/.test(strFromU8(saved[`${id}/${id}.survey.json`])), 'a second save keeps the first one');
 
+  // The survey file opens as line plots, and its survey info is saved back into the zip.
+  await page.locator('#folderList li', { hasText: 'survey' }).first().click();
+  await page.waitForSelector('#overlay .plot');
+  check((await page.locator('#folderList li.active').count()) === 1 && (await page.locator('#svId').getAttribute('readonly')) !== null, 'opens the survey file, with its id fixed');
+  await page.locator('#svDeclination').fill('4.5');
+  downloading = page.waitForEvent('download');
+  await page.keyboard.press('Control+s');
+  file = await downloading;
+  await file.saveAs(zipPath);
+  const changed = JSON.parse(strFromU8(unzipSync(readFileSync(zipPath))[`${id}/${id}.survey.json`])).surveys[0];
+  check(changed.declination.value === 4.5 && changed.shots.some((s) => s.to === 'CI144'), 'saves the declination in it, next to the shots saved before');
+  check(/: ok/.test(archivePy('check', zipPath)), 'archive.py finds no problems in the zip');
+
   // A cave: its surveys' sketches are listed by survey, and a shot goes to the right survey file.
   archivePy('create-cave', tmp, 'Calenturas', zipPath);
   archivePy('pack', join(tmp, 'Calenturas'));
   await page.goto('http://localhost:5198/');
   await page.locator('#zipInput').setInputFiles(join(tmp, 'Calenturas.cave.zip'));
   await page.waitForSelector('#overlay .line');
-  const first = await page.locator('#folderList li .grow').first().textContent();
-  check((await page.locator('#folderHeading').textContent()) === 'Cave: Calenturas' && first === `${id}/book37-page10`, `opens a cave (${first})`);
+  const [survey, first] = await page.locator('#folderList li .grow').allTextContents();
+  check((await page.locator('#folderHeading').textContent()) === 'Cave: Calenturas' && survey === id && first === `${id}/book37-page10`, `opens a cave (${first})`);
   await addShot(page, 'CI143', 'CI160');
   downloading = page.waitForEvent('download');
   await page.keyboard.press('Control+s');

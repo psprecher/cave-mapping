@@ -91,3 +91,11 @@ export const CUT_STYLE = { stroke: COLORS.cut, width: 1.5, dash: [5, 10] };
 
 /** The up arrow of a profile scrap: the same family as the scale bar and north arrow. */
 export const UP_COLOR = '#c2185b';
+
+/** Shots in the line plot of a survey file (surveyPlot.ts). */
+export const PLOT_STYLES: Record<'leg' | 'duplicate' | 'surface' | 'splay', LineStyle> = {
+  leg: { stroke: '#c62828', width: 2 },
+  duplicate: { stroke: '#c62828', width: 1.25, dash: [5, 4] },
+  surface: { stroke: '#2e7d32', width: 1.5, dash: [8, 4] },
+  splay: { stroke: '#78909c', width: 0.75 },
+};
