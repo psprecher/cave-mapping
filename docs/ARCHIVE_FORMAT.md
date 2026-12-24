@@ -67,12 +67,12 @@ Not stored, because they are rebuilt when needed: station positions, loop closur
 
 1. **One id.** The folder, the main file and the `id` in it have the same name: letters, digits and `_`, starting with a letter.
 2. **The folders are the file list.** Every file in `scraps/` belongs to the survey, and every folder in `surveys/` to the cave. No list of files is kept, so none can be out of date.
-3. **One survey per survey file** at the top level. It can have nested `surveys`.
+3. **One survey per survey file** at the top level. It can have nested `surveys`, but the folders in `surveys/` are one level only.
 4. **The survey file is the source of record for shots.** Every shot is in it, including those read off a page. A page's shots in its scraps file record what was written there. A page shot missing from the survey file is an error; one with other readings gives a note, and the survey file is used.
 5. **Every scraps file names its survey** in `survey_ref`.
 6. **A survey never refers to another survey.** It uses its own station names. Only the cave file equates them, and only drawings in the cave's own `scraps/` name stations as `name@survey`.
 7. **Equates are written out.** The same name in two surveys does not make it the same station.
-8. **Image paths are relative** (`../pages/book37-page10.jpg`) and stay inside the survey's folder, or the cave's for its own drawings. A page used by two surveys is copied into both.
+8. **Image paths are relative** (`../pages/book37-page10.jpg`) and stay inside the survey's folder, or the cave's for its own drawings. A page used by two surveys is copied into both. Only the pages used are kept, not whole notebook PDFs: an image's `source` can name the PDF and page.
 9. **A zip holds exactly one folder,** the archive's. Hidden files are left out.
 
 ## The cave file
@@ -115,6 +115,8 @@ python tools/cavemap/archive.py unpack CI_knee_print.survey.zip
 python tools/cavemap/archive.py create out samples/book37-page10/book37-page10.scraps.json samples/book37-page11/book37-page11.scraps.json
 ```
 
+`pack` includes everything, so the zip can give away where a cave is. `pack --no-locations` leaves out fixed points, `sources/` and `output/`. It cannot see a location written in notes, comments or on a scan, so check those before sharing.
+
 `create` makes a survey archive from loose files, which stay as they are. Without a survey file it makes one from the shots and survey info read off the pages.
 
 | Tool | Survey archive, folder or zip | Cave archive |
@@ -126,6 +128,5 @@ python tools/cavemap/archive.py create out samples/book37-page10/book37-page10.s
 
 ## Not decided yet
 
-- Leaving out cave locations when sharing. `pack` includes everything. Fixed points and `sources/` could be dropped by an option, but a location written in notes or on a scan would remain.
 - Maps made of other maps, and joining single walls by hand, as Therion can.
 - Exploration dates and teams, instrument calibration, copyright, surface terrain, photos and 3D scan meshes.

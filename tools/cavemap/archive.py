@@ -2,12 +2,13 @@
 
 Usage:
   python tools/cavemap/archive.py check ARCHIVE [ARCHIVE ...]
-  python tools/cavemap/archive.py pack FOLDER [-o FILE.zip]
+  python tools/cavemap/archive.py pack FOLDER [-o FILE.zip] [--no-locations]
   python tools/cavemap/archive.py unpack FILE.zip [-o PARENT_FOLDER]
   python tools/cavemap/archive.py create PARENT_FOLDER [FILE.survey.json] FILE.scraps.json [...]
 
 An archive is a folder, or a zip of one. `check` validates every file in it and the links between them.
-`pack` checks first and refuses an archive with problems. `unpack` never overwrites a folder.
+`pack` checks first and refuses an archive with problems. With --no-locations it leaves out fixed points,
+sources/ and output/; it cannot see a location written in notes or on a scan. `unpack` never overwrites a folder.
 `create` makes a survey folder from loose files, copying them and their scans. Without a survey file it
 makes one from the shots and survey info read off the pages.
 
@@ -309,8 +310,23 @@ def check(path):
 
 # ---- Packing, unpacking and creating ----
 
-def pack(folder, out=None):
-    """Zip a folder that has no problems. Returns the zip's path."""
+def without_fixed(path):
+    """A survey file's text without its fixed points, in nested surveys too."""
+    doc = load(path)
+
+    def strip(survey):
+        survey.pop("fixed", None)
+        for nested in survey.get("surveys", []):
+            strip(nested)
+    for survey in doc["surveys"]:
+        strip(survey)
+    return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+
+
+def pack(folder, out=None, locations=True):
+    """Zip a folder that has no problems. Returns the zip's path.
+
+    Without locations, fixed points and everything in sources/ and output/ (which may hold them) stay out."""
     folder = Path(folder).resolve()
     if not folder.is_dir():
         raise ArchiveError(f"{folder}: not a folder")
@@ -318,13 +334,13 @@ def pack(folder, out=None):
     if problems:
         raise ArchiveError(f"{folder}: not packed, {len(problems)} problem(s)\n  " + "\n  ".join(problems))
     kind, _ = main_file(folder)
-    out = Path(out).resolve() if out else folder.parent / f"{folder.name}.{kind}.zip"
+    out = Path(out).resolve() if out else folder.parent / f"{folder.name}{'' if locations else '-no-locations'}.{kind}.zip"
     if out.is_relative_to(folder):
         raise ArchiveError("the zip can't be inside the folder it is made from")
     files = []
     for path in sorted(folder.rglob("*")):
         rel = path.relative_to(folder)
-        if skipped(rel.parts):
+        if skipped(rel.parts) or (not locations and {"sources", "output"} & set(rel.parts)):
             continue
         if path.is_symlink():
             raise ArchiveError(f"{rel.as_posix()} is a link; an archive holds only its own files")
@@ -334,7 +350,10 @@ def pack(folder, out=None):
     try:
         with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as z:
             for path, name in files:
-                z.write(path, name)
+                if not locations and path.name.endswith(".survey.json"):
+                    z.writestr(name, without_fixed(path))
+                else:
+                    z.write(path, name)
         os.replace(part, out)
     finally:
         part.unlink(missing_ok=True)
@@ -438,6 +457,8 @@ def main(argv=None):
     p = sub.add_parser("pack", help="zip a folder")
     p.add_argument("folder")
     p.add_argument("-o", "--out", help="zip to write (default: <id>.survey.zip or <id>.cave.zip beside the folder)")
+    p.add_argument("--no-locations", action="store_true",
+                   help="leave out fixed points, sources/ and output/ (not locations in notes or on scans)")
     p = sub.add_parser("unpack", help="unzip an archive")
     p.add_argument("zip")
     p.add_argument("-o", "--out", help="folder to put the archive's folder in (default: beside the zip)")
@@ -449,7 +470,7 @@ def main(argv=None):
         if a.command == "check":
             return 1 if any([print_report(p, check(p)) for p in a.archives]) else 0
         if a.command == "pack":
-            print(pack(a.folder, a.out))
+            print(pack(a.folder, a.out, not a.no_locations))
         elif a.command == "unpack":
             print(extract(a.zip, a.out or Path(a.zip).resolve().parent))
         else:

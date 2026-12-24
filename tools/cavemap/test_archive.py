@@ -144,6 +144,22 @@ class ArchiveTest(unittest.TestCase):
                   lambda d: d["scraps"][0]["stations"][0].update(name="1@B"))
         self.assertIn("only a cave can refer to one", self.problems(cave)[0])
 
+    def test_pack_without_locations(self):
+        cave = self.cave()
+        survey = cave / "surveys" / "A" / "A.survey.json"
+        self.edit(survey, lambda d: d["surveys"][0].update(fixed=[{"station": "1", "longitude": 12.345678, "latitude": 1}]))
+        for name in ("sources", "output"):
+            (survey.parent / name).mkdir()
+            (survey.parent / name / "x.txt").write_text("12.345678")
+        packed = archive.pack(cave, locations=False)
+        self.assertEqual(packed.name, "Cave-no-locations.cave.zip")
+        self.assertEqual(self.problems(packed), [])
+        with zipfile.ZipFile(packed) as z:
+            self.assertIn("Cave/surveys/A/A.survey.json", z.namelist())
+            self.assertFalse([n for n in z.namelist() if b"12.345678" in z.read(n)])
+        with zipfile.ZipFile(archive.pack(cave)) as z:
+            self.assertEqual(len([n for n in z.namelist() if b"12.345678" in z.read(n)]), 3)
+
     def test_unsafe_zips(self):
         for name, message in (("../x.txt", "unsafe"), ("/x/y.txt", "unsafe"), ("C:/y.txt", "unsafe"), ("a.survey.json", "one folder")):
             path = self.tmp / "bad.zip"
