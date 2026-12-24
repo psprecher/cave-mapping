@@ -1,7 +1,9 @@
 // Opening scans and scraps files: from a picked file, a picked folder, or a URL.
 
+import { download, writeHandle, type FileSet } from './archive';
 import { placeLocalScraps } from './local';
 import { newScrapsDoc, pageIdFromFileName, parseScraps, type PageImage, type ScrapsDoc } from './model';
+import { pageRecord, type PageRecord } from './surveyFile';
 
 export interface Loaded {
   doc: ScrapsDoc;
@@ -12,16 +14,16 @@ export interface Loaded {
   warnings: string[];
   /** Where Save writes. Null means Save asks (or downloads). */
   target: SaveTarget | null;
+  /** The shots and survey info as opened or last saved (surveyFile.ts). */
+  record: PageRecord;
 }
 
 export type SaveTarget =
   | { kind: 'handle'; handle: FileSystemFileHandle }
-  | { kind: 'folder'; root: FileSystemDirectoryHandle; path: string }
+  /** A file in an open folder or zip. `survey` is the survey file of the archive it is in. */
+  | { kind: 'files'; files: FileSet; path: string; survey: string | null }
   /** A hosted copy's own storage (hosted.ts). */
   | { kind: 'hosted'; save: (text: string) => Promise<void> };
-
-export const IMAGE_EXT = /\.(jpe?g|png)$/i;
-export const SCRAPS_EXT = /\.scraps\.json$/i;
 
 /** Join a relative path onto the folder of `fromFile` ("a/b/c.json" + "../x.jpg" -> "a/x.jpg"). Null if it leaves the root. */
 export function resolveRelative(fromFile: string, rel: string): string | null {
@@ -77,12 +79,14 @@ export async function loadImageFile(file: File): Promise<Loaded> {
   const pageId = pageIdFromFileName(file.name);
   const sha256 = await sha256Hex(buf);
   const image: PageImage = { id: 'scan', path: file.name, ...(sha256 && { sha256 }), width: size.width, height: size.height };
+  const doc = newScrapsDoc(pageId, image);
   return {
-    doc: newScrapsDoc(pageId, image),
+    doc,
     name: `${pageId}.scraps.json`,
     image: { url: URL.createObjectURL(file), ...size, id: 'scan' },
     warnings: [],
     target: null,
+    record: pageRecord(doc),
   };
 }
 
@@ -107,7 +111,7 @@ export async function loadScraps(
     else warnings.push(`The scan ${expected.path} was not found, so the scraps are drawn without it.`);
   }
   placeLocalScraps(doc);
-  return { doc, name, image, warnings, target: null };
+  return { doc, name, image, warnings, target: null, record: pageRecord(doc) };
 }
 
 /**
@@ -133,72 +137,14 @@ export async function loadScrapsFromUrl(url: string, pickImage: (expected: PageI
   );
 }
 
-// ---- Folders (File System Access API, Chrome and Edge) ----
-
-export interface FolderEntry {
-  path: string;
-  handle: FileSystemFileHandle;
-}
-
-export function canOpenFolders(): boolean {
-  return 'showDirectoryPicker' in window;
-}
-
-/** Scraps files and scans in a folder, up to three levels down. */
-export async function listFolder(dir: FileSystemDirectoryHandle, prefix = '', depth = 0): Promise<FolderEntry[]> {
-  const out: FolderEntry[] = [];
-  // entries() is not in TypeScript's DOM types yet.
-  for await (const [name, handle] of (dir as any).entries() as AsyncIterable<[string, FileSystemHandle]>) {
-    if (name.startsWith('.') || name === 'node_modules') continue;
-    const path = prefix + name;
-    if (handle.kind === 'file' && (SCRAPS_EXT.test(name) || IMAGE_EXT.test(name))) {
-      out.push({ path, handle: handle as FileSystemFileHandle });
-    } else if (handle.kind === 'directory' && depth < 3) {
-      out.push(...(await listFolder(handle as FileSystemDirectoryHandle, path + '/', depth + 1)));
-    }
-  }
-  return out.sort((a, b) => a.path.localeCompare(b.path));
-}
-
-/** Read a file at a path inside a picked folder, or null. */
-export async function fileInFolder(root: FileSystemDirectoryHandle, path: string): Promise<File | null> {
-  const parts = path.split('/');
-  let dir = root;
-  try {
-    for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p);
-    const fh = await dir.getFileHandle(parts[parts.length - 1]);
-    return await fh.getFile();
-  } catch {
-    return null;
-  }
-}
-
-/** Where a new scraps file goes when its scan came from a folder: next to the scan, with a free name. */
-export async function newFileInFolder(root: FileSystemDirectoryHandle, imagePath: string, pageId: string): Promise<string> {
-  const dir = imagePath.includes('/') ? imagePath.slice(0, imagePath.lastIndexOf('/') + 1) : '';
-  for (let n = 1; ; n++) {
-    const path = `${dir}${pageId}${n > 1 ? `-${n}` : ''}.scraps.json`;
-    if (!(await fileInFolder(root, path))) return path;
-  }
-}
-
 // ---- Saving ----
-
-async function writeHandle(handle: FileSystemFileHandle, text: string) {
-  const h = handle as any;
-  if (h.requestPermission && (await h.queryPermission({ mode: 'readwrite' })) !== 'granted') {
-    if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('No permission to write the file.');
-  }
-  const w = await handle.createWritable();
-  await w.write(text);
-  await w.close();
-}
 
 /**
  * Write the file. Without a target, asks where to save (Chrome and Edge) or downloads it.
+ * `extra` holds other files of the same archive to write with it.
  * Returns the target used, or null when the file was downloaded.
  */
-export async function saveText(text: string, name: string, target: SaveTarget | null): Promise<SaveTarget | null> {
+export async function saveText(text: string, name: string, target: SaveTarget | null, extra?: Map<string, string>): Promise<SaveTarget | null> {
   if (target?.kind === 'hosted') {
     await target.save(text);
     return target;
@@ -207,12 +153,9 @@ export async function saveText(text: string, name: string, target: SaveTarget | 
     await writeHandle(target.handle, text);
     return target;
   }
-  if (target?.kind === 'folder') {
-    const parts = target.path.split('/');
-    let dir = target.root;
-    for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p, { create: true });
-    await writeHandle(await dir.getFileHandle(parts[parts.length - 1], { create: true }), text);
-    return target;
+  if (target?.kind === 'files') {
+    // null: it was downloaded as a new zip, not saved in place. The target still holds for the next save.
+    return (await target.files.write(new Map([...(extra ?? []), [target.path, text]]))) === 'saved' ? target : null;
   }
   if ('showSaveFilePicker' in window) {
     const handle: FileSystemFileHandle = await (window as any).showSaveFilePicker({
@@ -223,22 +166,19 @@ export async function saveText(text: string, name: string, target: SaveTarget | 
     await writeHandle(handle, text);
     return { kind: 'handle', handle };
   }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  download(text, name, 'application/json');
   return null;
 }
 
-/** Pick a scraps file with a handle that Save can write back to (Chrome and Edge). */
-export async function pickScrapsFile(): Promise<FileSystemFileHandle | null> {
+/** Pick a scraps file or a zip with a handle that Save can write back to (Chrome and Edge). */
+export async function pickFile(kind: 'scraps' | 'zip'): Promise<FileSystemFileHandle | null> {
   if (!('showOpenFilePicker' in window)) return null;
+  const types = {
+    scraps: { description: 'Scraps file', accept: { 'application/json': ['.json'] } },
+    zip: { description: 'Survey or cave archive', accept: { 'application/zip': ['.zip'] } },
+  };
   try {
-    const [handle] = await (window as any).showOpenFilePicker({
-      id: 'cavemap',
-      types: [{ description: 'Scraps file', accept: { 'application/json': ['.json'] } }],
-    });
+    const [handle] = await (window as any).showOpenFilePicker({ id: 'cavemap', types: [types[kind]] });
     return handle;
   } catch {
     return null;

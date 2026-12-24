@@ -151,7 +151,7 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 #overlay .sheet-note { font-size: 11px; fill: #78909c; }
 
 /* A hosted copy that comes with its files (openBundled in main.ts) */
-.bundled #openImage, .bundled #openScraps, .bundled #openFolder, .bundled:not(.can-save) #save { display: none; }
+.bundled #openImage, .bundled #openScraps, .bundled #openFolder, .bundled #openZip, .bundled:not(.can-save) #save { display: none; }
 
 /* Touch: buttons that stand in for the keys, next to the hint */
 #canvas { touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -207,3 +207,6 @@ html, body { overscroll-behavior: none; } /* no pull-to-refresh: it would drop u
   .tools button svg { max-width: 100%; }
   .panel { border-left: 0; border-top: 1px solid #ddd; }
 }
+
+/* Survey and cave ids keep their case. */
+#folderHeading { text-transform: none; }

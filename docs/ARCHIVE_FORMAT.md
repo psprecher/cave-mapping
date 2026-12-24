@@ -133,7 +133,7 @@ python tools/cavemap/archive.py create out page10.scraps.json page11.scraps.json
 | `archive.py`, `validate.py` | Yes | Yes |
 | Therion export | Yes | Not yet |
 | TopoDroid import | Not yet: use `create` on its output | |
-| Annotator | Not yet. It will also keep opening scraps files directly. | Not yet |
+| [Annotator](../editor/README.md#survey-archives) | Yes. It also opens scraps files directly. | Opens and edits the sketches of its surveys. It does not edit the cave file. |
 
 ## Possible extensions
 
