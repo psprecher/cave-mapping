@@ -8,6 +8,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+@supports (height: 100dvh) { html, body { height: 100dvh; } } /* without the part under a phone's address bar */
 body {
   display: flex;
   flex-direction: column;
@@ -51,7 +52,7 @@ button.small { padding: 1px 7px; font-size: 12px; }
   align-items: center;
 }
 
-.workspace { flex: 1; display: grid; grid-template-columns: auto 1fr 280px; min-height: 0; }
+.workspace { flex: 1; display: grid; grid-template: minmax(0, 1fr) / auto minmax(0, 1fr) 280px; min-height: 0; }
 .stage { position: relative; overflow: hidden; background: #8a8a86; }
 #canvas { width: 100%; height: 100%; display: block; cursor: var(--cursor-select); user-select: none; }
 .empty {
@@ -91,7 +92,7 @@ button.small { padding: 1px 7px; font-size: 12px; }
 #overlay .item:hover { filter: drop-shadow(0 0 2px #ffd600) drop-shadow(0 0 2px #ffd600); }
 
 button:disabled { opacity: 0.45; cursor: default; background: #fff; }
-.tools { display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; background: #fff; border-right: 1px solid #ddd; }
+.tools { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; background: #fff; border-right: 1px solid #ddd; }
 .tools button { position: relative; padding: 3px; line-height: 0; }
 .tools button svg { display: block; }
 .tools button .key { position: absolute; right: 3px; bottom: 2px; font-size: 9px; line-height: 1; color: #888; }
@@ -105,7 +106,7 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 .mono { font: 11px/1.4 ui-monospace, Consolas, monospace; }
 .sub { color: #777; }
 .hint-bar {
-  position: absolute; left: 10px; bottom: 10px; padding: 4px 10px; border-radius: 4px;
+  padding: 4px 10px; border-radius: 4px;
   background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 3px rgba(0,0,0,.2); pointer-events: none;
 }
 .hint-bar[hidden] { display: none; }
@@ -150,12 +151,59 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 #overlay .sheet-note { font-size: 11px; fill: #78909c; }
 
 /* A hosted copy that comes with its files (openBundled in main.ts) */
-.bundled #openImage, .bundled #openScraps, .bundled #openFolder, .bundled #save { display: none; }
+.bundled #openImage, .bundled #openScraps, .bundled #openFolder, .bundled:not(.can-save) #save { display: none; }
 
-#canvas { touch-action: none; }
-@media (max-width: 760px) {
-  .toolbar { gap: 8px; }
-  .workspace { grid-template-columns: auto 1fr; grid-template-rows: minmax(0, 1fr) 34%; }
-  .tools { overflow-y: auto; }
-  .panel { grid-column: 1 / -1; border-left: 0; border-top: 1px solid #ddd; }
+/* Touch: buttons that stand in for the keys, next to the hint */
+#canvas { touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+button, label { touch-action: manipulation; }
+html, body { overscroll-behavior: none; } /* no pull-to-refresh: it would drop unsaved work */
+#handles .grab { fill: transparent; stroke: none; }
+.stage-foot {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; pointer-events: none;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+}
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions button { pointer-events: auto; min-height: 40px; padding: 4px 12px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.actions button[aria-pressed=true] { background: #dfe8ff; border-color: #6b8fe0; box-shadow: inset 0 0 0 1px #6b8fe0; }
+#actFinish { background: #1a237e; border-color: #1a237e; color: #fff; }
+
+/* Fingers need larger targets. 16px text in fields also stops iOS zooming in on them. */
+@media (pointer: coarse) {
+  button, button.small { min-height: 40px; min-width: 40px; }
+  .tools button { display: flex; align-items: center; justify-content: center; }
+  .tools .key { display: none; }
+  .form input:not([type=checkbox]), .form select, .form label textarea,
+  .form label input:not([type]), .form label input[type=number], .form label select,
+  .shot-grid label input, .shot-grid label select, .float-input { font-size: 16px; min-height: 36px; }
+  .list li { min-height: 40px; }
+  input[type=checkbox] { width: 22px; height: 22px; flex: none; }
+  .form .check { min-height: 40px; }
+  input[type=range] { height: 32px; }
+  .status { align-items: center; }
+}
+
+/* Phones (main.ts has the same query, as `compact`) */
+.menu-toggle, .panel-toggle { display: none; }
+@media (max-width: 760px), (max-height: 500px) {
+  .toolbar { gap: 6px 8px; padding: 4px 8px; }
+  .menu-toggle, .panel-toggle { display: block; }
+  .panel-toggle { margin-left: auto; white-space: nowrap; }
+  .app-name, .spacer, .zoom-level, #zoomIn, #zoomOut { display: none; }
+  .doc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .in-menu { display: none; }
+  .menu-open .in-menu { display: inline-flex; flex-wrap: wrap; order: 1; }
+  .menu-open .toolbar::after { content: ""; flex-basis: 100%; }
+  .workspace { grid-template-columns: auto minmax(0, 1fr) 250px; }
+  .panel-closed .workspace { grid-template-columns: auto minmax(0, 1fr); }
+  .panel-closed .panel { display: none; }
+  .row { flex-wrap: wrap; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .workspace { grid-template: minmax(0, 1fr) auto minmax(0, 32%) / minmax(0, 1fr); }
+  .panel-closed .workspace { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .stage { order: -1; }
+  .tools { display: grid; grid-template-columns: repeat(7, 1fr); border-right: 0; border-top: 1px solid #ddd; padding: 4px; }
+  .tools button { min-width: 0; }
+  .tools button svg { max-width: 100%; }
+  .panel { border-left: 0; border-top: 1px solid #ddd; }
 }

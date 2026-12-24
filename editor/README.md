@@ -85,6 +85,14 @@ Hold **Shift** to snap to a join point within 12 screen px: the end of an open l
 
 Provenance follows [the plan](../docs/ANNOTATOR.md#provenance): new lines are `manual`, editing a tool's line makes it `manual`, and deleting a tool's line marks it `rejected` instead of removing it.
 
+## Phones and tablets
+
+On your network, `npm run dev -- --host` prints an address to open on a phone. That is plain http, where browsers have no file or folder access: open files with the pickers, and Save downloads the file. A new file started this way has no `sha256` for its scan.
+
+- One finger pans, two fingers zoom, a tap is a click.
+- Buttons over the drawing stand in for the keys: **Finish** (Enter), **Close shape** (Shift+Enter), **Undo point** (Backspace), **Cancel** (Esc), **Join ends** (holding Shift), **Add point** (Alt+click the line) and **Snap to grid** (turn it off instead of holding Alt). They follow the last pointer used, so they also appear on a laptop once you touch its screen.
+- On a phone, ☰ holds the open buttons and scan settings, and **Hide panel** gives the drawing more room.
+
 ## Saving
 
 Ctrl+S or **Save** checks the file against the JSON Schema and the same cross checks as `tools/cavemap/validate.py`, and lists any problems before writing. The file is written in the repo's JSON style, so an unchanged file saves byte for byte.
@@ -92,7 +100,11 @@ Ctrl+S or **Save** checks the file against the JSON Schema and the same cross ch
 - Opened with **Open folder** or **Open scraps file** in Chrome or Edge: saves in place. A new file started from a scan in a folder is saved next to the scan.
 - Otherwise: asks where to save, or downloads the file in browsers without the File System Access API. Keep it next to its scan, because the scan's path is stored relative to the file.
 
-A build can also be hosted as a view-only copy with its files beside it: add `<meta name="cavemap-files" content="a.scraps.json b.scraps.json">` to the built `index.html`. It lists those files, opens the first, and hides opening and saving.
+### Hosted copies
+
+A build can also be hosted with its files beside it: add `<meta name="cavemap-files" content="a.scraps.json b.scraps.json">` to the built `index.html`. It lists those files, opens the first, and hides opening and saving.
+
+On a claude.ai page that declares the `db` capability, also add `<meta name="cavemap-store" content="db">` to turn Save on. Save then keeps the sketch as text in the page's database, in `sketches/<file name>` with every other character than letters, digits, `_` and `-` turned into `_`. The page opens the saved copy instead of its file from then on. It does not change the file in the repo. If the saved copy can't be read, Save stays hidden, so that it can't overwrite one.
 
 `examples/symbols-demo.scraps.json` shows every symbol over Book 37 page 10, at made-up positions: open `http://localhost:5173/?file=/@fs/<repo path>/editor/examples/symbols-demo.scraps.json`, or open the repo folder with Open folder.
 
@@ -101,5 +113,6 @@ A build can also be hosted as a view-only copy with its files beside it: add `<m
 ```
 npm test          # unit tests (Vitest)
 npm run typecheck
+npm run e2e:touch # the same on an emulated phone, with taps, drags and pinches
 npm run e2e       # browser smoke test: draw, edit, undo, save (Playwright; set PW_CHROMIUM to use another Chromium)
 ```

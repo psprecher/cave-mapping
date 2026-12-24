@@ -74,6 +74,12 @@ export class Store {
     this.restore(prev);
   }
 
+  /** Drop an unfinished edit: back to its checkpoint, with nothing to redo. */
+  abort() {
+    const prev = this.undoStack.pop();
+    if (prev !== undefined) this.restore(prev);
+  }
+
   redo() {
     const next = this.redoStack.pop();
     if (next === undefined) return;

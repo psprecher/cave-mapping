@@ -5,6 +5,8 @@ const MIN_SCALE = 0.05;
 const MAX_SCALE = 16;
 /** Screen px the pointer must move before a press becomes a pan. */
 const DRAG_START = 4;
+/** The same for a finger, which rolls a little during a tap. */
+const TOUCH_DRAG_START = 10;
 
 export class Viewport {
   scale = 1;
@@ -86,12 +88,18 @@ export class Viewport {
     this.zoomBy(Math.exp(-step * 0.0015), e.clientX, e.clientY);
   }
 
+  /** Count a finger that went down on a handle, so that a second one starts a pinch. */
+  addTouch(e: PointerEvent) {
+    this.touches.set(e.pointerId, [e.clientX, e.clientY]);
+  }
+
   private onDown(e: PointerEvent) {
     if (e.button !== 0 && e.button !== 1) return;
     if (e.pointerType === 'touch') {
       this.touches.set(e.pointerId, [e.clientX, e.clientY]);
       if (this.touches.size > 1) {
         this.drag = null; // a pinch, not a pan or a click
+        this.svg.parentElement?.classList.remove('dragging');
         this.svg.setPointerCapture(e.pointerId);
         return;
       }
@@ -106,7 +114,7 @@ export class Viewport {
     if (!this.drag || e.pointerId !== this.drag.id) return;
     if (!this.drag.moved) {
       // Small movements during a click are not a pan.
-      if (Math.hypot(e.clientX - this.drag.x, e.clientY - this.drag.y) < DRAG_START) return;
+      if (Math.hypot(e.clientX - this.drag.x, e.clientY - this.drag.y) < (e.pointerType === 'touch' ? TOUCH_DRAG_START : DRAG_START)) return;
       this.drag.moved = true;
       this.svg.parentElement?.classList.add('dragging');
     }

@@ -16,7 +16,9 @@ export interface Loaded {
 
 export type SaveTarget =
   | { kind: 'handle'; handle: FileSystemFileHandle }
-  | { kind: 'folder'; root: FileSystemDirectoryHandle; path: string };
+  | { kind: 'folder'; root: FileSystemDirectoryHandle; path: string }
+  /** A hosted copy's own storage (hosted.ts). */
+  | { kind: 'hosted'; save: (text: string) => Promise<void> };
 
 export const IMAGE_EXT = /\.(jpe?g|png)$/i;
 export const SCRAPS_EXT = /\.scraps\.json$/i;
@@ -35,7 +37,9 @@ export function resolveRelative(fromFile: string, rel: string): string | null {
   return parts.join('/');
 }
 
-export async function sha256Hex(data: ArrayBuffer): Promise<string> {
+/** Null where the browser has no crypto.subtle: a page served over plain http, such as a dev server opened from a phone. */
+export async function sha256Hex(data: ArrayBuffer): Promise<string | null> {
+  if (!globalThis.crypto?.subtle) return null;
   const hash = await crypto.subtle.digest('SHA-256', data);
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -61,7 +65,7 @@ async function checkImage(blob: Blob, expected: PageImage, warnings: string[]) {
   }
   if (expected.sha256) {
     const sha = await sha256Hex(await blob.arrayBuffer());
-    if (sha !== expected.sha256) warnings.push('The scan does not match the sha256 in the file. It may have been replaced or edited.');
+    if (sha && sha !== expected.sha256) warnings.push('The scan does not match the sha256 in the file. It may have been replaced or edited.');
   }
   return { url: URL.createObjectURL(blob), ...size, id: expected.id };
 }
@@ -71,7 +75,8 @@ export async function loadImageFile(file: File): Promise<Loaded> {
   const buf = await file.arrayBuffer();
   const size = await imageSize(file);
   const pageId = pageIdFromFileName(file.name);
-  const image: PageImage = { id: 'scan', path: file.name, sha256: await sha256Hex(buf), width: size.width, height: size.height };
+  const sha256 = await sha256Hex(buf);
+  const image: PageImage = { id: 'scan', path: file.name, ...(sha256 && { sha256 }), width: size.width, height: size.height };
   return {
     doc: newScrapsDoc(pageId, image),
     name: `${pageId}.scraps.json`,
@@ -105,11 +110,17 @@ export async function loadScraps(
   return { doc, name, image, warnings, target: null };
 }
 
-/** Open a scraps file from a URL (used for ?file= and the built-in example). Image paths resolve against it. */
-export async function loadScrapsFromUrl(url: string, pickImage: (expected: PageImage) => Promise<Blob | null>): Promise<Loaded> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Could not load ${url} (${res.status}).`);
-  const text = await res.text();
+/**
+ * Open a scraps file from a URL (used for ?file= and the built-in example). Image paths resolve against it.
+ * `saved` is a saved copy to open in place of the file's own text.
+ */
+export async function loadScrapsFromUrl(url: string, pickImage: (expected: PageImage) => Promise<Blob | null>, saved: string | null = null): Promise<Loaded> {
+  let text = saved;
+  if (text === null) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Could not load ${url} (${res.status}).`);
+    text = await res.text();
+  }
   const name = decodeURIComponent(new URL(url, location.href).pathname.split('/').pop() ?? 'scraps.json');
   return loadScraps(
     text,
@@ -188,6 +199,10 @@ async function writeHandle(handle: FileSystemFileHandle, text: string) {
  * Returns the target used, or null when the file was downloaded.
  */
 export async function saveText(text: string, name: string, target: SaveTarget | null): Promise<SaveTarget | null> {
+  if (target?.kind === 'hosted') {
+    await target.save(text);
+    return target;
+  }
   if (target?.kind === 'handle') {
     await writeHandle(target.handle, text);
     return target;
