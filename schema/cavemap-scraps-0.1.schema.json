@@ -324,7 +324,7 @@
         "id": {
           "type": "string",
           "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
-          "description": "Therion survey name for this page's survey: first station set (not a tie-in) and passage name, such as CI127_knee_print."
+          "description": "Therion survey name for this page's survey: first station set (not a tie-in) and passage name, such as CI124_knee_print."
         },
         "title": {
           "type": "string",

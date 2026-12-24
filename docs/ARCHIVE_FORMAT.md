@@ -13,11 +13,11 @@ The files inside are described in [DATA_FORMAT.md](DATA_FORMAT.md). The model fo
 
 ## Survey archive
 
-`CI127_knee_print.survey.zip`, or the folder:
+`CI124_knee_print.survey.zip`, or the folder:
 
 ```
-CI127_knee_print/
-  CI127_knee_print.survey.json     survey info, shots, stations, joins, maps
+CI124_knee_print/
+  CI124_knee_print.survey.json     survey info, shots, stations, joins, maps
   scraps/
     book37-page10.scraps.json      one file per page spread or imported sketch
     book37-page11.scraps.json
@@ -36,7 +36,7 @@ CI127_knee_print/
 Calenturas/
   Calenturas.cave.json             cave info, equates, joins, maps
   surveys/
-    CI127_knee_print/              a complete survey archive folder
+    CI124_knee_print/              a complete survey archive folder
     CV_main/
   output/                          optional: finished maps
 ```
@@ -84,11 +84,11 @@ Schema: [cavemap-cave-0.1.schema.json](../schema/cavemap-cave-0.1.schema.json). 
   "title": "Calenturas",
   "entrance": "CV1@CV_main",
   "strict_stations": true,
-  "equates": [["CV58@CI127_knee_print", "CV58@CV_main"]],
-  "joins": [{ "scraps": ["book37-page10/plan-1@CI127_knee_print", "book36-page4/plan-2@CV_main"] }],
+  "equates": [["CV58@CI124_knee_print", "CV58@CV_main"]],
+  "joins": [{ "scraps": ["book37-page10/plan-1@CI124_knee_print", "book36-page4/plan-2@CV_main"] }],
   "maps": [
     { "id": "main-plan", "projection": "plan",
-      "levels": [["book36-page4/plan-2@CV_main"], ["book37-page10/plan-1@CI127_knee_print"]] }
+      "levels": [["book36-page4/plan-2@CV_main"], ["book37-page10/plan-1@CI124_knee_print"]] }
   ]
 }
 ```
@@ -113,10 +113,10 @@ A scrap is named by its file, without `.scraps.json`, and its id: `book37-page10
 [tools/cavemap/archive.py](../tools/cavemap/archive.py):
 
 ```
-python tools/cavemap/archive.py check CI127_knee_print.survey.zip
-python tools/cavemap/archive.py pack CI127_knee_print
-python tools/cavemap/archive.py unpack CI127_knee_print.survey.zip
-python tools/cavemap/archive.py create-cave out Calenturas CI127_knee_print.survey.zip CV_main.survey.zip
+python tools/cavemap/archive.py check CI124_knee_print.survey.zip
+python tools/cavemap/archive.py pack CI124_knee_print
+python tools/cavemap/archive.py unpack CI124_knee_print.survey.zip
+python tools/cavemap/archive.py create-cave out Calenturas CI124_knee_print.survey.zip CV_main.survey.zip
 python tools/cavemap/archive.py create out samples/book37-page10/book37-page10.scraps.json samples/book37-page11/book37-page11.scraps.json
 ```
 

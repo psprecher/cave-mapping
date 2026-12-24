@@ -59,7 +59,7 @@ class ArchiveTest(unittest.TestCase):
         folder = self.book37()
         report = archive.check(folder)
         self.assertEqual((report.problems, report.notes), ([], []))
-        survey = archive.load(folder / "CI127_knee_print.survey.json")["surveys"][0]
+        survey = archive.load(folder / "CI124_knee_print.survey.json")["surveys"][0]
         page = archive.load(PAGES[0])["survey"]["shots"]
         self.assertEqual([{k: v for k, v in s.items() if k != "source"} for s in page], survey["shots"])
         self.assertEqual(survey["team"][0]["name"], "B. Luke")
@@ -72,7 +72,7 @@ class ArchiveTest(unittest.TestCase):
         (folder / ".git").mkdir()
         (folder / ".git" / "x").write_text("x")
         packed = archive.pack(folder)
-        self.assertEqual(packed.name, "CI127_knee_print.survey.zip")
+        self.assertEqual(packed.name, "CI124_knee_print.survey.zip")
         self.assertEqual(self.problems(packed), [])
         back = archive.extract(packed, self.tmp / "back")
         shutil.rmtree(folder / ".git")
@@ -85,7 +85,7 @@ class ArchiveTest(unittest.TestCase):
 
     def test_page_shots_must_be_in_the_survey_file(self):
         folder = self.book37()
-        main = folder / "CI127_knee_print.survey.json"
+        main = folder / "CI124_knee_print.survey.json"
         self.edit(main, lambda d: d["surveys"][0]["shots"][2].update(length=9))
         report = archive.check(folder)
         self.assertEqual(report.problems, [])
@@ -110,7 +110,7 @@ class ArchiveTest(unittest.TestCase):
     def test_names(self):
         folder = self.book37()
         moved = folder.rename(self.tmp / "other")
-        self.assertIn("the folder must be named CI127_knee_print", self.problems(moved)[0])
+        self.assertIn("the folder must be named CI124_knee_print", self.problems(moved)[0])
         (moved / "x.cave.json").write_text("{}")
         self.assertIn("exactly one", self.problems(moved)[0])
 

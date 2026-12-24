@@ -202,12 +202,12 @@ The header of the shot list (top of the left page) gives the survey as a whole. 
 - `id`: the survey's name, used for its files and in Therion. It is derived, not written on the page: the full name
   of the first station this survey set, `_`, then the passage name from the title in lower case with its words
   joined by `_`, leaving out the cave name and a closing generic word (Passage, Cave, Section). Book 37 is
-  `CI127_knee_print`. Letters, digits and `_` only.
+  `CI124_knee_print`. Letters, digits and `_` only.
   - Skip tie-in stations: those an earlier survey set, which this one only connects to. A tie-in often has other
     letters (`CV58`) or a number outside the page's own run.
   - The page may not say which stations are tie-ins. Then ask the person, or give the best reading and say so in the
-    report. Book 37 takes `CI127` from the name Peter gave. Its shot list opens with 123 to 126, so that name
-    assumes they are tie-ins, which is not confirmed.
+    report. Book 37's shot list opens with CI124 to CI123, and CI124 is not a tie-in (Peter,
+    2026-12-24), so it names the survey.
   - When the title gives no passage name, use the cave name. Say in the report how the id was made.
 - `date`: ISO. Notes from US cavers write month first (`5/29/95` is `1995-05-29`); keep only what is written
   (`1995-05`).
@@ -254,7 +254,7 @@ Write `samples/<page>/survey.json`, with the survey info and the shots:
 {
   "note": "Survey info and shots read by hand (columns ...), one box per ruled row (<date>).",
   "survey_info": {
-    "id": "CI127_knee_print", "title": "Calenturas: Knee Print Passage", "date": "1995-05-29",
+    "id": "CI124_knee_print", "title": "Calenturas: Knee Print Passage", "date": "1995-05-29",
     "team": [{"name": "B. Luke", "roles": ["sketch"]}, {"name": "C. Sawas", "roles": ["instruments"]}],
     "notes": "Station markers in many cases are mislabelled \"BI-xx\".",
     "source": {"image": "scan", "bbox": [300, 168, 1405, 385]},
