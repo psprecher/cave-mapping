@@ -1,12 +1,13 @@
-"""Validate cavemap scraps and survey files against their JSON Schema plus cross-reference rules.
+"""Validate cavemap scraps, survey and cave files against their JSON Schema plus cross-reference rules.
 
-Usage: python tools/cavemap/validate.py FILE [FILE ...]
+Usage: python tools/cavemap/validate.py FILE_OR_ARCHIVE [...]
 
 The schema checks structure. This script also checks what a schema cannot:
 ids are unique in the file, area borders name lines in the same scrap, cuts
 name a cross-section scrap, and image frames and calibration name a page image.
 In a survey file, shot ids are unique, and stations with comments, passage
 dimensions or fixes are ones the shots reach.
+A survey or cave archive, as a folder or a zip, is checked whole by archive.py.
 Exits with status 1 if any file has problems.
 """
 import json
@@ -14,6 +15,8 @@ import sys
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+
+from archive import check, is_archive, print_report
 
 SCHEMAS = Path(__file__).resolve().parents[2] / "schema"
 
@@ -97,7 +100,8 @@ def survey_cross_checks(doc):
     return problems
 
 
-CHECKS = {"cavemap-scraps": cross_checks, "cavemap-survey": survey_cross_checks}
+CHECKS = {"cavemap-scraps": cross_checks, "cavemap-survey": survey_cross_checks,
+          "cavemap-cave": lambda doc: []}  # its links are checked with the archive
 
 
 def validate(path):
@@ -116,6 +120,9 @@ def validate(path):
 def main(paths):
     failed = False
     for path in paths:
+        if is_archive(path):
+            failed |= print_report(path, check(path))
+            continue
         problems = validate(path)
         if problems:
             failed = True

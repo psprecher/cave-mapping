@@ -320,6 +320,24 @@
               "comment": {
                 "type": "string"
               },
+              "flags": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "entrance",
+                    "continuation",
+                    "air-draught",
+                    "sink",
+                    "spring",
+                    "doline",
+                    "dig",
+                    "arch",
+                    "overhang"
+                  ]
+                },
+                "description": "Therion's station flags. continuation is a lead."
+              },
               "meta": {
                 "$ref": "#/$defs/meta"
               }
@@ -425,6 +443,20 @@
           },
           "description": "Names of the same station in different surveys. Therion's equate."
         },
+        "joins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/join"
+          },
+          "description": "Which scraps of this survey meet."
+        },
+        "maps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/map"
+          },
+          "description": "Maps to draw. Without any, each projection is one map of all its scraps."
+        },
         "surveys": {
           "type": "array",
           "items": {
@@ -445,6 +477,80 @@
         "^x-": {}
       },
       "additionalProperties": false
+    },
+    "scrap_ref": {
+      "type": "string",
+      "pattern": "^[^/@]+/[A-Za-z0-9_.:-]+(@[A-Za-z][A-Za-z0-9_]*)?$",
+      "description": "A scrap: its scraps file's name without .scraps.json, a slash and its id, as in book37-page10/plan-1. In a cave file, followed by @ and the survey, unless the scraps file is the cave's own."
+    },
+    "join": {
+      "type": "object",
+      "properties": {
+        "scraps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scrap_ref"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "scraps"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false,
+      "description": "Two scraps whose nearest open ends meet. Therion's join of two scraps."
+    },
+    "map": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "projection": {
+          "enum": [
+            "plan",
+            "elevation",
+            "extended"
+          ]
+        },
+        "levels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/scrap_ref"
+            }
+          },
+          "description": "Scraps from the top level down, for passages that cross."
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "id",
+        "projection",
+        "levels"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false,
+      "description": "Scraps of one projection drawn together. Therion's map, with a break between levels."
     }
   }
 }

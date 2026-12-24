@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/psprecher/cave-mapping/schema/cavemap-cave-0.1.schema.json",
+  "title": "cavemap cave file, version 0.1",
+  "description": "What connects the surveys of a cave: equated stations, and joins and maps across surveys. The surveys themselves are in the surveys/ folder beside it. Modelled on Therion's top-level survey. See docs/ARCHIVE_FORMAT.md.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "cavemap-cave"
+    },
+    "version": {
+      "const": "0.1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
+      "description": "Therion survey name of the cave. Also the folder's name."
+    },
+    "title": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "entrance": {
+      "$ref": "#/$defs/station_ref",
+      "description": "The main entrance."
+    },
+    "equates": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/station_ref"
+        },
+        "minItems": 2,
+        "uniqueItems": true
+      },
+      "description": "Names of the same station in different surveys. Therion's equate."
+    },
+    "joins": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/join"
+      },
+      "description": "Which scraps meet, across surveys."
+    },
+    "maps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/map"
+      },
+      "description": "Maps to draw. Without any, each projection is one map of all its scraps."
+    },
+    "meta": {
+      "$ref": "#/$defs/meta"
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "id",
+    "title"
+  ],
+  "patternProperties": {
+    "^x-": {}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "station_ref": {
+      "type": "string",
+      "pattern": "^[^@]+@[A-Za-z0-9_.]+$",
+      "description": "A station and its survey, as in CI127@CI_knee_print."
+    },
+    "scrap_ref": {
+      "type": "string",
+      "pattern": "^[^/@]+/[A-Za-z0-9_.:-]+(@[A-Za-z][A-Za-z0-9_]*)?$",
+      "description": "A scrap: its scraps file's name without .scraps.json, a slash and its id, as in book37-page10/plan-1. In a cave file, followed by @ and the survey, unless the scraps file is the cave's own."
+    },
+    "join": {
+      "type": "object",
+      "properties": {
+        "scraps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scrap_ref"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "scraps"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false,
+      "description": "Two scraps whose nearest open ends meet. Therion's join of two scraps."
+    },
+    "map": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "projection": {
+          "enum": [
+            "plan",
+            "elevation",
+            "extended"
+          ]
+        },
+        "levels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/scrap_ref"
+            }
+          },
+          "description": "Scraps from the top level down, for passages that cross."
+        },
+        "meta": {
+          "$ref": "#/$defs/meta"
+        }
+      },
+      "required": [
+        "id",
+        "projection",
+        "levels"
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false,
+      "description": "Scraps of one projection drawn together. Therion's map, with a break between levels."
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "enum": [
+            "auto",
+            "manual",
+            "imported",
+            "page"
+          ]
+        },
+        "tool": {
+          "type": "string",
+          "description": "Tool name and version that made or last changed the item."
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "review": {
+          "enum": [
+            "unreviewed",
+            "confirmed",
+            "rejected"
+          ]
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false,
+      "description": "Provenance and review state. Optional on any item."
+    }
+  }
+}

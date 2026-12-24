@@ -1,0 +1,158 @@
+"""python -m unittest discover tools/cavemap"""
+import json
+import shutil
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+import archive
+from archive import ArchiveError
+
+SAMPLES = Path(__file__).resolve().parents[2] / "samples"
+PAGES = [SAMPLES / p / f"{p}.scraps.json" for p in ("book37-page10", "book37-page11")]
+
+
+def small_survey(survey_id, scrap_id, shots):
+    """A one-scrap survey without a scan: the survey file and the scraps file."""
+    names = sorted({n for s in shots for n in s[:2]})
+    survey = {"format": "cavemap-survey", "version": "0.1", "surveys": [{
+        "id": survey_id, "units": {"length": "m", "azimuth": "deg", "inclination": "deg"},
+        "shots": [{"id": f"s{k}", "from": a, "to": b, "length": 5, "azimuth": 90, "inclination": 0} for k, (a, b) in enumerate(shots)]}]}
+    scraps = {"format": "cavemap-scraps", "version": "0.1", "survey_ref": survey_id, "scraps": [{
+        "id": scrap_id, "projection": "plan", "frame": {"kind": "local", "unit": "m"},
+        "stations": [{"id": f"st-{k}", "name": n, "at": [k, 0]} for k, n in enumerate(names)]}]}
+    return survey, scraps
+
+
+class ArchiveTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name).resolve()
+
+    def edit(self, path, change):
+        doc = archive.load(path)
+        change(doc)
+        archive.write_json(path, doc)
+
+    def problems(self, path):
+        return archive.check(path).problems
+
+    def book37(self):
+        return archive.create(self.tmp, PAGES)
+
+    def cave(self):
+        """A cave with surveys A and B, which share a station: 2 in A is 1 in B."""
+        cave = self.tmp / "Cave"
+        for survey_id, shots in (("A", [("1", "2")]), ("B", [("1", "2"), ("2", "3")])):
+            for name, doc in zip(("x.survey.json", "p.scraps.json"), small_survey(survey_id, "plan-1", shots)):
+                archive.write_json(self.tmp / name, doc)
+            archive.create(cave / "surveys", [self.tmp / "x.survey.json", self.tmp / "p.scraps.json"])
+        archive.write_json(cave / "Cave.cave.json", {
+            "format": "cavemap-cave", "version": "0.1", "id": "Cave", "title": "Cave", "entrance": "1@A",
+            "equates": [["2@A", "1@B"]], "joins": [{"scraps": ["p/plan-1@A", "p/plan-1@B"]}],
+            "maps": [{"id": "all", "projection": "plan", "levels": [["p/plan-1@A"], ["p/plan-1@B"]]}]})
+        return cave
+
+    def test_create_from_pages(self):
+        folder = self.book37()
+        report = archive.check(folder)
+        self.assertEqual((report.problems, report.notes), ([], []))
+        survey = archive.load(folder / "CI_knee_print.survey.json")["surveys"][0]
+        page = archive.load(PAGES[0])["survey"]["shots"]
+        self.assertEqual([{k: v for k, v in s.items() if k != "source"} for s in page], survey["shots"])
+        self.assertEqual(survey["team"][0]["name"], "B. Luke")
+        self.assertTrue((folder / "pages" / "book37-page11.jpg").is_file())
+        with self.assertRaisesRegex(ArchiveError, "already exists"):
+            self.book37()
+
+    def test_zip_round_trip(self):
+        folder = self.book37()
+        (folder / ".git").mkdir()
+        (folder / ".git" / "x").write_text("x")
+        packed = archive.pack(folder)
+        self.assertEqual(packed.name, "CI_knee_print.survey.zip")
+        self.assertEqual(self.problems(packed), [])
+        back = archive.extract(packed, self.tmp / "back")
+        shutil.rmtree(folder / ".git")
+
+        def files(root):
+            return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+        self.assertEqual(files(back), files(folder))
+        with self.assertRaisesRegex(ArchiveError, "already exists"):
+            archive.extract(packed, self.tmp / "back")
+
+    def test_page_shots_must_be_in_the_survey_file(self):
+        folder = self.book37()
+        main = folder / "CI_knee_print.survey.json"
+        self.edit(main, lambda d: d["surveys"][0]["shots"][2].update(length=9))
+        report = archive.check(folder)
+        self.assertEqual(report.problems, [])
+        self.assertIn("CI124 to CI125 reads differently", report.notes[0])
+        self.edit(main, lambda d: d["surveys"][0]["shots"].pop())
+        self.assertTrue(any("CI142 to CI143 is not in the survey file" in p for p in self.problems(folder)))
+        with self.assertRaisesRegex(ArchiveError, "not packed"):
+            archive.pack(folder)
+
+    def test_images(self):
+        folder = self.book37()
+        scan = folder / "pages" / "book37-page10.jpg"
+        scan.write_bytes(scan.read_bytes() + b"x")
+        (folder / "pages" / "book37-page11.jpg").unlink()
+        self.assertEqual([p.split(": ", 1)[1] for p in self.problems(folder)], [
+            "image ../pages/book37-page10.jpg does not match its sha256, so it was changed or replaced",
+            "image ../pages/book37-page11.jpg is missing"])
+        self.edit(folder / "scraps" / "book37-page11.scraps.json",
+                  lambda d: d["page"]["images"][0].update(path="../../x.jpg"))
+        self.assertTrue(any("leaves the archive" in p for p in self.problems(folder)))
+
+    def test_names(self):
+        folder = self.book37()
+        moved = folder.rename(self.tmp / "other")
+        self.assertIn("the folder must be named CI_knee_print", self.problems(moved)[0])
+        (moved / "x.cave.json").write_text("{}")
+        self.assertIn("exactly one", self.problems(moved)[0])
+
+    def test_cave(self):
+        cave = self.cave()
+        self.assertEqual(self.problems(cave), [])
+        self.assertEqual(archive.pack(cave).name, "Cave.cave.zip")
+
+        def broken(d):
+            d.update(entrance="9@A", equates=[["2@A", "1@C"]])
+            d["joins"][0]["scraps"][0] = "p/plan-1"
+            d["maps"][0]["projection"] = "extended"
+        self.edit(cave / "Cave.cave.json", broken)
+        text = "\n".join(self.problems(cave))
+        for part in ("entrance: unknown station '9@A'", "unknown station '1@C'", "unknown scrap 'p/plan-1'", "is plan, not extended"):
+            self.assertIn(part, text)
+
+    def test_cave_shared_scraps(self):
+        cave = self.cave()
+        (cave / "scraps").mkdir()
+        doc = small_survey("Cave", "plan-1", [("2@A", "3@B")])[1]
+        archive.write_json(cave / "scraps" / "both.scraps.json", doc)
+        self.edit(cave / "Cave.cave.json", lambda d: d["maps"][0]["levels"].append(["both/plan-1"]))
+        self.assertEqual(self.problems(cave), [])
+        self.edit(cave / "scraps" / "both.scraps.json", lambda d: d["scraps"][0]["stations"][0].update(name="2"))
+        self.assertIn("unknown station '2'", self.problems(cave)[0])
+
+    def test_survey_cannot_name_another(self):
+        cave = self.cave()
+        self.edit(cave / "surveys" / "A" / "scraps" / "p.scraps.json",
+                  lambda d: d["scraps"][0]["stations"][0].update(name="1@B"))
+        self.assertIn("only a cave can refer to one", self.problems(cave)[0])
+
+    def test_unsafe_zips(self):
+        for name, message in (("../x.txt", "unsafe"), ("/x/y.txt", "unsafe"), ("C:/y.txt", "unsafe"), ("a.survey.json", "one folder")):
+            path = self.tmp / "bad.zip"
+            with zipfile.ZipFile(path, "w") as z:
+                z.writestr(name, "x")
+            self.assertIn(message, self.problems(path)[0])
+        path.write_text("not a zip")
+        self.assertIn("not a zip", self.problems(path)[0])
+
+
+if __name__ == "__main__":
+    unittest.main()
