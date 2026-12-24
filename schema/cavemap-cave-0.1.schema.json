@@ -74,12 +74,12 @@
     "station_ref": {
       "type": "string",
       "pattern": "^[^@]+@[A-Za-z0-9_.]+$",
-      "description": "A station and its survey, as in CI127@CI_knee_print."
+      "description": "A station and its survey, as in CI127@CI127_knee_print."
     },
     "scrap_ref": {
       "type": "string",
       "pattern": "^[^/@]+/[A-Za-z0-9_.:-]+@[A-Za-z][A-Za-z0-9_]*$",
-      "description": "A scrap: its scraps file's name without .scraps.json, a slash, its id, @ and its survey, as in book37-page10/plan-1@CI_knee_print."
+      "description": "A scrap: its scraps file's name without .scraps.json, a slash, its id, @ and its survey, as in book37-page10/plan-1@CI127_knee_print."
     },
     "join": {
       "type": "object",

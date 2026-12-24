@@ -43,7 +43,7 @@ Ledges, floor symbols and notes are not part of it yet.
    `http://localhost:5173/?file=/@fs/<repo path>/samples/<page>/<page>.scraps.json`. The scale bar and north
    arrow are drawn in magenta, and the Scale and north panel shows px/m and north. Shot boxes are drawn in teal
    with their stations beside them, and the survey info box dashed; stations are black triangles with their
-   labels; check that each box sits on what it holds,
+   full numbers; check that each box sits on what it holds,
    and that the Survey info panel reads right. Take a screenshot for the person.
 7. **Therion map.** With `therion` installed (`sudo apt install therion poppler-utils`), run
    `python tools/therion/export_therion.py samples/<page>/<page>.scraps.json --run --png`. It writes
@@ -199,11 +199,16 @@ the number and a "Number is on the second page" box.
 The header of the shot list (top of the left page) gives the survey as a whole. There is one per scraps file.
 
 - `title`: as written, usually cave and passage (`Calenturas: Knee Print Passage`).
-- `id`: the survey's Therion name, derived, not written on the page: the survey designation (the station letters
-  most shots on the page use, `CI`), `_`, then the passage name from the title in lower case with its words
+- `id`: the survey's name, used for its files and in Therion. It is derived, not written on the page: the full name
+  of the first station this survey set, `_`, then the passage name from the title in lower case with its words
   joined by `_`, leaving out the cave name and a closing generic word (Passage, Cave, Section). Book 37 is
-  `CI_knee_print`. Letters, digits and `_` only. When the title gives no passage name, use the cave name; say
-  in the report how the id was made.
+  `CI127_knee_print`. Letters, digits and `_` only.
+  - Skip tie-in stations: those an earlier survey set, which this one only connects to. A tie-in often has other
+    letters (`CV58`) or a number outside the page's own run.
+  - The page may not say which stations are tie-ins. Then ask the person, or give the best reading and say so in the
+    report. Book 37 takes `CI127` from the name Peter gave. Its shot list opens with 123 to 126, so that name
+    assumes they are tie-ins, which is not confirmed.
+  - When the title gives no passage name, use the cave name. Say in the report how the id was made.
 - `date`: ISO. Notes from US cavers write month first (`5/29/95` is `1995-05-29`); keep only what is written
   (`1995-05`).
 - `team`: one entry per person, `{"name": ..., "roles": [...]}`, with roles written out: `SK` sketch, `Inst`
@@ -249,7 +254,7 @@ Write `samples/<page>/survey.json`, with the survey info and the shots:
 {
   "note": "Survey info and shots read by hand (columns ...), one box per ruled row (<date>).",
   "survey_info": {
-    "id": "CI_knee_print", "title": "Calenturas: Knee Print Passage", "date": "1995-05-29",
+    "id": "CI127_knee_print", "title": "Calenturas: Knee Print Passage", "date": "1995-05-29",
     "team": [{"name": "B. Luke", "roles": ["sketch"]}, {"name": "C. Sawas", "roles": ["instruments"]}],
     "notes": "Station markers in many cases are mislabelled \"BI-xx\".",
     "source": {"image": "scan", "bbox": [300, 168, 1405, 385]},
@@ -273,16 +278,18 @@ Write `samples/<page>/survey.json`, with the survey info and the shots:
 
 ## Stations
 
-Each survey station on the sketch gets its mark (`at`), and its label where one is written. Stations are
+Each survey station on the sketch gets its mark (`at`) and its full station number (`name`), nothing else. Don't record
+where the number is written (`label_at`) or how it is written (`label_text`) unless the person asks: the annotator then
+draws the full number next to the mark. Stations are
 drawn as small dots with a number beside them, but the dot can be some way from the number, stray pencil dots
 look like stations, and some stations are not labelled at all. The shots tell you where each one should be.
 
 1. **Labelled stations.** Find every station number on the sketch, and the dot that goes with it, on zoomed
    crops (`python tools/cross_sections/crop_grid.py <scan> x0 y0 x1 y1 4 /tmp/c.png`). The full name takes
-   the letters from the survey shots (`137` is `CI137`). Note `label_at` (middle of the number) and
-   `label_text` as written. A label for two stations (`123, 124`, a vertical shot) gives both the same dot.
-   The writing can be wrong: Book 37 page 11 has "CI 125" twice, and the lower one is 123. Verify a doubtful label with the shot data, go by the shots, keep
-   `label_text` as written and explain it in the `note`.
+   the letters from the survey shots (`137` is `CI137`). Check the pair, but keep only `at` and `name`.
+   A label for two stations (`123, 124`, a vertical shot) gives both the same dot. The writing can be wrong: Book 37
+   page 11 has "CI 125" twice, and the lower one is 123. Verify a doubtful label with the shot data, go by the
+   shots, and explain it in the `note`, with the label as written.
 2. **Which drawing each station is in.** Each plan scrap covers a run of stations. A station where two
    drawings meet (Book 37: 130 and 137) is drawn in both, once in each scrap, at different places.
 3. **Write `samples/<page>/stations.spec.json`** with what you found so far:
@@ -291,9 +298,9 @@ look like stations, and some stations are not labelled at all. The shots tell yo
    {
      "note": "How the stations were found (<date>).",
      "stations": [
-       {"scrap": "plan-1", "name": "CI125", "at": [2295, 536], "label_at": [2212, 583], "label_text": "125"},
+       {"scrap": "plan-1", "name": "CI125", "at": [2295, 536]},
        {"scrap": "plan-1", "name": "CI126", "at": [2495, 666], "note": "Not labelled; dot found near the projection."},
-       {"scrap": "plan-3", "name": "CI138", "at": [1665, 1802], "label_at": [1640, 1785], "label_text": "138",
+       {"scrap": "plan-3", "name": "CI138", "at": [1665, 1802],
         "uncertain": true, "note": "No dot found: placed where the shots put it."}
      ],
      "scraps": {"plan-1": ["CI123", "CI124", "CI125", "CV58", "CI126", "..."], "plan-2": ["CI130", "..."]}

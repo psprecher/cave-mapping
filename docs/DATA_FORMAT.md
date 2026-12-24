@@ -111,10 +111,12 @@ All coordinates are `[x, y]` pairs in the scrap's frame.
 ### Stations
 
 ```json
-{ "id": "st-127", "name": "CI127", "at": [2950, 760], "label_at": [2975, 730], "label_text": "127" }
+{ "id": "st-127", "name": "CI127", "at": [2950, 760] }
 ```
 
-Where a survey station sits on the drawing. These anchors are what fit the scrap to the survey later. `at` is the station mark itself, which is not always next to its number. `label_at` is the middle of the written label. `label_text` is the label as written, because the letters of a station name are often left out on the page. `name` is the full name, and can be qualified Therion-style (`CI127@north.crystal`) when it belongs to a survey other than `survey_ref`.
+Where a survey station sits on the drawing. These anchors are what fit the scrap to the survey later. `at` is the station mark itself, which is not always next to its number. `name` is the full name, with the letters that are often left out on the page, and can be qualified Therion-style (`CI127@north.crystal`) when it belongs to a survey other than `survey_ref`.
+
+Two optional keys record the writing itself: `label_at`, the middle of the written label, and `label_text`, the label as written (`127`). They are left out by default, and the full name is then drawn next to the mark.
 
 ### Lines
 
@@ -202,7 +204,7 @@ This block will follow the survey file's shot format once that is final.
 
 ```json
 "survey_info": {
-  "id": "CI_knee_print",
+  "id": "CI127_knee_print",
   "title": "Calenturas: Knee Print Passage",
   "date": "1995-05-29",
   "team": [{ "name": "B. Luke", "roles": ["sketch"] }, { "name": "C. Sawas", "roles": ["instruments"] }, { "name": "J. Horton", "roles": ["tape"] }],
@@ -212,7 +214,7 @@ This block will follow the survey file's shot format once that is final.
 }
 ```
 
-The survey this page belongs to, usually written at the top of the shot list. There is at most one per file. All keys are optional. `id` is the survey's Therion name, made from the survey designation (the station letters most shots use, `CI`) and the passage name from the title in lower case with words joined by `_`, leaving out the cave name and a closing generic word such as "Passage": `CI_knee_print`. It is letters, digits and `_` only. `date` is ISO 8601, or as much of it as is known (`1995` or `1995-05`); a date written `5/29/95` is month first. `team` lists the surveyors with their roles, written out in full (`SK` is `sketch`, `Inst` `instruments`, `Ch` (chain) `tape`, `Bk` `book`). `notes` holds notes about the survey as a whole. `source.bbox` is where it is written on the scan. It replaces the `cave`, `date` and `team` keys `page` had in earlier drafts.
+The survey this page belongs to, usually written at the top of the shot list. There is at most one per file. All keys are optional. `id` is the survey's Therion name, made from the full name of the first station the survey set (not a tie-in station, which an earlier survey set) and the passage name from the title in lower case with words joined by `_`, leaving out the cave name and a closing generic word such as "Passage": `CI127_knee_print`. It is letters, digits and `_` only. `date` is ISO 8601, or as much of it as is known (`1995` or `1995-05`); a date written `5/29/95` is month first. `team` lists the surveyors with their roles, written out in full (`SK` is `sketch`, `Inst` `instruments`, `Ch` (chain) `tape`, `Bk` `book`). `notes` holds notes about the survey as a whole. `source.bbox` is where it is written on the scan. It replaces the `cave`, `date` and `team` keys `page` had in earlier drafts.
 
 ### Ids, extensions and versions
 

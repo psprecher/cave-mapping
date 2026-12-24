@@ -1,7 +1,7 @@
 {
   "note": "Survey info (header) and shots read by hand from the left page. Shots: survey table columns STA, INC, DIST, AZ, one box per ruled row (2026-12-21). Values as written; station letters filled in where they were left out.",
   "survey_info": {
-    "id": "CI_knee_print",
+    "id": "CI127_knee_print",
     "title": "Calenturas: Knee Print Passage",
     "date": "1995-05-29",
     "team": [
