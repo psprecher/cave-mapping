@@ -156,10 +156,33 @@ export function archiveOf(paths: string[]): { kind: 'survey' | 'cave'; id: strin
   return null;
 }
 
-/** Short name of a file in an archive: the survey first in a cave, without the folders and endings everyone knows. */
-export function labelOf(path: string, prefix: string): string {
-  if (SURVEY_EXT.test(path)) return path.split('/').pop()!.replace(SURVEY_EXT, '');
-  return path.slice(prefix.length).replace(/^surveys\//, '').replace(/(^|\/)(?:scraps|pages)\/([^/]+)$/, '$1$2').replace(SCRAPS_EXT, '');
+/** The files of one survey archive as listed in the panel: its survey file, sketches and scans. */
+export interface FileGroup {
+  /** The archive's folder in the set, or '' at the top. */
+  dir: string;
+  surveys: string[];
+  scraps: string[];
+  scans: string[];
+}
+
+/** Group files for the panel: by survey in a cave archive, else all together. */
+export function groupFiles(paths: string[]): FileGroup[] {
+  const cave = archiveOf(paths)?.kind === 'cave';
+  const dirs = cave ? paths.filter((p) => SURVEY_EXT.test(p)).map(dirOf) : [];
+  const groups = new Map<string, FileGroup>(dirs.map((dir) => [dir, { dir, surveys: [], scraps: [], scans: [] }]));
+  for (const path of paths) {
+    const kind = SURVEY_EXT.test(path) ? 'surveys' : SCRAPS_EXT.test(path) ? 'scraps' : IMAGE_EXT.test(path) ? 'scans' : null;
+    if (!kind) continue;
+    const dir = dirs.find((d) => path.startsWith(d)) ?? '';
+    if (!groups.has(dir)) groups.set(dir, { dir, surveys: [], scraps: [], scans: [] });
+    groups.get(dir)![kind].push(path);
+  }
+  return [...groups.values()];
+}
+
+/** A file's name in the panel, without the ending its place in the list already tells. */
+export function labelOf(path: string): string {
+  return path.split('/').pop()!.replace(SURVEY_EXT, '').replace(SCRAPS_EXT, '');
 }
 
 /** The survey file of the survey archive that a scan or scraps file is in: beside its scraps/ or pages/ folder. */

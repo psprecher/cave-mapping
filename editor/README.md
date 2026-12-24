@@ -18,7 +18,7 @@ Then open http://localhost:5173/.
 
 - **Open image**: a JPEG or PNG scan. Starts a new, empty scraps file for it.
 - **Open file**: a `.scraps.json`, or a `.survey.json` (see [Survey files](#survey-files)). The browser can't see the folder of a single picked file, so it asks you to pick the scan too.
-- **Open folder** (Chrome and Edge): a [survey or cave archive](../docs/ARCHIVE_FORMAT.md), or any folder with scans and scraps files. It lists them (three levels down) and finds the scans by itself.
+- **Open folder** (Chrome and Edge): a [survey or cave archive](../docs/ARCHIVE_FORMAT.md), or any folder with scans and scraps files. It lists them (three levels down) and finds the scans by itself. Scraps and scans are listed in folders to expand. An archive opens on its survey file.
 - **Open zip**: the same for an archive as a zip, in any browser.
 - **Example** (dev server only): the Book 37 excerpt from `schema/examples/`. `?example` in the address loads it at start, and `?file=<url>` loads any scraps file or zip by URL.
 
@@ -88,7 +88,7 @@ Provenance follows [the plan](../docs/ANNOTATOR.md#provenance): new lines are `m
 
 ## Survey files
 
-A `.survey.json` opens as a line plot instead of a sketch: the plan and the extended profile, at one scale. In a survey archive it is listed above the sketches. `examples/loop-demo.survey.json` is a small one.
+A `.survey.json` opens as a line plot instead of a sketch: the plan and the extended profile, at one scale. A survey archive opens on it. `examples/loop-demo.survey.json` is a small one.
 
 - **Both**, **Plan** and **Profile** choose what is shown; **Splays** and **Station names** can be turned off. Names that would overlap appear as you zoom in.
 - The plan has north up: true north when the survey has a declination, else magnetic north. The profile unrolls each leg to its `extend` side; one without goes the way of the leg before. Legs marked `ignore` or `hide` are left out, unless nothing else reaches a station. Splays are drawn as seen along the leg at their station.

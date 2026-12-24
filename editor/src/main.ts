@@ -2,7 +2,7 @@
 // A survey file opens as line plots with its survey info instead (surveyView.ts).
 
 import './app.css';
-import { archiveOf, IMAGE_EXT, labelOf, newScrapsPath, openFolder, openZip, SCRAPS_EXT, SURVEY_EXT, surveyFileFor, ZIP_EXT, type FileSet } from './archive';
+import { archiveOf, IMAGE_EXT, newScrapsPath, openFolder, openZip, SCRAPS_EXT, SURVEY_EXT, surveyFileFor, ZIP_EXT, type FileSet } from './archive';
 import {
   loadFile,
   loadFromUrl,
@@ -28,6 +28,7 @@ import {
 } from './calibration';
 import { formatJson } from './format';
 import { pageRecord, parseSurveyFile, syncSurvey } from './surveyFile';
+import { FileList } from './fileList';
 import { openHosted, type HostedSketch } from './hosted';
 import { GridReader, snapToGrid } from './grid';
 import { pathD, round, scalePts } from './geometry';
@@ -2279,39 +2280,38 @@ async function openZipFile(file: File, handle: FileSystemFileHandle | null) {
   await showFiles(zip);
 }
 
-/** List a folder or zip. An archive opens its first sketch right away, or its survey file when it has no sketches. */
+const fileList = new FileList($('folderList'));
+
+/** List a folder or zip. An archive opens its survey file right away, as the overview, or else its first sketch. */
 async function showFiles(opened: FileSet) {
   files = opened;
+  fileList.reset();
   renderFiles();
   $('folderSection').hidden = false;
-  const first = files.paths.find((p) => SCRAPS_EXT.test(p)) ?? files.paths.find((p) => SURVEY_EXT.test(p));
+  const first = files.paths.find((p) => SURVEY_EXT.test(p)) ?? files.paths.find((p) => SCRAPS_EXT.test(p));
   if (archiveOf(files.paths) && first && (await okToDiscard())) await openFromFiles(first);
+}
+
+/** The heading of the file list: the survey or cave that an archive holds. */
+function filesHeading(paths: string[], otherwise: string): string {
+  const archive = archiveOf(paths);
+  return archive ? `${archive.kind === 'cave' ? 'Cave' : 'Survey'}: ${archive.id}` : otherwise;
 }
 
 function renderFiles() {
   if (!files) return;
-  const archive = archiveOf(files.paths);
-  $('folderHeading').textContent = archive ? `${archive.kind === 'cave' ? 'Cave' : 'Survey'}: ${archive.id}` : 'Folder';
+  $('folderHeading').textContent = filesHeading(files.paths, 'Folder');
   $('folderHeading').title = files.name;
   const target = (state.loaded ?? surveyView.loaded)?.target;
-  const list = $('folderList');
-  list.innerHTML = '';
-  // In an archive, the surveys come first, then their sketches: the scans are mostly traced already.
-  const rank = (p: string) => (SURVEY_EXT.test(p) ? 0 : SCRAPS_EXT.test(p) ? 1 : 2);
-  const paths = archive ? [...files.paths].sort((a, b) => rank(a) - rank(b)) : files.paths;
-  for (const path of paths) {
-    const kind = IMAGE_EXT.test(path) ? 'scan' : SCRAPS_EXT.test(path) ? 'scraps' : SURVEY_EXT.test(path) ? 'survey' : null;
-    if (!kind) continue;
-    const li = document.createElement('li');
-    const label = archive ? labelOf(path, archive.prefix) : path;
-    li.classList.toggle('active', target?.kind === 'files' && target.files === files && target.path === path);
-    li.innerHTML = `<span class="grow" title="${esc(path)}">${esc(label)}</span><span class="sub">${kind}</span>`;
-    li.onclick = async () => {
+  const archive = !!archiveOf(files.paths);
+  fileList.render(files.paths, {
+    active: target?.kind === 'files' && target.files === files ? target.path : null,
+    paths: !archive,
+    expanded: !archive,
+    onOpen: async (path) => {
       if (await okToDiscard()) openFromFiles(path).catch(fail);
-    };
-    list.appendChild(li);
-  }
-  if (!list.children.length) list.innerHTML = '<li class="hint">No scans, .scraps.json or .survey.json files here.</li>';
+    },
+  });
 }
 
 /** The survey id in a survey file, or null when it can't be read. */
@@ -2538,7 +2538,7 @@ const bundled = document.querySelector<HTMLMetaElement>('meta[name="cavemap-file
 const hostedStore = document.querySelector<HTMLMetaElement>('meta[name="cavemap-store"]')?.content === 'db';
 function openBundled(files: string[]) {
   document.body.classList.add('bundled');
-  const list = $('folderList');
+  $('folderHeading').textContent = filesHeading(files, 'Files');
   $('folderSection').hidden = false;
   const open = async (file: string) => {
     if (!(await okToDiscard())) return;
@@ -2559,15 +2559,10 @@ function openBundled(files: string[]) {
       show(loaded);
       if (problem) warn(problem);
     }, fail);
-    for (const li of list.children) li.classList.toggle('active', (li as HTMLElement).dataset.file === file);
+    list(file);
   };
-  for (const file of files) {
-    const li = document.createElement('li');
-    li.dataset.file = file;
-    li.innerHTML = `<span class="grow">${esc(file.replace(/\.(scraps|survey)\.json$/, ''))}</span>`;
-    li.onclick = () => open(file);
-    list.appendChild(li);
-  }
+  const list = (active: string | null) => fileList.render(files, { active, paths: false, expanded: false, onOpen: open });
+  list(null);
   open(files[0]);
 }
 
