@@ -9,8 +9,8 @@ from pathlib import Path
 import archive
 from archive import ArchiveError
 
-SAMPLES = Path(__file__).resolve().parents[2] / "samples"
-PAGES = [SAMPLES / p / f"{p}.scraps.json" for p in ("book37-page10", "book37-page11")]
+SCRAPS = Path(__file__).resolve().parents[2] / "samples" / "surveys" / "CI124_knee_print" / "scraps"
+PAGES = [SCRAPS / f"{p}.scraps.json" for p in ("book37-page10", "book37-page11")]
 
 
 def small_survey(survey_id, scrap_id, shots):

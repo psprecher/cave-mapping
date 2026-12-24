@@ -3,7 +3,8 @@
 Usage: python tools/cavemap/build_scraps.py <sample dir> [out.scraps.json]
 
 Reads <sample dir>/plan-sections.json (tools/plan_sections) and <sample dir>/cross-sections.json
-(tools/cross_sections, optional: a page may have none), which must both name the same scan:
+(tools/cross_sections, optional: a page may have none), which must both name the same scan (`image`, a path
+relative to <sample dir>):
 - one scrap per plan section (plan-1) (with its north_deg) or extended profile (extended-2, with its up_deg), with its wall lines. The hand-placed closures across open passage ends and
   pencil gaps become walls with subtype invisible, and every piece of a column's chain gets outline "in", so
   each scrap outline closes (see docs/DATA_FORMAT.md, Lines);
@@ -18,12 +19,15 @@ tools/stations), each station goes into its scrap. If <sample dir>/survey.json e
 by hand), its "survey" block becomes the file's survey block and its "survey_info" the file's survey_info.
 
 The default output is <sample dir>/<page id>.scraps.json, where the page id is the scan's file name without
-its extension. Run tools/cavemap/validate.py on it afterwards. Re-running replaces the whole file.
+its extension. It is a working file: tools/cavemap/archive.py create makes the survey folder from it, and that
+folder is the master copy afterwards. Run tools/cavemap/validate.py on it afterwards. Re-running replaces the whole file.
 """
 import hashlib, json, os, sys
 
 import cv2
 import numpy as np
+
+from archive import dump
 
 WALL_TYPES = {  # plan_sections wall piece type -> (cavemap type, subtype, origin)
     "wall": ("wall", None, "auto"),
@@ -87,7 +91,8 @@ def meta(origin, tool=None, review=None, note=None, confidence=None):
     return m
 
 
-def build(sample_dir):
+def build(sample_dir, out_dir=None):
+    """The scraps file for one page. Image paths in it are relative to out_dir (default: sample_dir)."""
     inp = {"plan_sections": json.load(open(os.path.join(sample_dir, "plan-sections.json")))}
     image = inp["plan_sections"]["image"]
     xs_path = os.path.join(sample_dir, "cross-sections.json")
@@ -98,14 +103,14 @@ def build(sample_dir):
     data = open(img_path, "rb").read()
     h, w = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_GRAYSCALE).shape
     frame = {"kind": "image", "image": "scan"}
-    page = {"id": os.path.splitext(image)[0]}
+    page = {"id": os.path.splitext(os.path.basename(image))[0]}
     survey_ref = None
     page_path = os.path.join(sample_dir, "page.json")
     if os.path.exists(page_path):  # notebook page number, read by hand
         info = json.load(open(page_path))
         page.update({k: info[k] for k in ("number", "number_on_second_page") if k in info})
         survey_ref = info.get("survey_ref")
-    page |= {"images": [{"id": "scan", "path": image, "sha256": hashlib.sha256(data).hexdigest(), "width": w, "height": h}]}
+    page |= {"images": [{"id": "scan", "path": os.path.relpath(img_path, out_dir or sample_dir).replace(os.sep, "/"), "sha256": hashlib.sha256(data).hexdigest(), "width": w, "height": h}]}
     cal_path = os.path.join(sample_dir, "calibration.json")
     if os.path.exists(cal_path):  # scale bar and north arrow, read by hand
         page["calibration"] = json.load(open(cal_path))["calibration"]
@@ -183,21 +188,11 @@ def build(sample_dir):
     }
 
 
-def dump(doc):
-    """JSON with each coordinate pair on one line, so diffs stay readable."""
-    text = json.dumps(doc, indent=2, ensure_ascii=False)
-    import re
-    text = re.sub(r"\[\s+(-?\d+(?:\.\d+)?),\s+(-?\d+(?:\.\d+)?)\s+\]", r"[\1, \2]", text)
-    text = re.sub(r"\[\s+(-?\d+),\s+(-?\d+),\s+(-?\d+),\s+(-?\d+)\s+\]", r"[\1, \2, \3, \4]", text)
-    text = re.sub(r"\[\s+(\[-?\d+, -?\d+\](?:,\s+\[-?\d+, -?\d+\])*)\s+\]",
-                  lambda m: "[" + re.sub(r",\s+", ", ", m.group(1)) + "]", text)
-    return text + "\n"
-
-
 if __name__ == "__main__":
     sample = sys.argv[1]
-    doc = build(sample)
-    out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(sample, f"{doc['page']['id']}.scraps.json")
+    out = sys.argv[2] if len(sys.argv) > 2 else None
+    doc = build(sample, os.path.dirname(os.path.abspath(out)) if out else None)
+    out = out or os.path.join(sample, f"{doc['page']['id']}.scraps.json")
     open(out, "w", encoding="utf-8").write(dump(doc))
     n = {k: sum(len(s.get(k, [])) for s in doc["scraps"]) for k in ("lines", "cuts")}
     shots = len((doc["survey"] or {}).get("shots", []))

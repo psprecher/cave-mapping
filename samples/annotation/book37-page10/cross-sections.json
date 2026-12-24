@@ -1,5 +1,5 @@
 {
-  "image": "book37-page10.jpg",
+  "image": "../../surveys/CI124_knee_print/pages/book37-page10.jpg",
   "units": "scan px, x right, y down",
   "cut_order": "from = tick end, to = section/leader end",
   "sections": [

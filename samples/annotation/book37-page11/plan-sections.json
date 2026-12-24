@@ -1,5 +1,5 @@
 {
-  "image": "book37-page11.jpg",
+  "image": "../../surveys/CI124_knee_print/pages/book37-page11.jpg",
   "units": "scan px, x right, y down",
   "box_format": "[x0, y0, x1, y1]",
   "sections": [

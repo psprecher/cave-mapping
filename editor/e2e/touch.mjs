@@ -7,7 +7,7 @@ import { createServer } from 'vite';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..').replace(/\\/g, '/');
-const file = `http://localhost:5197/?file=/@fs${repo}/samples/book37-page10/book37-page10.scraps.json`;
+const file = `http://localhost:5197/?file=/@fs${repo}/samples/surveys/CI124_knee_print/scraps/book37-page10.scraps.json`;
 const shots = process.env.SHOTS_DIR;
 
 const server = await createServer({ root: resolve(here, '..'), server: { port: 5197, strictPort: true }, logLevel: 'error' });
@@ -151,7 +151,7 @@ try {
   await page.addInitScript(() => Object.defineProperty(crypto, 'subtle', { value: undefined }));
   page.on('dialog', (d) => d.accept());
   await page.goto('http://localhost:5197/');
-  await page.setInputFiles('#imageInput', `${repo}/samples/book37-page10/book37-page10.jpg`);
+  await page.setInputFiles('#imageInput', `${repo}/samples/surveys/CI124_knee_print/pages/book37-page10.jpg`);
   await page.waitForFunction(() => /book37-page10/.test(document.querySelector('#docName').textContent));
   check(true, 'opens a scan without crypto.subtle');
 

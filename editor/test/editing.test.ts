@@ -24,7 +24,7 @@ import { validateDoc } from '../src/validate';
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const files = {
   excerpt: read('../../schema/examples/book37-page10-excerpt.scraps.json'),
-  book37: read('../../samples/book37-page10/book37-page10.scraps.json'),
+  book37: read('../../samples/surveys/CI124_knee_print/scraps/book37-page10.scraps.json'),
 };
 
 describe('saving', () => {

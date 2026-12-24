@@ -9,7 +9,7 @@
     "images": [
       {
         "id": "scan",
-        "path": "book37-page11.jpg",
+        "path": "../pages/book37-page11.jpg",
         "sha256": "dc887e92983e41c985f961f8b78a661923a9e2aebcecc34cfd44d5f5a1d6b745",
         "width": 2902,
         "height": 2264

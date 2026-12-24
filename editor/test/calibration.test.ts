@@ -4,7 +4,7 @@ import { bearing, calibrationOf, clearScale, parseLength, pxPerM, setNorthArrow,
 import { parseScraps } from '../src/model';
 import { validateDoc } from '../src/validate';
 
-const book37 = readFileSync(new URL('../../samples/book37-page10/book37-page10.scraps.json', import.meta.url), 'utf8');
+const book37 = readFileSync(new URL('../../samples/surveys/CI124_knee_print/scraps/book37-page10.scraps.json', import.meta.url), 'utf8');
 
 describe('calibration', () => {
   it('measures north clockwise from page up', () => {

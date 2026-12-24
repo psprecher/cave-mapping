@@ -1,3 +1,5 @@
 __pycache__/
 *.pyc
 therion.log
+# Working scraps files; the finished ones are in samples/surveys/
+samples/annotation/**/*.scraps.json

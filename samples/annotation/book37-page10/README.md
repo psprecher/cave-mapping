@@ -1,20 +1,20 @@
 # Sample: Book 37, page 10
 
-![Book 37 page 10](book37-page10.jpg)
+![Book 37 page 10](../../surveys/CI124_knee_print/pages/book37-page10.jpg)
 
 An annotated copy with each feature numbered and boxed is in [book37-page10-annotated.jpg](book37-page10-annotated.jpg).
 
-All 8 cross sections, with their cut lines, viewing directions and open-passage regions, are annotated in [book37-page10-cross-sections.jpg](book37-page10-cross-sections.jpg). The data is in [cross-sections.json](cross-sections.json), made from the hand-read [cross-sections.spec.json](cross-sections.spec.json) by [tools/cross_sections](../../tools/cross_sections/).
+All 8 cross sections, with their cut lines, viewing directions and open-passage regions, are annotated in [book37-page10-cross-sections.jpg](book37-page10-cross-sections.jpg). The data is in [cross-sections.json](cross-sections.json), made from the hand-read [cross-sections.spec.json](cross-sections.spec.json) by [tools/cross_sections](../../../tools/cross_sections/).
 
-All 24 station marks (22 stations; 130 and 137 are drawn twice, at the ends of two drawings) are in [stations.spec.json](stations.spec.json). 126, 127, 139, 140 and 141 are not labelled on the sketch: they were found from the survey shots with [tools/stations](../../tools/stations/), which fits the line plot onto the labelled stations (all within 0.7 m) and predicts the rest. 140 (0.43 m from 139) is on the dark spot at the wall junction, and 138's dot is a bulge on the wall line; both were checked by Peter. Each station is checked in [book37-page10-stations.jpg](book37-page10-stations.jpg): blue cross = where the shots put it, red ring = the dot used.
+All 24 station marks (22 stations; 130 and 137 are drawn twice, at the ends of two drawings) are in [stations.spec.json](stations.spec.json). 126, 127, 139, 140 and 141 are not labelled on the sketch: they were found from the survey shots with [tools/stations](../../../tools/stations/), which fits the line plot onto the labelled stations (all within 0.7 m) and predicts the rest. 140 (0.43 m from 139) is on the dark spot at the wall junction, and 138's dot is a bulge on the wall line; both were checked by Peter. Each station is checked in [book37-page10-stations.jpg](book37-page10-stations.jpg): blue cross = where the shots put it, red ring = the dot used.
 
 The notebook page number is `37-17`, written only on the right page, so the scraps file has `"number": "37-17", "number_on_second_page": true` (from [page.json](page.json)).
 
 All 22 shots in the survey table are read and boxed in [survey.json](survey.json), one box per ruled row (the `survey` block of the scraps file). Station letters left out from CI127 on are filled in as CI. Doubts are in each shot's `meta.note`: the faint sign of 128 to 129 (read as -2), and the row to the "Dive line", kept as a splay.
 
-The 3 plan view passage sections are boxed and their open passage is filled in [book37-page10-plan-sections.jpg](book37-page10-plan-sections.jpg). Each box fits the drawn passage only (walls and interior features), without cross sections, labels or leaders. Columns are left unshaded, the red lines are the wall lines found (centre of each pencil wall and column outline, also stored as `walls` polylines in the JSON), the orange lines are hand-placed closures across open passage ends, and the blue lines are dashed walls traced by hand. The data is in [plan-sections.json](plan-sections.json), made from [plan-sections.spec.json](plan-sections.spec.json) by [tools/plan_sections](../../tools/plan_sections/).
+The 3 plan view passage sections are boxed and their open passage is filled in [book37-page10-plan-sections.jpg](book37-page10-plan-sections.jpg). Each box fits the drawn passage only (walls and interior features), without cross sections, labels or leaders. Columns are left unshaded, the red lines are the wall lines found (centre of each pencil wall and column outline, also stored as `walls` polylines in the JSON), the orange lines are hand-placed closures across open passage ends, and the blue lines are dashed walls traced by hand. The data is in [plan-sections.json](plan-sections.json), made from [plan-sections.spec.json](plan-sections.spec.json) by [tools/plan_sections](../../../tools/plan_sections/).
 
-The plan sections and cross sections together as one [scraps file](../../docs/DATA_FORMAT.md) are in [book37-page10.scraps.json](book37-page10.scraps.json), built by [tools/cavemap/build_scraps.py](../../tools/cavemap/build_scraps.py) from `plan-sections.json` and `cross-sections.json`:
+The plan sections and cross sections together as one [scraps file](../../../docs/DATA_FORMAT.md) are in [book37-page10.scraps.json](../../surveys/CI124_knee_print/scraps/book37-page10.scraps.json), built by [tools/cavemap/build_scraps.py](../../../tools/cavemap/build_scraps.py) from `plan-sections.json` and `cross-sections.json`:
 
 - 3 plan scraps with their wall lines (dashed walls as `wall` subtype `presumed`). The hand-placed closures across open passage ends and pencil gaps are walls with subtype `invisible`, and the pieces of each column have `outline: in`, so every scrap outline closes, as Therion needs.
 - 8 cross-section scraps, each outline region as a closed wall, linked to its cut in the plan scrap.
@@ -22,19 +22,15 @@ The plan sections and cross sections together as one [scraps file](../../docs/DA
 Ledges, floor symbols and notes are not in it yet. The survey info has the Therion survey id `CI124_knee_print` (first new station and passage name). The scale bar and north arrow are read by hand into `calibration.json` (37.6 px/m, north along the page grid, straight up), which the build script copies into `page.calibration`.
 
 ```
-python tools/cavemap/build_scraps.py samples/book37-page10
-python tools/cavemap/validate.py samples/book37-page10/book37-page10.scraps.json
+python tools/cavemap/build_scraps.py samples/annotation/book37-page10
+python tools/cavemap/validate.py samples/annotation/book37-page10/book37-page10.scraps.json
 ```
 
-A Therion map of the walls and cross sections is in [therion/](therion/) ([PDF](therion/book37-page10.pdf), [preview](therion/book37-page10.png)), made with:
+This writes a working copy here, which git ignores. The finished file is in the [survey folder](../../surveys/CI124_knee_print/), which is the master copy: later edits are made there, and rebuilding does not change it.
 
-```
-python tools/therion/export_therion.py samples/book37-page10/book37-page10.scraps.json --with samples/book37-page11/book37-page11.scraps.json --run --png
-```
+Therion maps of the survey, made from that folder, are in [samples/exports/CI124_knee_print](../../exports/CI124_knee_print/): the plan ([PDF](../../exports/CI124_knee_print/CI124_knee_print.pdf), [preview](../../exports/CI124_knee_print/CI124_knee_print.png)) and the extended profile ([PDF](../../exports/CI124_knee_print/CI124_knee_print-extended.pdf), [preview](../../exports/CI124_knee_print/CI124_knee_print-extended.png)). The profiles are drawn on the next page, [book37-page11](../book37-page11/). Each shot's `extend` in [survey.json](survey.json) (left, right or vertical) was read from them with [tools/stations/profile_shots.py](../../../tools/stations/profile_shots.py).
 
-The profiles of this survey are on the next page, [book37-page11](../book37-page11/). `--with` adds them, which makes the extended profile map ([PDF](therion/book37-page10-extended.pdf), [preview](therion/book37-page10-extended.png)). Each shot's `extend` in [survey.json](survey.json) (left, right or vertical) was read from those profiles with [tools/stations/profile_shots.py](../../tools/stations/profile_shots.py).
-
-Source: PEP survey book 37, page 10 of the scanned PDF (300 dpi greyscale scan of a two-page spread). This is the reference sample for the extraction stages described in [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
+Source: PEP survey book 37, page 10 of the scanned PDF (300 dpi greyscale scan of a two-page spread). This is the reference sample for the extraction stages described in [docs/ARCHITECTURE.md](../../../docs/ARCHITECTURE.md).
 
 ## Left page: survey notes
 

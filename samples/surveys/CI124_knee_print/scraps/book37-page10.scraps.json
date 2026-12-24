@@ -1,6 +1,7 @@
 {
   "format": "cavemap-scraps",
   "version": "0.1",
+  "survey_ref": "CI124_knee_print",
   "page": {
     "id": "book37-page10",
     "number": "37-17",
@@ -8,7 +9,7 @@
     "images": [
       {
         "id": "scan",
-        "path": "book37-page10.jpg",
+        "path": "../pages/book37-page10.jpg",
         "sha256": "43b4ae7c911ff47ce3e52d8f020d0a6955ce7f0d3095de83fa7ff1b5e4898076",
         "width": 2880,
         "height": 2256

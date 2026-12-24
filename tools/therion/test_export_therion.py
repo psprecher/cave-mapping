@@ -9,8 +9,8 @@ import export_therion as ex
 import archive
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-BOOK37_PROFILE = os.path.join(REPO, "samples", "book37-page11", "book37-page11.scraps.json")
-BOOK37 = os.path.join(REPO, "samples", "book37-page10", "book37-page10.scraps.json")
+BOOK37_PROFILE = os.path.join(REPO, "samples", "surveys", "CI124_knee_print", "scraps", "book37-page11.scraps.json")
+BOOK37 = os.path.join(REPO, "samples", "surveys", "CI124_knee_print", "scraps", "book37-page10.scraps.json")
 
 DOC = {
     "format": "cavemap-scraps", "version": "0.1",
