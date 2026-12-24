@@ -3,6 +3,7 @@
 import { bboxOf, lookDirection } from './geometry';
 import { placeScrap } from './local';
 import type { Cut, Line, Meta, Point, Pt, Scrap, ScrapsDoc, Station } from './model';
+import { isWritten, POINT_TYPES } from './points';
 
 export const EDITOR_TOOL = 'editor/0.1';
 const HISTORY_LIMIT = 200;
@@ -269,12 +270,12 @@ export function renameScrap(doc: ScrapsDoc, ids: Set<string>, oldId: string, new
 
 /**
  * Bounding box of a scrap's drawing: lines (rejected ones too), stations and symbols.
- * Labels and cuts are left out, as the format asks for the drawn passage only.
+ * Text and cuts are left out, as the format asks for the drawn passage only.
  */
 export function computeBbox(scrap: Scrap): [number, number, number, number] | null {
   const pts: Pt[] = [];
   for (const l of scrap.lines ?? []) pts.push(...l.points);
-  for (const p of scrap.points ?? []) if (p.type !== 'label') pts.push(p.at);
+  for (const p of scrap.points ?? []) if (!isWritten(p.type)) pts.push(p.at);
   for (const st of scrap.stations ?? []) pts.push(st.at);
   const b = bboxOf(pts);
   return b && (b.map(Math.round) as [number, number, number, number]);
@@ -632,4 +633,28 @@ export function addLabel(store: Store, scrap: Scrap, at: Pt, text: string): Poin
   (scrap.points ??= []).push(p);
   store.touched.add(scrap.id);
   return p;
+}
+
+/** A point symbol, or a value written on the map (a height, a date). `deg` turns it clockwise from page up. */
+export function addPoint(store: Store, scrap: Scrap, type: string, at: Pt, more: { deg?: number; text?: string } = {}): Point {
+  const p = { id: store.newId(`${scrap.id}-p`), type, at: roundPt(at) } as Point;
+  if (more.text) p.text = more.text;
+  setOrientation(p, more.deg ?? 0);
+  p.meta = newMeta();
+  (scrap.points ??= []).push(p);
+  store.touched.add(scrap.id);
+  return p;
+}
+
+/** Turn a point, in whole degrees clockwise from page up. Up is the default, so it is left out of the file. */
+export function setOrientation(p: Point, deg: number) {
+  const v = ((Math.round(deg) % 360) + 360) % 360;
+  if (v) p.orientation_deg = v;
+  else delete p.orientation_deg;
+}
+
+/** Change what a symbol stands for. A subtype goes when the new type does not have it. */
+export function setPointType(p: Point, type: string) {
+  p.type = type;
+  if (p.subtype && !POINT_TYPES[type]?.subtypes?.includes(p.subtype)) delete p.subtype;
 }

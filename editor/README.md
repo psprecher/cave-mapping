@@ -28,7 +28,7 @@ Drag to pan, scroll or pinch to zoom, `0` to fit. Click a scrap to focus it. Dou
 
 ## Drawing and editing
 
-The tool buttons on the left show a sample of the line each one draws, with its key in the corner; hover for the name. New lines go into the active scrap (click it in the list). **+ Plan**, **+ Profile** (an extended profile) and **+ Cross section** add scraps, and the panel below the list renames them.
+The tool buttons on the left are grouped by type. Each group's button shows the tool last used in it: a press picks that tool and opens the group to choose another one, and drawing on the page closes it. The keys below pick a tool directly. New lines go into the active scrap (click it in the list). **+ Plan**, **+ Profile** (an extended profile) and **+ Cross section** add scraps, and the panel below the list renames them.
 
 | Tool (icon) | Key | Draws |
 |---|---|---|
@@ -46,6 +46,19 @@ The tool buttons on the left show a sample of the line each one draws, with its 
 | Shot | D | A survey shot written on the page: click two corners around its row, then type from, to, distance, azimuth, inclination and notes in the panel (Tab: next field, Enter: done). **Profile** says which way the shot runs in the extended profile (`extend`: left, right, vertical). Goes in the `survey` block with the box as `source.bbox`. The next shot's stations are guessed from the last one. |
 | (Survey info panel) | | Title, date, team and notes of the survey, one per file. **Box on page** and two clicks records where they are written. |
 | Cut | X | A cross-section cut, with a new cross-section scrap linked to it (see below). |
+
+### Points
+
+The point symbols are Therion's, in eight groups: **Floor**, **Leads** (and passage ends), **Water, air**, **Dripstone**, **Deposits**, **Gear**, **Finds** and **Text** (remarks, heights, altitudes and dates). The list is in `src/points.ts`; edit it to add, drop or regroup types.
+
+- Click where the symbol goes. The tool stays, for the next one, and the new point is selected: Delete removes it.
+- Water flow, air flow, slope and entrance point somewhere: click where it goes, then the way it points. Enter (**Finish** on a phone) leaves it pointing up.
+- Heights, altitudes, dates and remarks ask for their text, and check that Therion can read it.
+- With Select, drag a point to move it, or the handle beside it to turn it. The panel changes its type, kind (permanent, intermittent or paleo water; winter or summer air), angle and size, and the text of a lead.
+
+Left out: `station`, `label` and `section` (they have their own tools), `station-name`, `dimensions`, `extra` and `map-connection` (not drawn on a sketch), and `borehole`, which Therion 6.2 does not know. In a file they are kept, and can be moved.
+
+### Lines
 
 - Click to add points. Enter or a double-click finishes. A click on the first point, or Shift+Enter, closes the line (for a column). Backspace removes the last point, Esc cancels.
 - A drag always pans, in every tool, so a slightly moved click still counts as a click.

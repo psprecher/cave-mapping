@@ -69,16 +69,6 @@ export function lineStyle(type: string, subtype: string | undefined, closed: boo
   }
 }
 
-/** Point types the viewer has a symbol for. Others are drawn as a grey dot. */
-export const POINT_COLORS: Record<string, string> = {
-  mud: COLORS.mud,
-  sand: COLORS.sand,
-  bedrock: COLORS.bedrock,
-  blocks: COLORS.blocks,
-  continuation: COLORS.continuation,
-  label: COLORS.label,
-};
-
 export const AREA_FILLS: Record<string, string> = {
   water: 'rgba(42, 127, 212, 0.25)',
   sump: 'rgba(42, 127, 212, 0.4)',

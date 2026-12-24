@@ -88,7 +88,7 @@ Joining (Peter, 2026-12-19): hold Shift while drawing or while dragging a line e
 
 ### Floor and other point features
 
-Click to place. v1 types: `sand`, `mud`, `bedrock`, `blocks` (breakdown) and `continuation` (lead or "?"). Each is drawn as a small symbol at `at`.
+Click to place. Done 2026-12-24 with Therion's standard point types rather than the short v1 list, at Peter's request: 109 types in eight groups, to be trimmed after review. The tool bar is grouped by type to make room. The table of types, groups and symbols is `editor/src/points.ts`; how to use them is in [editor/README.md](../editor/README.md#points).
 
 ### Text annotations
 
@@ -163,6 +163,7 @@ Points, lines and areas of types the app doesn't support, `x-` keys, `survey` an
 | `bedrock` | Slate `#37474f` | `+` |
 | `blocks` | Orange `#e67e00` | Two or three small angular rock outlines, as on the symbol sheet |
 | `continuation` | Magenta `#d81b60` | `?` |
+| Other points | By group: water blue, leads magenta, dripstone and deposits brown, equipment slate, finds olive | Our own symbols, after the usual map conventions (as in Therion's UIS set) |
 | `label` | Navy `#1a237e` | The text, with a white halo |
 | Station | Black, navy name | Small triangle at `at` (as on the symbol sheet), name at `label_at` |
 | Unsupported types | Grey `#9e9e9e` | Thin line or dot |
@@ -189,7 +190,6 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 
 - Areas (`water`, `sump`, `sand`, `clay`, `blocks`) and their `border` lines.
 - More line types: `slope`, `water-flow`, `survey`, underlying and overlying walls.
-- More point types (formations, `air-draught`, `height`, `water-flow` with direction, `remark`), with `orientation_deg` and `size`.
 - Page metadata form (title, cave, date, team).
 - Survey shots: backsights, LRUD, choosing the field order to match the page, and reading the rows automatically.
 - `elevation` (projected) profiles.

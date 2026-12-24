@@ -2,7 +2,7 @@
 
 The last test runs Therion on the Book 37 sample when `therion` is installed, and is skipped otherwise.
 """
-import json, os, shutil, sys, tempfile, unittest
+import json, os, shutil, subprocess, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.dirname(__file__))
 import export_therion as ex
@@ -69,6 +69,42 @@ class ExportTest(unittest.TestCase):
 
     def test_label_text_quoted(self):
         self.assertIn('point 10 780 label -text "Goes<br>up"', self.th2)
+
+    def points_doc(self, points):
+        doc = json.loads(json.dumps(DOC))
+        doc["scraps"][0]["points"] = [{"id": f"q{k}", "at": [100 + k, 100], **p} for k, p in enumerate(points)]
+        return doc
+
+    def test_point_values(self):
+        warnings = []
+        th2 = ex.export_th2(self.points_doc([
+            {"type": "height", "text": "+5"}, {"type": "height", "text": "40? ft"}, {"type": "passage-height", "text": "+2 -1"},
+            {"type": "altitude", "text": "fix 1300m"}, {"type": "date", "text": "1995-05-29"}, {"type": "continuation", "text": "goes"},
+            {"type": "height", "text": "tall"}, {"type": "mud", "text": "wet"},
+        ]), warnings)
+        for text in ("height -value +5", "height -value [40? ft]", "passage-height -value [+2 -1]", "altitude -value [fix 1300 m]",
+                     "date -value 1995.05.29", 'continuation -text "goes"', "mud\n"):
+            self.assertIn(text, th2)
+        self.assertNotIn("tall", th2)
+        self.assertEqual([w.split(":")[0] for w in warnings], ["q6", "q7"])
+
+    @unittest.skipUnless(shutil.which("therion"), "therion is not installed")
+    def test_every_point_type_compiles(self):
+        with open(os.path.join(REPO, "schema", "cavemap-scraps-0.1.schema.json"), encoding="utf-8") as f:
+            types = json.load(f)["$defs"]["point"]["properties"]["type"]["anyOf"][0]["enum"]
+        # Not in the editor: these have a tool or a list of their own, or no symbol. borehole is newer than Therion 6.2.
+        skip = {"borehole", "dimensions", "extra", "map-connection", "section", "station", "station-name"}
+        texts = {"label": "a", "remark": "a", "height": "+5", "passage-height": "+2 -1", "altitude": "12 m", "date": "1995-05-29"}
+        subtypes = [("water-flow", "intermittent"), ("water-flow", "paleo"), ("air-draught", "winter"), ("air-draught", "summer")]
+        points = [{"type": t, "orientation_deg": 45, "size": "l", **({"text": texts[t]} if t in texts else {})} for t in types if t not in skip]
+        points += [{"type": t, "subtype": s} for t, s in subtypes]
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "p.scraps.json")
+            with open(src, "w", encoding="utf-8") as f:
+                json.dump(self.points_doc(points), f)
+            subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(ex.__file__)), "export_therion.py"), src, "--run"],
+                           check=True, capture_output=True, text=True)
+            self.assertTrue(os.path.exists(os.path.join(tmp, "therion", "p.pdf")))
 
     def test_cm_types(self):
         self.assertIn("line u:pencil -id p1 -clip off", self.th2)

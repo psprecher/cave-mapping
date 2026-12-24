@@ -150,7 +150,7 @@ The filled open passage that our fill tools compute is not stored. It is rebuilt
 ```
 
 - `type`: a Therion point type or a `cm:` extension.
-- Optional: `subtype`, `orientation_deg` (clockwise from page up), `size` (`xs` to `xl`) and `text` (for `label`, `remark`, `height` and similar). For a `label`, `at` is the middle of the text, as in Therion's default alignment, and a newline in `text` starts a new line.
+- Optional: `subtype`, `orientation_deg` (clockwise from page up), `size` (`xs` to `xl`) and `text` (for `label`, `remark`, `height` and similar). For a `label`, `at` is the middle of the text, as in Therion's default alignment, and a newline in `text` starts a new line. `height`, `passage-height` and `altitude` hold the value as in Therion's `-value`, without its brackets (`+5`, `40? ft`, `+2 -1`), and `date` an ISO date.
 
 ### Cross-section cuts
 
