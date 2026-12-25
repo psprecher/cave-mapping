@@ -2521,12 +2521,21 @@ function zoomKey(key: string) {
 
 // ---- Example and ?file= ----
 
-const exampleUrl = import.meta.env.DEV ? `/@fs${__REPO_ROOT__}/schema/examples/book37-page10-excerpt.scraps.json` : null;
+/** Open a scraps or survey file, or an archive as a zip. */
+async function openUrl(url: string) {
+  if (!ZIP_EXT.test(url)) return show(await loadFromUrl(url, pickImage));
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Could not load ${url} (${r.status}).`);
+  await openZipFile(new File([await r.blob()], decodeURIComponent(url.split('/').pop()!)), null);
+}
+
+// The dev server reads the example from the repo; a build has one if VITE_EXAMPLE_URL was set (.github/workflows/editor.yml).
+const exampleUrl: string | undefined = import.meta.env.DEV ? `/@fs${__REPO_ROOT__}/schema/examples/book37-page10-excerpt.scraps.json` : import.meta.env.VITE_EXAMPLE_URL;
 if (exampleUrl) {
   const b = $('openExample');
   b.hidden = false;
   b.onclick = async () => {
-    if (await okToDiscard()) loadFromUrl(exampleUrl, pickImage).then(show, fail);
+    if (await okToDiscard()) openUrl(exampleUrl).catch(fail);
   };
 }
 /**
@@ -2568,13 +2577,6 @@ function openBundled(files: string[]) {
 
 const params = new URLSearchParams(location.search);
 const fileParam = params.get('file');
-if (fileParam && ZIP_EXT.test(fileParam)) {
-  fetch(fileParam)
-    .then(async (r) => {
-      if (!r.ok) throw new Error(`Could not load ${fileParam} (${r.status}).`);
-      await openZipFile(new File([await r.blob()], decodeURIComponent(fileParam.split('/').pop()!)), null);
-    })
-    .catch(fail);
-} else if (fileParam) loadFromUrl(fileParam, pickImage).then(show, fail);
+if (fileParam) openUrl(fileParam).catch(fail);
 else if (bundled) openBundled(bundled.split(/\s+/));
-else if (params.has('example') && exampleUrl) loadFromUrl(exampleUrl, pickImage).then(show, fail);
+else if (params.has('example') && exampleUrl) openUrl(exampleUrl).catch(fail);
