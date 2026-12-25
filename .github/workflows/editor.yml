@@ -1,0 +1,65 @@
+# Checks the editor on pull requests, and publishes it to GitHub Pages from main:
+# https://psprecher.github.io/cave-mapping/
+# Needs Settings > Pages > Source set to "GitHub Actions" once.
+name: Editor
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - .github/workflows/editor.yml
+      - editor/**
+      - schema/**
+      - samples/surveys/**
+      - tools/cavemap/**
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editor
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editor/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_EXAMPLE_URL: examples/CI124_knee_print.survey.zip
+      - name: Add the sample survey for the Example button
+        run: |
+          pip install -r ../tools/cavemap/requirements.txt
+          mkdir dist/examples
+          python ../tools/cavemap/archive.py pack ../samples/surveys/CI124_knee_print -o dist/examples/CI124_knee_print.survey.zip
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: editor/dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One at a time; a running deploy is finished, not cancelled.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

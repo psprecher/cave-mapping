@@ -4,6 +4,12 @@ A web app for tracing scanned cave sketches by hand and saving them as [scraps f
 
 Status: build steps 1, 2, 4 and 5, and text labels from step 3, plus the scale bar and north arrow. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns), breakdown blocks, ledges, ceiling steps, cross-section cuts, survey stations, text labels, the scale bar and the north arrow, and save. Pencil and floor symbols come next.
 
+## Use it online
+
+<https://psprecher.github.io/cave-mapping/> is the version on `main`. Nothing is uploaded: files are read and saved on your own device, as in a local copy. **Example** opens the [Book 37 sample survey](../samples/surveys/CI124_knee_print/).
+
+[A GitHub Action](../.github/workflows/editor.yml) tests and publishes it on every merge that changes the editor. In a fork, first set **Settings > Pages > Source** to **GitHub Actions**.
+
 ## Run it
 
 Needs [Node.js](https://nodejs.org/) 22.12 or later. Chrome or Edge is recommended (needed for Open folder).
@@ -20,7 +26,7 @@ Then open http://localhost:5173/.
 - **Open file**: a `.scraps.json`, or a `.survey.json` (see [Survey files](#survey-files)). The browser can't see the folder of a single picked file, so it asks you to pick the scan too.
 - **Open folder** (Chrome and Edge): a [survey or cave archive](../docs/ARCHIVE_FORMAT.md), or any folder with scans and scraps files. It lists them (three levels down) and finds the scans by itself. Scraps and scans are listed in folders to expand. An archive opens on its survey file.
 - **Open zip**: the same for an archive as a zip, in any browser.
-- **Example** (dev server only): the Book 37 excerpt from `schema/examples/`. `?example` in the address loads it at start, and `?file=<url>` loads any scraps file or zip by URL.
+- **Example**: the Book 37 excerpt from `schema/examples/` (online: the whole sample survey). `?example` in the address loads it at start, and `?file=<url>` loads any scraps file or zip by URL.
 
 Scraps with no scan behind them, such as [TopoDroid imports](../tools/topodroid/), are each drawn on a white sheet with a grid in metres, one below the other. They are edited like any other scrap and saved in metres again. `examples/local-demo.scraps.json` is a small one.
 
@@ -125,9 +131,9 @@ In a [survey archive](../docs/ARCHIVE_FORMAT.md), as a folder, a zip or part of 
 
 The status line says what was changed. A new sketch started from a scan in `pages/` is saved in `scraps/`, with its `survey_ref` filled in. A scraps file opened on its own with **Open file** is saved on its own, and the survey file is not touched.
 
-### Hosted copies
+### Hosted copies with files
 
-A build can also be hosted with its files beside it: add `<meta name="cavemap-files" content="a.scraps.json b.scraps.json">` to the built `index.html`. It lists those files, opens the first, and hides opening and saving.
+A build can also be hosted with its files beside it, unlike the [online editor](#use-it-online): add `<meta name="cavemap-files" content="a.scraps.json b.scraps.json">` to the built `index.html`. It lists those files, opens the first, and hides opening and saving.
 
 On a claude.ai page that declares the `db` capability, also add `<meta name="cavemap-store" content="db">` to turn Save on. Save then keeps the sketch as text in the page's database, in `sketches/<file name>` with every other character than letters, digits, `_` and `-` turned into `_`. The page opens the saved copy instead of its file from then on. It does not change the file in the repo. If the saved copy can't be read, Save stays hidden, so that it can't overwrite one.
 
