@@ -60,6 +60,7 @@ button.small { padding: 1px 7px; font-size: 12px; }
   align-items: center; justify-content: center; color: #fff; text-align: center; pointer-events: none;
 }
 .empty[hidden] { display: none; }
+@media (pointer: coarse) { #dropNote { display: none; } }
 
 .panel { background: #fff; border-left: 1px solid #ddd; overflow-y: auto; padding: 4px 10px 10px; }
 .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #666; margin: 12px 0 6px; }
@@ -163,7 +164,7 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 #overlay .sheet-note { font-size: 11px; fill: #78909c; }
 
 /* A hosted copy that comes with its files (openBundled in main.ts) */
-.bundled #openImage, .bundled #openScraps, .bundled #openFolder, .bundled #openZip, .bundled:not(.can-save) #save { display: none; }
+.bundled #open, .bundled #openFolder, .bundled:not(.can-save) #save { display: none; }
 
 /* Touch: buttons that stand in for the keys, next to the hint */
 #canvas { touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; }

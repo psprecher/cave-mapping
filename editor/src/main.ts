@@ -4,6 +4,7 @@
 import './app.css';
 import { archiveOf, IMAGE_EXT, newScrapsPath, openFolder, openZip, SCRAPS_EXT, SURVEY_EXT, surveyFileFor, ZIP_EXT, type FileSet } from './archive';
 import {
+  fileKind,
   loadFile,
   loadFromUrl,
   loadImageFile,
@@ -2267,6 +2268,7 @@ function showSurvey(loaded: LoadedSurvey) {
 }
 
 function opened(loaded: Loaded | LoadedSurvey) {
+  hideBanner(); // it was about the file open before
   $('docName').textContent = loaded.name;
   renderFiles();
   $('empty').hidden = true;
@@ -2310,19 +2312,25 @@ function hideBanner() {
   $('banner').innerHTML = '';
 }
 
-/** Ask for the scan with a banner button: a file picker can only open from a click. */
-function pickImage(expected: PageImage): Promise<Blob | null> {
+/**
+ * Ask for the scan with a banner button: a file picker can only open from a click. With the scraps file's
+ * `handle`, its folder can be opened instead, which rejects with an AbortError: the folder takes over from there.
+ */
+async function pickImage(expected: PageImage, handle: FileSystemFileHandle | null = null): Promise<Blob | null> {
+  const folder = handle && canPickFolder ? ['Open its folder…'] : [];
+  const buttons = [...folder, 'Pick scan…', 'Continue without it'];
+  const how = folder.length ? 'Open the folder that holds both, or pick the scan' : 'Pick it';
+  const choice = buttons[await ask(`The scan <b>${esc(expected.path)}</b> could not be opened from here. ${how} to draw the scraps over it.`, buttons)];
+  if (choice === 'Continue without it') return null;
+  if (choice === 'Open its folder…') {
+    if (!(await openFolderOf(handle!))) return pickImage(expected, handle);
+    throw new DOMException('Opened from its folder', 'AbortError');
+  }
   return new Promise((resolve) => {
     const input = $<HTMLInputElement>('pickInput');
     input.value = '';
-    input.onchange = () => {
-      hideBanner();
-      resolve(input.files?.[0] ?? null);
-    };
-    ask(`The scan <b>${esc(expected.path)}</b> could not be opened from here. Pick it to draw the scraps over it.`, ['Pick scan…', 'Continue without it']).then((i) => {
-      if (i === 0) input.click();
-      else resolve(null);
-    });
+    input.onchange = () => resolve(input.files?.[0] ?? null);
+    input.click();
   });
 }
 
@@ -2331,67 +2339,84 @@ async function okToDiscard(): Promise<boolean> {
   return (await ask('There are unsaved changes.', ['Discard them', 'Cancel'])) === 0;
 }
 
-$('openImage').onclick = async () => {
-  if (await okToDiscard()) $<HTMLInputElement>('imageInput').click();
+$('open').onclick = async () => {
+  if (!('showOpenFilePicker' in window)) return $<HTMLInputElement>('openInput').click();
+  const handle = await pickFile();
+  if (handle) openPicked(await handle.getFile(), handle).catch(fail);
 };
-$<HTMLInputElement>('imageInput').onchange = async (e) => {
+$<HTMLInputElement>('openInput').onchange = (e) => {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
   input.value = '';
-  if (file) loadImageFile(file).then(show, fail);
+  if (file) openPicked(file, null).catch(fail);
 };
 
-$('openScraps').onclick = async () => {
+/** Open a picked or dropped file, whatever it is. */
+async function openPicked(file: File, handle: FileSystemFileHandle | null) {
+  const kind = await fileKind(file);
+  if (kind === 'zip') return openZipFile(file, handle);
   if (!(await okToDiscard())) return;
-  if (!('showOpenFilePicker' in window)) return $<HTMLInputElement>('scrapsInput').click();
-  const handle = await pickFile('json');
-  if (!handle) return;
-  try {
-    const file = await handle.getFile();
-    // A picked file gives no access to its folder, so the scan is picked by hand. Open folder avoids that.
-    const loaded = await loadFile(await file.text(), file.name, async () => null, pickImage);
-    loaded.target = { kind: 'handle', handle };
-    show(loaded);
-  } catch (err) {
-    fail(err);
-  }
-};
-$<HTMLInputElement>('scrapsInput').onchange = async (e) => {
-  const input = e.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (!file) return;
-  loadFile(await file.text(), file.name, async () => null, pickImage).then(show, fail);
-};
+  if (kind === 'image') return show(await loadImageFile(file));
+  // A picked file gives no access to its folder, so the scan is asked for.
+  const loaded = await loadFile(await file.text(), file.name, async () => null, (expected) => pickImage(expected, handle));
+  if (handle) loaded.target = { kind: 'handle', handle };
+  show(loaded);
+}
 
 /** The open folder or zip, listed in the panel. */
 let files: FileSet | null = null;
-if (!('showDirectoryPicker' in window)) {
+
+// A file picker can't pick a folder, so folders have a button of their own.
+const canPickFolder = 'showDirectoryPicker' in window;
+if (!canPickFolder) {
   const b = $<HTMLButtonElement>('openFolder');
   b.disabled = true;
   b.title = 'Opening folders needs Chrome or Edge. A zip of the folder works in any browser.';
 }
 $('openFolder').onclick = async () => {
-  let root: FileSystemDirectoryHandle;
-  try {
-    root = await (window as any).showDirectoryPicker({ id: 'cavemap', mode: 'readwrite' });
-  } catch {
-    return; // cancelled
-  }
-  openFolder(root).then(showFiles).catch(fail);
+  const root = await pickFolder({ id: 'cavemap' });
+  if (root) openFolder(root).then((set) => showFiles(set)).catch(fail);
 };
 
-$('openZip').onclick = async () => {
-  if (!('showOpenFilePicker' in window)) return $<HTMLInputElement>('zipInput').click();
-  const handle = await pickFile('zip');
-  if (handle) openZipFile(await handle.getFile(), handle).catch(fail);
-};
-$<HTMLInputElement>('zipInput').onchange = (e) => {
-  const input = e.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = '';
-  if (file) openZipFile(file, null).catch(fail);
-};
+/** Null when cancelled. */
+async function pickFolder(where: { id: string } | { startIn: FileSystemHandle }): Promise<FileSystemDirectoryHandle | null> {
+  try {
+    return await (window as any).showDirectoryPicker({ ...where, mode: 'readwrite' });
+  } catch {
+    return null;
+  }
+}
+
+/** Ask for the folder a picked file is in, and open the file from there. Unsaved changes were already asked about. False when cancelled. */
+async function openFolderOf(handle: FileSystemFileHandle): Promise<boolean> {
+  const root = await pickFolder({ startIn: handle });
+  if (!root) return false;
+  const path = await root.resolve(handle);
+  await showFiles(await openFolder(root), path?.join('/'), true);
+  return true;
+}
+
+// Dropping a file or a folder on the page opens it. A hosted copy with its own files opens only those.
+const hasFiles = (e: DragEvent) => !bundled && !!e.dataTransfer?.types.includes('Files');
+window.addEventListener('dragover', (e) => {
+  if (hasFiles(e)) e.preventDefault();
+});
+window.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  const item = [...e.dataTransfer!.items].find((i) => i.kind === 'file');
+  if (item) openDropped(item).catch(fail);
+});
+
+async function openDropped(item: DataTransferItem) {
+  // All of these have to be asked for before the first await, while the drop event lasts.
+  const file = item.getAsFile();
+  const isFolder = !!item.webkitGetAsEntry()?.isDirectory;
+  const handle: FileSystemHandle | null = 'getAsFileSystemHandle' in item ? await (item as any).getAsFileSystemHandle() : null;
+  if (handle?.kind === 'directory') return showFiles(await openFolder(handle as FileSystemDirectoryHandle));
+  if (isFolder) throw new Error('Opening a folder needs Chrome or Edge. A zip of the folder works in any browser.');
+  if (file) await openPicked(file, handle as FileSystemFileHandle | null);
+}
 
 async function openZipFile(file: File, handle: FileSystemFileHandle | null) {
   const zip = await openZip(file, handle, async () => (await ask('Another program changed this zip after you opened it. Saving replaces all of it.', ['Replace it', 'Cancel'])) === 0);
@@ -2403,14 +2428,18 @@ async function openZipFile(file: File, handle: FileSystemFileHandle | null) {
 
 const fileList = new FileList($('folderList'));
 
-/** List a folder or zip. An archive opens its survey file right away, as the overview, or else its first sketch. */
-async function showFiles(opened: FileSet) {
+/**
+ * List a folder or zip, and open the file `start` in it. Without one, an archive opens its survey file right away,
+ * as the overview, or else its first sketch. `discard` is true when unsaved changes were already asked about.
+ */
+async function showFiles(opened: FileSet, start?: string, discard = false) {
   files = opened;
   fileList.reset();
   renderFiles();
   $('folderSection').hidden = false;
-  const first = files.paths.find((p) => SURVEY_EXT.test(p)) ?? files.paths.find((p) => SCRAPS_EXT.test(p));
-  if (archiveOf(files.paths) && first && (await okToDiscard())) await openFromFiles(first);
+  const overview = archiveOf(files.paths) ? (files.paths.find((p) => SURVEY_EXT.test(p)) ?? files.paths.find((p) => SCRAPS_EXT.test(p))) : undefined;
+  const first = start && files.paths.includes(start) ? start : overview;
+  if (first && (discard || (await okToDiscard()))) await openFromFiles(first);
 }
 
 /** The heading of the file list: the survey or cave that an archive holds. */

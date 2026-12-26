@@ -12,7 +12,7 @@ Status: build steps 1, 2, 4 and 5, and text labels from step 3, plus the scale b
 
 ## Run it
 
-Needs [Node.js](https://nodejs.org/) 22.12 or later. Chrome or Edge is recommended (needed for Open folder).
+Needs [Node.js](https://nodejs.org/) 22.12 or later. Chrome or Edge is recommended (needed to open folders and to save in place).
 
 ```
 cd editor
@@ -22,10 +22,12 @@ npm run dev
 
 Then open http://localhost:5173/.
 
-- **Open image**: a JPEG or PNG scan. Starts a new, empty scraps file for it.
-- **Open file**: a `.scraps.json`, or a `.survey.json` (see [Survey files](#survey-files)). The browser can't see the folder of a single picked file, so it asks you to pick the scan too.
-- **Open folder** (Chrome and Edge): a [survey or cave archive](../docs/ARCHIVE_FORMAT.md), or any folder with scans and scraps files. It lists them (three levels down) and finds the scans by itself. Scraps and scans are listed in folders to expand. An archive opens on its survey file.
-- **Open zip**: the same for an archive as a zip, in any browser.
+- **Open file**, or drop a file on the page. The editor looks at the file to see what it is:
+  - A JPEG or PNG scan starts a new, empty scraps file for it.
+  - A `.scraps.json` opens as a sketch. The browser can't see the folder of a single picked file, so it asks you to open that folder (Chrome and Edge) or pick the scan.
+  - A `.survey.json` opens as a line plot (see [Survey files](#survey-files)).
+  - A zip opens as a [survey or cave archive](../docs/ARCHIVE_FORMAT.md), in any browser.
+- **Open folder** (Chrome and Edge), or drop a folder on the page. It can be an archive, or any folder with scans and scraps files. Its files are listed (three levels down) and the scans are found by themselves. Scraps and scans are listed in folders to expand. An archive opens on its survey file.
 - **Example**: the Book 37 excerpt from `schema/examples/` (online: the whole sample survey). `?example` in the address loads it at start, and `?file=<url>` loads any scraps file or zip by URL.
 
 Scraps with no scan behind them, such as [TopoDroid imports](../tools/topodroid/), are each drawn on a white sheet with a grid in metres, one below the other. They are edited like any other scrap and saved in metres again. `examples/local-demo.scraps.json` is a small one.
@@ -134,8 +136,8 @@ On your network, `npm run dev -- --host` prints an address to open on a phone. T
 
 Ctrl+S or **Save** checks the file against the JSON Schema and the same cross checks as `tools/cavemap/validate.py`, and lists any problems before writing. The file is written in the repo's JSON style, so an unchanged file saves byte for byte.
 
-- Opened with **Open folder** or **Open file** in Chrome or Edge: saves in place. A new file started from a scan in a folder is saved next to the scan.
-- Opened with **Open zip**: in Chrome or Edge, saves into the zip, and asks first if another program changed it in the meantime. In other browsers and on phones, Save downloads the whole zip with your changes in it.
+- A folder, sketch or survey file opened in Chrome or Edge: saves in place. A new file started from a scan in a folder is saved next to the scan.
+- A zip: in Chrome or Edge, saves into the zip, and asks first if another program changed it in the meantime. In other browsers and on phones, Save downloads the whole zip with your changes in it.
 - Otherwise: asks where to save, or downloads the file in browsers without the File System Access API. Keep it next to its scan, because the scan's path is stored relative to the file.
 
 ### Survey archives
@@ -146,7 +148,7 @@ In a [survey archive](../docs/ARCHIVE_FORMAT.md), as a folder, a zip or part of 
 - A shot or survey info (title, date, team, notes) you correct on the page is corrected there too, if both were the same before. If the survey file already had another reading, it is left as it is.
 - A shot you delete from the page stays in the survey file.
 
-The status line says what was changed. A new sketch started from a scan in `pages/` is saved in `scraps/`, with its `survey_ref` filled in. A scraps file opened on its own with **Open file** is saved on its own, and the survey file is not touched.
+The status line says what was changed. A new sketch started from a scan in `pages/` is saved in `scraps/`, with its `survey_ref` filled in. A scraps file opened on its own is saved on its own, and the survey file is not touched.
 
 ### Hosted copies with files
 
