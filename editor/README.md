@@ -55,7 +55,7 @@ The tool buttons on the left are grouped by type. Each group's button shows the 
 
 ### Points
 
-The point tools are Therion types, in four groups: **Floor** (bedrock, sand, mud, clay, pebbles, debris, blocks), **Leads** (lead, dig), **Water, air** (water flow, air flow, slope) and **Dripstone** (stalactite, stalagmite, column, flowstone). To change the list, edit `POINT_TOOLS` in `src/points.ts`.
+The point tools are Therion types, in four groups: **Floor** (bedrock, sand, mud, clay, pebbles, debris, blocks), **Leads** (lead, dig), **Slope, flow** (water flow, air flow, slope) and **Features** (stalactite, stalagmite, column, flowstone). To change the list, edit `POINT_TOOLS` in `src/points.ts`.
 
 - Click where the symbol goes. The tool stays, for the next one, and the new point is selected: Delete removes it.
 - Water flow, air flow and slope point somewhere: click where it goes, then the way it points. Enter (**Finish** on a phone) leaves it pointing up.

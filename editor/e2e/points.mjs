@@ -76,8 +76,8 @@ try {
   check((await points()) === n0 + 2 && /mud/.test(await page.locator('#pointId').textContent()), 'a group remembers its last tool, and a click on the page both closes it and draws');
 
   // A symbol that points somewhere: a second click turns it.
-  await group(page, 'Water, air').locator('.group-button').click();
-  await group(page, 'Water, air').locator('[data-tool="point:water-flow"]').click();
+  await group(page, 'Slope, flow').locator('.group-button').click();
+  await group(page, 'Slope, flow').locator('[data-tool="point:water-flow"]').click();
   await page.waitForTimeout(600);
   await page.mouse.click(cx, cy);
   await page.mouse.move(cx + 40, cy);
@@ -123,12 +123,12 @@ try {
   for (const name of names) {
     await group(phone, name).locator('.group-button').tap();
     ok &&= await onScreen(phone, name);
-    if (name === 'Dripstone') await shot(phone, 'phone-dripstone.png');
+    if (name === 'Features') await shot(phone, 'phone-features.png');
   }
   check(ok, 'every group opens on screen on a phone');
   const m0 = await phone.locator('#overlay .point').count();
-  await group(phone, 'Water, air').locator('.group-button').tap();
-  await group(phone, 'Water, air').locator('[data-tool="point:air-draught"]').tap();
+  await group(phone, 'Slope, flow').locator('.group-button').tap();
+  await group(phone, 'Slope, flow').locator('[data-tool="point:air-draught"]').tap();
   const c = await phone.locator('#canvas').boundingBox();
   await phone.touchscreen.tap(c.x + c.width / 2, c.y + c.height / 2);
   await phone.locator('#actFinish').tap();

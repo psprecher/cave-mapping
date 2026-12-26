@@ -13,7 +13,7 @@ export const POINT_TOOLS: Record<string, string[]> = {
   floor: ['bedrock', 'sand', 'mud', 'clay', 'pebbles', 'debris', 'blocks'],
   leads: ['continuation', 'dig'],
   flow: ['water-flow', 'air-draught', 'gradient'],
-  dripstone: ['stalactite', 'stalagmite', 'pillar', 'flowstone'],
+  features: ['stalactite', 'stalagmite', 'pillar', 'flowstone'],
 };
 
 export interface PointType {
