@@ -19,7 +19,7 @@ Not goals for v1: automatic extraction, map composition, survey data beyond the 
 |---|---|---|
 | Where | `editor/` in this repo, as the architecture already proposes | Shares the schema and examples with the Python tools. |
 | Stack | TypeScript, Vite, plain DOM and SVG. No UI framework at first. | Small, and SVG gives crisp lines at any zoom, hit testing and easy styling per type. The scan is one `<image>` under the overlay. |
-| Running it | `npm run dev` locally for v1. A hosted copy is TODO (see [Hosting options](#hosting-options)). | No backend is needed: all files stay on the computer. |
+| Running it | `npm run dev` locally for v1. Hosted on GitHub Pages since 2026-12 (see [Hosting options](#hosting-options)). | No backend is needed: all files stay on the computer. |
 | Files | File System Access API to open and save in place. Chrome or Edge on Windows is the main browser. Other browsers get a plain upload and download fallback. | Lets Save write straight back to the `.scraps.json` and find the scan next to it. |
 | Validation | Bundle the JSON Schema and check with Ajv on save, plus the id and reference checks from `validate.py`. | The same rules as the Python validator, shown before the file is written. |
 | Undo | Snapshot of the whole document per edit | Files are small (a full page is about 150 KB), so this is simpler and safer than a command log. |
@@ -175,7 +175,7 @@ Line widths and symbol sizes are in screen pixels (SVG `vector-effect: non-scali
 
 ## Hosting options
 
-TODO for a later step. v1 runs with `npm run dev`. The options, all static, since the app needs no server:
+Chosen (2026-12): GitHub Pages, at <https://psprecher.github.io/cave-mapping/>. The options were these, all static, since the app needs no server:
 
 | Option | Good | Less good |
 |---|---|---|
@@ -183,8 +183,6 @@ TODO for a later step. v1 runs with `npm run dev`. The options, all static, sinc
 | Claude artifact | Private, quick to share inside Claude | Single HTML file, so the build must be inlined, and the File System Access API may be blocked inside the artifact frame |
 | Netlify or Cloudflare Pages | Free, preview link per PR, can be private with access control | One more account |
 | Desktop wrapper (Tauri or Electron) | Full file access, works offline | Much more to build and maintain |
-
-Recommendation for later: GitHub Pages if the repo can be public, otherwise Cloudflare Pages.
 
 ## TODO (after v1)
 
@@ -198,7 +196,6 @@ Recommendation for later: GitHub Pages if the repo can be public, otherwise Clou
 - Load the output of the automatic tools (cross sections, plan sections) and review it item by item.
 - Snapping and tracing help: snap to pencil strokes, auto-trace between clicks.
 - Preview of the filled passage, rebuilt from the walls.
-- Hosting (see [Hosting options](#hosting-options)).
 - Therion `.th2` and TopoDroid export (planned as separate converters).
 - Touch and tablet use.
 
@@ -221,7 +218,7 @@ Peter, 2026-12-19:
 3. PDFs are converted to JPEG first. Direct PDF input is TODO.
 4. v1 point types to start with: sand, mud, bedrock, blocks, continuation.
 5. Editing a tool's item makes it `manual`.
-6. v1 runs locally. Hosting options are listed above and left as TODO.
+6. v1 runs locally. Hosting came later, on GitHub Pages (see [Hosting options](#hosting-options)).
 7. No separate pit type: a pit is a closed `floor-step` loop.
 8. Add `cm:pencil`, a general annotation line.
 9. Symbols are our own, drawn loosely like TopoDroid and Derek Bristol's symbol sheet. Colours are our own palette for viewing over a scan, with red walls.
