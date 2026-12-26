@@ -88,7 +88,7 @@ Joining (Peter, 2026-12-19): hold Shift while drawing or while dragging a line e
 
 ### Floor and other point features
 
-Click to place. Done 2026-12-24 with Therion's standard point types rather than the short v1 list, at Peter's request: 109 types in eight groups, to be trimmed after review. The tool bar is grouped by type to make room. The table of types, groups and symbols is `editor/src/points.ts`; how to use them is in [editor/README.md](../editor/README.md#points).
+Click to place. Done 2026-12-26. Peter picked 16 of Therion's point types to have tools: `bedrock`, `sand`, `mud`, `clay`, `pebbles`, `debris`, `blocks`, `continuation`, `dig`, `water-flow`, `air-draught`, `gradient`, `stalactite`, `stalagmite`, `pillar` and `flowstone`. The tool bar is grouped by type. Therion's other types have symbols too, for imported sketches, but no tools. Both lists are in `editor/src/points.ts`; how to use them is in [editor/README.md](../editor/README.md#points).
 
 ### Text annotations
 

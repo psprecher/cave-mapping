@@ -3,7 +3,7 @@
 import { renderCalibration, renderScaleBar } from './calibration';
 import type { Line, Pt } from './model';
 import { renderCut, renderLine, renderPoint, renderStation, directionArrow } from './render';
-import { isWritten, toolPoint } from './points';
+import { toolPoint } from './points';
 import { LINE_KINDS } from './store';
 import { SHOT_COLOR } from './survey';
 
@@ -15,9 +15,6 @@ const SAMPLE_OPEN: Pt[] = [[4, 19], [12, 12], [21, 15], [30, 8], [40, 11]];
 /** A small closed outline, like a breakdown block. */
 const SAMPLE_CLOSED: Pt[] = [[11, 7], [27, 4], [35, 14], [26, 23], [12, 21], [7, 14]];
 
-/** What the tools for written values show. */
-const WRITTEN_SAMPLES: Record<string, string> = { remark: 'note', height: '+5', 'passage-height': '3', altitude: '120', date: '5/29' };
-
 /** The Select tool: the usual pointer arrow. */
 const ARROW = `<path d="M17 4 L17 22 L21.5 17.5 L25 25 L28 23.6 L24.5 16.3 L30.5 16 Z" fill="#222" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>`;
 
@@ -27,7 +24,7 @@ export function toolIcon(tool: string): string {
   const type = toolPoint(tool);
   if (type) {
     const at: Pt = [W / 2, H / 2];
-    body = renderPoint({ id: '', type, at, text: isWritten(type) ? WRITTEN_SAMPLES[type] : undefined }, 1)
+    body = renderPoint({ id: '', type, at }, 1)
       .replace(/<circle class="hit"[^>]*\/>/, '')
       .replace(/<title>[^<]*<\/title>/, '');
   } else if (tool === 'scale') {

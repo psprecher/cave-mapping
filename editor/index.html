@@ -38,7 +38,7 @@
     <div id="banner" class="banner" hidden></div>
 
     <main class="workspace">
-      <!-- Each group is one button that opens its tools (toolGroups.ts, which adds the point tools from points.ts) -->
+      <!-- Each group is one button that opens its tools (toolGroups.ts, which adds the point tools: POINT_TOOLS in points.ts) -->
       <nav class="tools" id="tools">
         <button data-tool="select" data-key="V" class="on" aria-label="Select" title="Select (V): pick a line to edit it. Drag a point to move it, Alt+click a line to add a point.">Select</button>
         <div class="tool-group" data-name="Lines" title="Walls, ledges and blocks">
@@ -49,15 +49,10 @@
           <button data-tool="block" data-key="B" aria-label="Breakdown block" title="Breakdown block (B): a closed outline with floor inside.">Block</button>
         </div>
         <div class="tool-group" data-name="Floor" title="What the floor is made of" data-points="floor"></div>
-        <div class="tool-group" data-name="Leads" title="Leads and passage ends" data-points="ends"></div>
-        <div class="tool-group" data-name="Water, air" title="Water, air flow and slope" data-points="water"></div>
-        <div class="tool-group" data-name="Dripstone" title="Dripstone and ice formations" data-points="dripstone"></div>
-        <div class="tool-group" data-name="Deposits" title="Other deposits, and shapes in the rock" data-points="deposits"></div>
-        <div class="tool-group" data-name="Gear" title="Equipment and access" data-points="equipment"></div>
-        <div class="tool-group" data-name="Finds" title="Finds, life and warnings" data-points="finds"></div>
-        <div class="tool-group" data-name="Text" title="Text, heights and dates" data-points="text">
-          <button data-tool="text" data-key="T" aria-label="Text" title="Text (T): click the middle of the writing and type it. Select a label to turn it or change its size.">Text</button>
-        </div>
+        <div class="tool-group" data-name="Leads" title="Leads and digs" data-points="leads"></div>
+        <div class="tool-group" data-name="Water, air" title="Water, air flow and slope" data-points="flow"></div>
+        <div class="tool-group" data-name="Dripstone" title="Dripstone" data-points="dripstone"></div>
+        <button data-tool="text" data-key="T" aria-label="Text" title="Text (T): click the middle of the writing and type it. Select a label to turn it or change its size.">Text</button>
         <div class="tool-group" data-name="Survey" title="Stations, shots and cross sections">
           <button data-tool="station" data-key="S" aria-label="Survey station" title="Survey station (S): click the station mark and type the label. A bare number takes the letters of the last station. Select it later to place the label on the written number.">Station</button>
           <button data-tool="shot" data-key="D" aria-label="Survey shot" title="Survey shot (D): click two opposite corners of the row where a shot is written, then type it in the panel: from, to, distance, azimuth, inclination and notes.">Shot</button>

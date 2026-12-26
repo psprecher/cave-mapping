@@ -34,7 +34,7 @@ import { GridReader, snapToGrid } from './grid';
 import { pathD, round, scalePts } from './geometry';
 import { isRejected, isUncertain, type Cut, type Line, type Meta, type PageImage, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
 import { placementOf, toLocal, unplacedDoc } from './local';
-import { isWritten, POINT_TYPES, toolPoint, type PointTool } from './points';
+import { isWritten, POINT_TOOLS, POINT_TYPES, toolPoint, type PointTool } from './points';
 import { esc, renderCut, renderDoc, renderPoint, renderStation, scrapBox } from './render';
 import {
   addLabel,
@@ -859,14 +859,15 @@ function renderPointPanel() {
   const written = isWritten(p.type);
   $('pointHeading').textContent = p.type === 'label' ? 'Selected text' : 'Selected point';
   $('pointId').textContent = `${p.id} · ${p.type}${p.subtype ? ':' + p.subtype : ''}`;
-  // A symbol can become any other symbol. Text stays what it is: a height is not a date.
+  // A symbol can become another one. Text stays what it is: a height is not a date.
   $('pointTypeRow').hidden = written;
   if (!written) {
-    const types = Object.entries(POINT_TYPES).filter(([t]) => !isWritten(t));
+    const types = Object.values(POINT_TOOLS).flat();
     const select = $<HTMLSelectElement>('pointType');
     select.innerHTML =
-      (kind ? '' : `<option value="${esc(p.type)}">${esc(p.type)}</option>`) +
-      types.map(([t, v]) => `<option value="${t}">${esc(v.label)}</option>`).join('');
+      // A type without a tool, from an import: it can stay, or become one that has one.
+      (types.includes(p.type) ? '' : `<option value="${esc(p.type)}">${esc(kind?.label ?? p.type)}</option>`) +
+      types.map((t) => `<option value="${t}">${esc(POINT_TYPES[t].label)}</option>`).join('');
     select.value = p.type;
   }
   const subtypes = [...(kind?.subtypes ?? [])];
@@ -1249,7 +1250,6 @@ function touchHint(): string {
   const n = state.draft.length;
   const type = toolPoint(state.tool);
   if (type) {
-    if (textPending) return `Type ${POINT_TYPES[type].text!.ask}.`;
     return n ? 'Tap the way it points. Finish leaves it pointing up.' : `Tap where it goes: ${POINT_TYPES[type].label.toLowerCase()}.`;
   }
   switch (state.tool) {
@@ -1306,7 +1306,7 @@ function dropLastPoint() {
 }
 
 $('actFinish').onclick = () => {
-  if (toolPoint(state.tool) && !textPending) return finishPoint(0);
+  if (toolPoint(state.tool)) return finishPoint(0);
   if (stationPending) return finishStation();
   if (textPending) return finishText();
   if (lengthPending) return finishLength();
@@ -1413,14 +1413,12 @@ function showKeyboardHint() {
   }
   const type = toolPoint(state.tool);
   if (type) {
-    const { label, text, directed } = POINT_TYPES[type];
-    hint.textContent = textPending
-      ? `Type ${text!.ask}, and press Enter. Esc cancels.`
-      : state.draft.length
-        ? 'Click the way it points. Enter leaves it pointing up, Esc cancels.'
-        : directed
-          ? `${label}: click where it goes, then the way it points.`
-          : `${label}: click where it goes.${text ? '' : ' Select it (V) to move or turn it.'}`;
+    const { label, directed } = POINT_TYPES[type];
+    hint.textContent = state.draft.length
+      ? 'Click the way it points. Enter leaves it pointing up, Esc cancels.'
+      : directed
+        ? `${label}: click where it goes, then the way it points.`
+        : `${label}: click where it goes. Select it (V) to move or turn it.`;
     return;
   }
   if (state.tool === 'text') {
@@ -1856,21 +1854,15 @@ function finishText() {
   const store = state.store;
   const scrap = state.active ? store?.scrap(state.active) : undefined;
   if (!text) return flashHint('Type the text, or press Esc to cancel.');
-  const type = toolPoint(state.tool);
-  const written = type ? POINT_TYPES[type].text! : null;
-  const value = written ? written.parse(text) : text;
-  if (value === null) return flashHint(`Type ${written!.ask}.`);
   closeTextInput();
   if (!store || !scrap || !at) return;
-  if (type) placed(store.change(() => addPoint(store, scrap, type, at, { text: value })));
-  else store.change(() => addLabel(store, scrap, at, value));
+  store.change(() => addLabel(store, scrap, at, text));
 }
 
 // ---- Point tools: click where the symbol goes, and for some a second click the way it points ----
 
 function pointClick(p: Pt) {
   const type = POINT_TYPES[toolPoint(state.tool)!];
-  if (type.text) return textClick(p);
   const at = state.draft[0];
   if (at) return finishPoint(screenDist(p, at) > snapPx() ? bearing(at, p) : 0);
   if (!drawingScrap(p)) return;
@@ -1888,7 +1880,7 @@ function finishPoint(deg: number) {
   state.draft = [];
   state.cursor = null;
   if (!store || !scrap || !type || !at) return drawDraft();
-  placed(store.change(() => addPoint(store, scrap, type, at, { deg })));
+  placed(store.change(() => addPoint(store, scrap, type, at, deg)));
 }
 
 /** A new point is selected, so the panel can change it and Delete removes it. The tool stays, for the next one. */

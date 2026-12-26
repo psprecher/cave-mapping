@@ -1,5 +1,6 @@
-// The point types the editor can place: Therion's point symbols (docs/DATA_FORMAT.md), grouped as in the tool bar.
-// To add, remove or regroup a type, edit POINT_TYPES. Types not listed here still open, move and save.
+// Point symbols. POINT_TOOLS lists the types that the tool bar offers, as Peter picked them (2026-12-26): add a type
+// there to get a tool for it. POINT_TYPES draws those and Therion's other types, which come in with imported
+// sketches. Any type not listed here still opens, moves and saves.
 //
 // The symbols are our own drawings. They follow the usual cave map conventions, which Therion's UIS set also uses.
 // Each is drawn on a 16 px grid around (0, 0), in the type's colour (currentColor).
@@ -7,11 +8,16 @@
 import { parseDate } from './survey';
 import { COLORS } from './styles';
 
-export type PointGroup = 'floor' | 'ends' | 'water' | 'dripstone' | 'deposits' | 'equipment' | 'finds' | 'text';
+/** The types with a tool, by tool bar group (data-points in index.html). */
+export const POINT_TOOLS: Record<string, string[]> = {
+  floor: ['bedrock', 'sand', 'mud', 'clay', 'pebbles', 'debris', 'blocks'],
+  leads: ['continuation', 'dig'],
+  flow: ['water-flow', 'air-draught', 'gradient'],
+  dripstone: ['stalactite', 'stalagmite', 'pillar', 'flowstone'],
+};
 
 export interface PointType {
   label: string;
-  group: PointGroup;
   color: string;
   /** SVG markup. Types that show their text have none. */
   glyph?: string;
@@ -69,14 +75,14 @@ const GEAR = '#455a64';
 const LEAD = COLORS.continuation;
 const WATER = COLORS.water;
 
-const floor = (label: string, color: string, glyph: string): PointType => ({ label, group: 'floor', color, glyph });
-const end = (label: string, glyph: string, more: Partial<PointType> = {}): PointType => ({ label, group: 'ends', color: LEAD, glyph, ...more });
-const flow = (label: string, color: string, glyph: string, more: Partial<PointType> = {}): PointType => ({ label, group: 'water', color, glyph, ...more });
-const drip = (label: string, glyph: string, color = DRIP): PointType => ({ label, group: 'dripstone', color, glyph });
-const deposit = (label: string, glyph: string): PointType => ({ label, group: 'deposits', color: DRIP, glyph });
-const gear = (label: string, glyph: string, color = GEAR): PointType => ({ label, group: 'equipment', color, glyph });
-const find = (label: string, glyph: string, color = OLIVE): PointType => ({ label, group: 'finds', color, glyph });
-const written = (label: string, ask: string, parse: (s: string) => string | null): PointType => ({ label, group: 'text', color: COLORS.label, text: { ask, parse } });
+const floor = (label: string, color: string, glyph: string): PointType => ({ label, color, glyph });
+const end = (label: string, glyph: string, more: Partial<PointType> = {}): PointType => ({ label, color: LEAD, glyph, ...more });
+const flow = (label: string, color: string, glyph: string, more: Partial<PointType> = {}): PointType => ({ label, color, glyph, ...more });
+const drip = (label: string, glyph: string, color = DRIP): PointType => ({ label, color, glyph });
+const deposit = (label: string, glyph: string): PointType => ({ label, color: DRIP, glyph });
+const gear = (label: string, glyph: string, color = GEAR): PointType => ({ label, color, glyph });
+const find = (label: string, glyph: string, color = OLIVE): PointType => ({ label, color, glyph });
+const written = (label: string, ask: string, parse: (s: string) => string | null): PointType => ({ label, color: COLORS.label, text: { ask, parse } });
 
 export const POINT_TYPES: Record<string, PointType> = {
   // Floor
@@ -197,7 +203,7 @@ export const POINT_TYPES: Record<string, PointType> = {
   photo: find('Photo', line('M-7 -3H-3L-2 -5H2L3 -3H7V5H-7Z') + ring(0, 1, 2.5), GEAR),
   audio: find('Audio', fill('M-6 -2H-3L1 -5V5L-3 2H-6Z') + line('M3 -2.5C4.3 -1 4.3 1 3 2.5M5.2 -4.5C7.5 -2 7.5 2 5.2 4.5'), GEAR),
 
-  // Written on the map. Plain labels have the Text tool.
+  // Written on the map
   remark: written('Remark', 'the remark', anyText),
   height: written('Height, depth', 'the height of a pit, dome or step, such as +5, -12, 3? or 40 ft', matching(HEIGHT)),
   'passage-height': written('Passage height', 'the passage height, such as 3 or 10 ft, or +2 -1 for the ceiling and the floor', matching(PASSAGE_HEIGHT)),

@@ -55,14 +55,13 @@ The tool buttons on the left are grouped by type. Each group's button shows the 
 
 ### Points
 
-The point symbols are Therion's, in eight groups: **Floor**, **Leads** (and passage ends), **Water, air**, **Dripstone**, **Deposits**, **Gear**, **Finds** and **Text** (remarks, heights, altitudes and dates). The list is in `src/points.ts`; edit it to add, drop or regroup types.
+The point tools are Therion types, in four groups: **Floor** (bedrock, sand, mud, clay, pebbles, debris, blocks), **Leads** (lead, dig), **Water, air** (water flow, air flow, slope) and **Dripstone** (stalactite, stalagmite, column, flowstone). To change the list, edit `POINT_TOOLS` in `src/points.ts`.
 
 - Click where the symbol goes. The tool stays, for the next one, and the new point is selected: Delete removes it.
-- Water flow, air flow, slope and entrance point somewhere: click where it goes, then the way it points. Enter (**Finish** on a phone) leaves it pointing up.
-- Heights, altitudes, dates and remarks ask for their text, and check that Therion can read it.
+- Water flow, air flow and slope point somewhere: click where it goes, then the way it points. Enter (**Finish** on a phone) leaves it pointing up.
 - With Select, drag a point to move it, or the handle beside it to turn it. The panel changes its type, kind (permanent, intermittent or paleo water; winter or summer air), angle and size, and the text of a lead.
 
-Left out: `station`, `label` and `section` (they have their own tools), `station-name`, `dimensions`, `extra` and `map-connection` (not drawn on a sketch), and `borehole`, which Therion 6.2 does not know. In a file they are kept, and can be moved.
+Therion's other point types come in with imported sketches (tools/topodroid). They are drawn with their own symbols and can be moved, turned, resized or changed into a type that has a tool. The text of a height, altitude or date is checked, so that Therion can read it.
 
 ### Lines
 

@@ -104,23 +104,11 @@ try {
   await page.locator('#pointType').selectOption('sand');
   check(/ · sand/.test(await page.locator('#pointId').textContent()), 'the panel changes its type');
 
-  // Values: typed in the box, and checked.
-  await page.locator('#coords').click();
-  await group(page, 'Text').locator('.group-button').click();
-  await group(page, 'Text').locator('[data-tool="point:height"]').click();
-  await page.mouse.click(cx - 100, cy + 80);
-  await page.keyboard.type('tall');
-  await page.keyboard.press('Enter');
-  check(await page.locator('#textInput').isVisible(), 'a height that is not a number is not taken');
-  await page.locator('#textInput').fill('+5');
-  await page.keyboard.press('Enter');
-  check((await points()) === n0 + 4 && (await page.locator('#pointText').inputValue()) === '+5', 'places a height');
-
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => window.__saved);
   const saved = JSON.parse(await page.evaluate(() => window.__saved)).scraps.find((s) => s.id === 'plan-2').points;
   const has = (want) => saved.some((p) => Object.entries(want).every(([k, v]) => p[k] === v));
-  check(has({ type: 'mud' }) && has({ type: 'sand' }) && has({ type: 'height', text: '+5' }) && has({ type: 'water-flow', subtype: 'intermittent', orientation_deg: 180, size: 'l' }), 'the saved file has them');
+  check(has({ type: 'mud' }) && has({ type: 'sand' }) && has({ type: 'water-flow', subtype: 'intermittent', orientation_deg: 180, size: 'l' }), 'the saved file has them');
   check(!errors.length, `no page errors ${errors.join('; ')}`);
   await page.close();
 

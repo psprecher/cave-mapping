@@ -1,7 +1,7 @@
 // The tool bar: one button per group of tools. A group's button shows the tool last used in it. Pressing it
 // picks that tool and opens the group, to pick another one.
 
-import { POINT_TYPES, pointTool } from './points';
+import { POINT_TOOLS, POINT_TYPES, pointTool } from './points';
 import { toolIcon } from './toolIcons';
 
 const GAP = 6;
@@ -52,8 +52,8 @@ export class ToolBar {
     flyout.setAttribute('aria-label', el.title);
     flyout.innerHTML = `<div class="flyout-title">${el.title}</div>`;
     flyout.append(...el.querySelectorAll('button'));
-    for (const [type, t] of Object.entries(POINT_TYPES)) {
-      if (t.group !== el.dataset.points) continue;
+    for (const type of POINT_TOOLS[el.dataset.points ?? ''] ?? []) {
+      const t = POINT_TYPES[type];
       const b = document.createElement('button');
       b.dataset.tool = pointTool(type);
       b.setAttribute('aria-label', t.label);

@@ -635,11 +635,10 @@ export function addLabel(store: Store, scrap: Scrap, at: Pt, text: string): Poin
   return p;
 }
 
-/** A point symbol, or a value written on the map (a height, a date). `deg` turns it clockwise from page up. */
-export function addPoint(store: Store, scrap: Scrap, type: string, at: Pt, more: { deg?: number; text?: string } = {}): Point {
+/** A point symbol. `deg` turns it clockwise from page up. */
+export function addPoint(store: Store, scrap: Scrap, type: string, at: Pt, deg = 0): Point {
   const p = { id: store.newId(`${scrap.id}-p`), type, at: roundPt(at) } as Point;
-  if (more.text) p.text = more.text;
-  setOrientation(p, more.deg ?? 0);
+  setOrientation(p, deg);
   p.meta = newMeta();
   (scrap.points ??= []).push(p);
   store.touched.add(scrap.id);

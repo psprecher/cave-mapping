@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseScraps } from '../src/model';
-import { isWritten, POINT_TYPES } from '../src/points';
+import { POINT_TOOLS, POINT_TYPES } from '../src/points';
 import { renderPoint } from '../src/render';
 import { addPoint, computeBbox, setOrientation, setPointType, Store } from '../src/store';
 import { validateDoc } from '../src/validate';
@@ -11,7 +11,13 @@ const schema = JSON.parse(readFileSync(new URL('../../schema/cavemap-scraps-0.1.
 const allowed: string[] = schema.$defs.point.properties.type.anyOf[0].enum;
 
 describe('point types', () => {
-  it('has every Therion point type but the ones with a tool or no symbol of their own', () => {
+  it('offers a tool only for types it can draw', () => {
+    const tools = Object.values(POINT_TOOLS).flat();
+    expect(tools).toHaveLength(16);
+    expect(tools.filter((t) => !POINT_TYPES[t]?.glyph)).toEqual([]);
+  });
+
+  it('draws every Therion point type but the ones with a tool or no symbol of their own', () => {
     const left = allowed.filter((t) => !POINT_TYPES[t]);
     // borehole is newer than the Therion 6.2 that Ubuntu ships, which stops on it.
     expect(left.sort()).toEqual(['borehole', 'dimensions', 'extra', 'label', 'map-connection', 'section', 'station', 'station-name']);
@@ -29,12 +35,10 @@ describe('placing points', () => {
   it('adds a point of every type, and the file validates', () => {
     const store = new Store(parseScraps(book37));
     const plan = store.scrap('plan-3')!;
-    const typed: Record<string, string> = { remark: 'wet', height: '+5', 'passage-height': '+2 -1', altitude: 'fix 1300', date: '5/29/95' };
-    for (const [type, t] of Object.entries(POINT_TYPES)) {
-      const p = store.change(() => addPoint(store, plan, type, [10.4, 20.6], { deg: 90, text: t.text?.parse(typed[type]) ?? undefined }));
+    for (const type of Object.values(POINT_TOOLS).flat()) {
+      const p = store.change(() => addPoint(store, plan, type, [10.4, 20.6], 90));
       expect(p).toMatchObject({ type, at: [10, 21], orientation_deg: 90, meta: { origin: 'manual' } });
       expect(p.id).toMatch(/^plan-3-p\d+$/);
-      if (isWritten(type)) expect(p.text).toBeTruthy();
     }
     expect(validateDoc(store.doc)).toEqual([]);
   });
@@ -43,7 +47,7 @@ describe('placing points', () => {
     const store = new Store(parseScraps(book37));
     const plan = store.scrap('plan-3')!;
     const before = computeBbox(plan);
-    addPoint(store, plan, 'height', [0, 0], { text: '5' });
+    plan.points = [{ id: 'h', type: 'height', at: [0, 0], text: '5' }];
     expect(computeBbox(plan)).toEqual(before);
     addPoint(store, plan, 'mud', [0, 0]);
     expect(computeBbox(plan)!.slice(0, 2)).toEqual([0, 0]);
