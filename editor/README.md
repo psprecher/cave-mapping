@@ -2,7 +2,7 @@
 
 A web app for tracing scanned cave sketches by hand and saving them as [scraps files](../docs/DATA_FORMAT.md). The plan is in [docs/ANNOTATOR.md](../docs/ANNOTATOR.md).
 
-Status: build steps 1, 2, 4 and 5, and text labels from step 3, plus the scale bar and north arrow. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns), breakdown blocks, ledges, ceiling steps, cross-section cuts, survey stations, text labels, the scale bar and the north arrow, and save. Pencil and floor symbols come next.
+Status: build steps 1, 2, 4 and 5, and text labels from step 3, plus the scale bar and north arrow. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns), breakdown blocks, ledges, ceiling steps, cross-section cuts, survey stations, text labels, the scale bar and the north arrow, slopes, flowstone, pencil lines, arrows and point symbols, and save.
 
 ## Use it online
 
@@ -44,6 +44,11 @@ The tool buttons on the left are grouped by type. Each group's button shows the 
 | Block | B | Closed `rock-border` (breakdown block) |
 | Ledge | L | `floor-step`. Ticks go on the left of the drawing direction (R flips them). Close it for a pit: the loop is turned so the ticks point inward. |
 | Ceiling | C | `ceiling-step`, dashed with ticks. Same tick rules; closed it is a dome. |
+| Edge | E | `rock-edge`, an edge inside a block |
+| Slope | G | `slope`: the top edge, with lines running downhill on the left of the drawing direction (R flips them) |
+| Flowstone | F | `flowstone`: a scalloped edge that bulges to the left (R flips it) |
+| Pencil | K | `cm:pencil`, a mark with no cave meaning |
+| Arrow | A | `arrow`, with its head on the last point (R turns it round) |
 | Text | T | A text label (see below). |
 | Scale | M | The scale bar: click both ends, type its length (`5 m`, `10 ft`). Sets `page.calibration` `px_per_m`. The second end snaps along the page grid (Alt: free). |
 | North | N | The north arrow: click its tail, then its head, which snaps along the page grid (Alt: free). Sets `north_deg`. |

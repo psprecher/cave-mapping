@@ -41,12 +41,17 @@
       <!-- Each group is one button that opens its tools (toolGroups.ts, which adds the point tools: POINT_TOOLS in points.ts) -->
       <nav class="tools" id="tools">
         <button data-tool="select" data-key="V" class="on" aria-label="Select" title="Select (V): pick a line to edit it. Drag a point to move it, Alt+click a line to add a point.">Select</button>
-        <div class="tool-group" data-name="Lines" title="Walls, ledges and blocks">
+        <div class="tool-group" data-name="Lines" title="Walls, ledges, blocks and other lines">
           <button data-tool="wall" data-key="W" aria-label="Wall" title="Wall (W): click points, Enter or double-click to finish. Hold Shift to snap to a line end and join it, or to the first point to close it (a column).">Wall</button>
           <button data-tool="presumed" data-key="P" aria-label="Presumed wall" title="Presumed wall (P): a dashed wall.">Presumed</button>
           <button data-tool="ledge" data-key="L" aria-label="Ledge" title="Ledge (L): a floor step. Ticks are drawn on the left of the drawing direction, pointing down the step; R flips them. Close it for a pit, and the ticks turn inward.">Ledge</button>
           <button data-tool="ceiling" data-key="C" aria-label="Ceiling step" title="Ceiling step (C): a dashed ticked line. Ticks are drawn on the left of the drawing direction; R flips them. Close it for a dome, and the ticks turn inward.">Ceiling</button>
           <button data-tool="block" data-key="B" aria-label="Breakdown block" title="Breakdown block (B): a closed outline with floor inside.">Block</button>
+          <button data-tool="edge" data-key="E" aria-label="Block edge" title="Block edge (E): an edge inside a breakdown block.">Edge</button>
+          <button data-tool="slope" data-key="G" aria-label="Slope" title="Slope (G): the top edge of a slope, with lines running downhill on the left of the drawing direction; R flips them.">Slope</button>
+          <button data-tool="flowstone" data-key="F" aria-label="Flowstone" title="Flowstone (F): the edge of flowstone, bulging to the left of the drawing direction; R flips it.">Flowstone</button>
+          <button data-tool="pencil" data-key="K" aria-label="Pencil line" title="Pencil line (K): a mark with no cave meaning.">Pencil</button>
+          <button data-tool="arrow" data-key="A" aria-label="Arrow" title="Arrow (A): from a note to its spot, for example. The head is on the last point; R turns it round.">Arrow</button>
         </div>
         <div class="tool-group" data-name="Floor" title="What the floor is made of" data-points="floor"></div>
         <div class="tool-group" data-name="Leads" title="Leads and digs" data-points="leads"></div>

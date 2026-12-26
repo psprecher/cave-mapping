@@ -1,7 +1,7 @@
 // Draws a scraps file as SVG markup, in screen pixels at a given zoom scale.
 // Coordinates are only scaled here; panning is a transform on the parent group.
 
-import { bboxOf, lookDirection, pathD, round, scalePts, ticksAlong } from './geometry';
+import { arrowHead, bboxOf, lookDirection, pathD, round, scalePts, scallopsAlong, ticksAlong } from './geometry';
 import { isRejected, isUncertain, type Area, type Cut, type Line, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
 import { placementOf, renderSheet } from './local';
 import { isWritten, POINT_TYPES } from './points';
@@ -133,17 +133,20 @@ export function renderLine(line: Line, s: number, selected = false): string {
     `stroke="${st.stroke}" stroke-width="${st.width}" fill="${st.fill ?? 'none'}"` +
     (st.dash ? ` stroke-dasharray="${st.dash.join(' ')}"` : '') +
     (st.dashOffset ? ` stroke-dashoffset="${st.dashOffset}"` : '');
-  let ticks = '';
+  let marks = st.noBase ? '' : `<path d="${pathD(pts, closed)}" ${attrs}/>`;
   if (st.ticks) {
-    const segs = ticksAlong(pts, closed, st.ticks.every, st.ticks.length);
-    ticks = `<path d="${segs.map(([a, b]) => `M${xy(a)}L${xy(b)}`).join('')}" stroke="${st.stroke}" stroke-width="${st.width}" fill="none"/>`;
+    const { every, length, alternate = length } = st.ticks;
+    const segs = [...ticksAlong(pts, closed, every * 2, length, every / 2), ...ticksAlong(pts, closed, every * 2, alternate, every * 1.5)];
+    marks += `<path d="${segs.map(([a, b]) => `M${xy(a)}L${xy(b)}`).join('')}" stroke="${st.stroke}" stroke-width="${st.width}" fill="none"/>`;
   }
+  if (st.scallops) marks += `<path d="${scallopsAlong(pts, closed, st.scallops)}" ${attrs}/>`;
+  if (st.arrow && !closed) marks += `<path d="${arrowHead(pts, 10)}" fill="${st.stroke}" stroke="none"/>`;
   const f = flag(line);
   return (
     `<g class="item line${selected ? ' selected' : ''}${f.cls}" data-id="${esc(line.id)}" data-type="${esc(line.type)}">${f.title}` +
     (f.cls ? uncertainBand(pathD(pts, closed)) : '') +
     `<path class="hit" d="${pathD(pts, closed)}"/>` +
-    `<path d="${pathD(pts, closed)}" ${attrs}/>${ticks}</g>`
+    `${marks}</g>`
   );
 }
 

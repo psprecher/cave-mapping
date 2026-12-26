@@ -104,6 +104,30 @@ try {
   await page.locator('#pointType').selectOption('sand');
   check(/ · sand/.test(await page.locator('#pointId').textContent()), 'the panel changes its type');
 
+  // The other lines: each has a tool and a key, and draws what its button shows.
+  const l0 = await page.locator('#overlay .line').count();
+  const LINES = { g: 'slope', e: 'rock-edge', f: 'flowstone', k: 'cm:pencil', a: 'arrow' };
+  let y = cy + 100;
+  let right = true;
+  for (const [key, type] of Object.entries(LINES)) {
+    await page.keyboard.press(key);
+    await page.mouse.click(cx - 150, y);
+    await page.mouse.click(cx - 80, y - 15);
+    await page.mouse.click(cx - 10, y);
+    await page.keyboard.press('Enter');
+    right &&= (await page.locator('#overlay .line.selected').getAttribute('data-type')) === type;
+    y += 35;
+  }
+  check(right && (await page.locator('#overlay .line').count()) === l0 + 5, 'each new line tool draws its line');
+  await page.keyboard.press('v');
+  await page.keyboard.press('Escape');
+  await shot(page, 'lines.png');
+  await page.mouse.click(cx - 80, cy + 100 - 15);
+  check((await page.locator('#lineKind').inputValue()) === 'slope', 'a click selects a slope');
+  await page.locator('#lineKind').selectOption('ledge');
+  check((await page.locator('#overlay .line.selected').getAttribute('data-type')) === 'floor-step', 'the panel changes its type');
+  await page.locator('#coords').click();
+
   await page.keyboard.press('Control+s');
   await page.waitForFunction(() => window.__saved);
   const saved = JSON.parse(await page.evaluate(() => window.__saved)).scraps.find((s) => s.id === 'plan-2').points;
@@ -123,6 +147,7 @@ try {
   for (const name of names) {
     await group(phone, name).locator('.group-button').tap();
     ok &&= await onScreen(phone, name);
+    if (name === 'Lines') await shot(phone, 'phone-lines.png');
     if (name === 'Features') await shot(phone, 'phone-features.png');
   }
   check(ok, 'every group opens on screen on a phone');

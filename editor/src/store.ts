@@ -270,11 +270,11 @@ export function renameScrap(doc: ScrapsDoc, ids: Set<string>, oldId: string, new
 
 /**
  * Bounding box of a scrap's drawing: lines (rejected ones too), stations and symbols.
- * Text and cuts are left out, as the format asks for the drawn passage only.
+ * Text, pencil lines, arrows and cuts are left out, as the format asks for the drawn passage only.
  */
 export function computeBbox(scrap: Scrap): [number, number, number, number] | null {
   const pts: Pt[] = [];
-  for (const l of scrap.lines ?? []) pts.push(...l.points);
+  for (const l of scrap.lines ?? []) if (l.type !== 'cm:pencil' && l.type !== 'arrow') pts.push(...l.points);
   for (const p of scrap.points ?? []) if (!isWritten(p.type)) pts.push(p.at);
   for (const st of scrap.stations ?? []) pts.push(st.at);
   const b = bboxOf(pts);
@@ -316,16 +316,17 @@ export const LINE_KINDS: Record<string, LineKind> = {
   block: { label: 'Breakdown block', type: 'rock-border', closed: true, prefix: 'b' },
   ledge: { label: 'Ledge (floor step); closed = pit', type: 'floor-step', closed: false, prefix: 'l' },
   ceiling: { label: 'Ceiling step; closed = dome', type: 'ceiling-step', closed: false, prefix: 'c' },
+  slope: { label: 'Slope', type: 'slope', closed: false, prefix: 's' },
+  edge: { label: 'Block edge', type: 'rock-edge', closed: false, prefix: 'e' },
+  flowstone: { label: 'Flowstone', type: 'flowstone', closed: false, prefix: 'f' },
+  pencil: { label: 'Pencil line', type: 'cm:pencil', closed: false, prefix: 'pencil' },
+  arrow: { label: 'Arrow', type: 'arrow', closed: false, prefix: 'a' },
 };
 
 /** Which line kind an existing line is, or null for types this version can't retype. */
 export function kindOf(line: Line): string | null {
-  if (line.type === 'wall' && line.subtype === 'presumed') return 'presumed';
-  if (line.type === 'wall' && !line.subtype) return 'wall';
-  if (line.type === 'rock-border' && !line.subtype) return 'block';
-  if (line.type === 'floor-step' && !line.subtype) return 'ledge';
-  if (line.type === 'ceiling-step' && !line.subtype) return 'ceiling';
-  return null;
+  const found = Object.entries(LINE_KINDS).find(([, k]) => k.type === line.type && (k.subtype ?? '') === (line.subtype ?? ''));
+  return found ? found[0] : null;
 }
 
 export function addLine(store: Store, scrap: Scrap, kindKey: string, points: Pt[], closed: boolean): Line {

@@ -119,7 +119,7 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north' | 'up' | PointTool;
+type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'slope' | 'edge' | 'flowstone' | 'pencil' | 'arrow' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north' | 'up' | PointTool;
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 /** The same for a finger. */
@@ -1231,6 +1231,15 @@ function setTool(tool: Tool) {
 
 const toolBar = new ToolBar($('tools'), (tool) => setTool(tool as Tool), () => state.tool);
 
+/** How to start the lines that need no more than that. The other line tools have their own hint below. */
+const LINE_HINTS: Partial<Record<Tool, string>> = {
+  slope: 'Click along the top of the slope with downhill on your left. R flips a finished one.',
+  edge: 'Click along an edge inside a block. Hold Shift to snap to a line end.',
+  flowstone: 'Click along the edge of the flowstone. It bulges to your left; R flips a finished one.',
+  pencil: 'Click along a mark that has no cave meaning, such as a note or a leader.',
+  arrow: 'Click where the arrow starts, then where it points. More clicks bend it; R turns it round.',
+};
+
 function showHint() {
   showKeyboardHint();
   // With a finger, what to do next is shorter: the buttons below say the rest.
@@ -1264,6 +1273,11 @@ function touchHint(): string {
     case 'ledge': return 'Tap along the ledge, low side on your left.';
     case 'ceiling': return 'Tap along the step, higher ceiling on your left.';
     case 'block': return 'Tap around the outline.';
+    case 'slope': return 'Tap along the top, downhill on your left.';
+    case 'edge': return 'Tap along the edge of the block.';
+    case 'flowstone': return 'Tap along the edge; it bulges to your left.';
+    case 'pencil': return 'Tap along the line.';
+    case 'arrow': return 'Tap the tail first, the head last.';
     default: return 'Tap along the wall. Two fingers zoom.';
   }
 }
@@ -1449,6 +1463,11 @@ function showKeyboardHint() {
   if (state.tool === 'ledge') {
     hint.textContent =
       'Click along the ledge with the low side on your left, so the ticks point down. R flips a finished ledge. Close it (Shift on the first point) for a pit: its ticks turn inward.';
+    return;
+  }
+  const start = LINE_HINTS[state.tool];
+  if (start) {
+    hint.textContent = `${start} Enter or a double-click finishes, Backspace removes the last point, Esc cancels.`;
     return;
   }
   hint.textContent = closed
@@ -2571,7 +2590,11 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
   redraw();
 };
 
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling', x: 'cut', s: 'station', t: 'text', d: 'shot', m: 'scale', n: 'north', u: 'up' };
+const TOOL_KEYS: Record<string, Tool> = {
+  v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling',
+  g: 'slope', e: 'edge', f: 'flowstone', k: 'pencil', a: 'arrow',
+  x: 'cut', s: 'station', t: 'text', d: 'shot', m: 'scale', n: 'north', u: 'up',
+};
 
 window.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;

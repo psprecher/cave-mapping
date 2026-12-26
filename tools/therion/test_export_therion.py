@@ -106,6 +106,26 @@ class ExportTest(unittest.TestCase):
                            check=True, capture_output=True, text=True)
             self.assertTrue(os.path.exists(os.path.join(tmp, "therion", "p.pdf")))
 
+    def test_editor_lines_compile(self):
+        lines = [{"id": f"n{i}", "type": t, "closed": t == "rock-border", "points": [[150, y], [200, y + 9], [260, y]], **({"subtype": s} if s else {})}
+                 for i, (t, s, y) in enumerate([("floor-step", None, 55), ("ceiling-step", None, 60), ("slope", None, 65), ("rock-border", None, 70),
+                                                ("rock-edge", None, 75), ("flowstone", None, 80), ("cm:pencil", None, 85), ("arrow", None, 90),
+                                                ("wall", "presumed", 95)])]
+        doc = self.points_doc([])
+        doc["scraps"][0]["lines"] = doc["scraps"][0].get("lines", []) + lines
+        th2 = ex.export_th2(doc, [])
+        self.assertIn("    l-size 40\n  endline", th2)  # 1 m at 40 px per metre
+        self.assertIn("line arrow -id n7 -clip off", th2)
+        if not shutil.which("therion"):
+            self.skipTest("therion is not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "p.scraps.json")
+            with open(src, "w", encoding="utf-8") as f:
+                json.dump(doc, f)
+            subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(ex.__file__)), "export_therion.py"), src, "--run"],
+                           check=True, capture_output=True, text=True)
+            self.assertTrue(os.path.exists(os.path.join(tmp, "therion", "p.pdf")))
+
     def test_cm_types(self):
         self.assertIn("line u:pencil -id p1 -clip off", self.th2)
         doc = {"scraps": [dict(DOC["scraps"][0], cuts=[], lines=[{"id": i, "type": "cm:odd", "points": [[0, 0], [9, 9]]} for i in "ab"])],

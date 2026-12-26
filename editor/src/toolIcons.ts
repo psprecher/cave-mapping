@@ -15,6 +15,12 @@ const SAMPLE_OPEN: Pt[] = [[4, 19], [12, 12], [21, 15], [30, 8], [40, 11]];
 /** A small closed outline, like a breakdown block. */
 const SAMPLE_CLOSED: Pt[] = [[11, 7], [27, 4], [35, 14], [26, 23], [12, 21], [7, 14]];
 
+/** Straighter strokes for lines whose marks run into each other at a sharp bend. */
+const SAMPLES: Record<string, Pt[]> = {
+  slope: [[4, 22], [22, 20], [41, 22]],
+  arrow: [[5, 20], [20, 16], [39, 9]],
+};
+
 /** The Select tool: the usual pointer arrow. */
 const ARROW = `<path d="M17 4 L17 22 L21.5 17.5 L25 25 L28 23.6 L24.5 16.3 L30.5 16 Z" fill="#222" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>`;
 
@@ -46,7 +52,7 @@ export function toolIcon(tool: string): string {
       .replace(/<path class="hit"[^>]*\/>/, '')
       .replace(/<text[^>]*>[^<]*<\/text>/, '');
   } else if (kind) {
-    const line: Line = { id: 'sample', type: kind.type, subtype: kind.subtype, closed: kind.closed, points: kind.closed ? SAMPLE_CLOSED : SAMPLE_OPEN };
+    const line: Line = { id: 'sample', type: kind.type, subtype: kind.subtype, closed: kind.closed, points: SAMPLES[tool] ?? (kind.closed ? SAMPLE_CLOSED : SAMPLE_OPEN) };
     body = renderLine(line, 1).replace(/<path class="hit"[^>]*\/>/, '');
   }
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${body}</svg>`;
