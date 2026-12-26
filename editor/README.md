@@ -73,8 +73,10 @@ Therion's other point types come in with imported sketches (tools/topodroid). Th
 ### Lines
 
 - Click to add points. Enter or a double-click finishes. A click on the first point, or Shift+Enter, closes the line (for a column). Backspace removes the last point, Esc cancels.
-- A drag always pans, in every tool, so a slightly moved click still counts as a click.
-- With a line selected: drag a point to move it, Alt+click the line to add a point, Alt+click a point (or select it and press Delete) to remove it. The side panel changes the type, closes or opens the line, reverses it (R), splits it at the selected point, deletes it (Delete) or marks it confirmed.
+- A drag pans, in every tool (except on what is selected), so a slightly moved click still counts as a click.
+- With a line selected: drag the line to move all of it. Where its points are close together, Ctrl+drag moves the line from a point too. A drag on any other line pans, so select it first.
+- Click one of its points and press `/` (or **Split here**) to split the line there. An open line becomes two; a closed one is opened at that point, and a second split makes two lines.
+- Drag a point to move it, Alt+click the line to add a point, Alt+click a point (or select it and press Delete) to remove it. The side panel changes the type, closes or opens the line, reverses it (R), deletes it (Delete) or marks it confirmed.
 
 ### Cross sections
 
@@ -129,7 +131,7 @@ The shots themselves are not edited here. In a file with several surveys, each i
 On your network, `npm run dev -- --host` prints an address to open on a phone. That is plain http, where browsers have no file or folder access: open files with the pickers, and Save downloads the file. A new file started this way has no `sha256` for its scan.
 
 - One finger pans, two fingers zoom, a tap is a click.
-- Buttons over the drawing stand in for the keys: **Finish** (Enter), **Close shape** (Shift+Enter), **Undo point** (Backspace), **Cancel** (Esc), **Join ends** (holding Shift), **Add point** (Alt+click the line) and **Snap to grid** (turn it off instead of holding Alt). They follow the last pointer used, so they also appear on a laptop once you touch its screen.
+- Buttons over the drawing stand in for the keys: **Finish** (Enter), **Close shape** (Shift+Enter), **Undo point** (Backspace), **Cancel** (Esc), **Join ends** (holding Shift), **Add point** (Alt+click the line), **Move line** (while on, dragging the line moves all of it), **Split here** (`/`, after tapping a point) and **Snap to grid** (turn it off instead of holding Alt). They follow the last pointer used, so they also appear on a laptop once you touch its screen.
 - On a phone, ☰ holds the open buttons and scan settings, and **Hide panel** gives the drawing more room.
 
 ## Saving

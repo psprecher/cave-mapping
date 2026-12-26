@@ -104,6 +104,36 @@ try {
   const [, hy2] = await handle();
   check(hy2 < hy - 12, 'drags a point with a finger beside it');
 
+  // Move line: a drag on the line, also on its points, moves all of it. Then split at a tapped point.
+  const all = () => page.locator('#handles circle:not(.grab)').evaluateAll((els) => els.map((c) => [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))]));
+  const same = (a, b, dx, dy) => a.length === b.length && a.every(([x, y], i) => Math.abs(b[i][0] - x - dx) < 2 && Math.abs(b[i][1] - y - dy) < 2);
+  const a0 = await all();
+  await page.locator('#actMove').tap();
+  if (shots) await page.screenshot({ path: `${shots}/phone-move.png` });
+  await touch('touchStart', [hx, hy2]);
+  for (const k of [15, 30, 40]) await touch('touchMove', [hx, hy2 + k]);
+  await touch('touchEnd');
+  await page.waitForTimeout(100);
+  check(same(a0, await all(), 0, 40), 'Move line drags the whole line');
+  // A second finger turns it into a pinch and puts the line back.
+  await page.locator('#undo').tap();
+  await page.waitForTimeout(100);
+  await touch('touchStart', [hx, hy2]);
+  await touch('touchMove', [hx, hy2 + 30]);
+  await touch('touchStart', [hx, hy2 + 30], [hx + 60, hy2 - 60]);
+  await touch('touchEnd');
+  await page.waitForTimeout(100);
+  check(same(a0, await all(), 0, 0), 'a second finger puts the line back');
+  await page.locator('#actMove').tap();
+  await page.waitForTimeout(700);
+  const nl = await lines();
+  await tap(hx, hy2);
+  await page.locator('#actSplit').tap();
+  check((await lines()) === nl + 1, 'Split here splits at the tapped point');
+  await page.locator('#undo').tap();
+  check((await lines()) === nl, 'and undo joins it again');
+  await page.waitForTimeout(100);
+
   // A pinch that starts on a point zooms, and leaves the point where it was.
   const zoom = async () => parseFloat(await page.locator('#zoomLevel').textContent());
   // The point in image pixels, whatever the zoom.

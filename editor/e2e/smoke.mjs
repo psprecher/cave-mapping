@@ -79,6 +79,55 @@ try {
   check(Math.abs((await handles.nth(1).boundingBox()).x - h.x) < 1, 'undo puts the point back');
   await page.keyboard.press('Control+y');
 
+  // Drag the line itself: all of it moves, the view does not.
+  const centers = async () => (await page.locator('#handles circle').evaluateAll((els) => els.map((c) => c.getBoundingClientRect()).map((r) => [r.x + r.width / 2, r.y + r.height / 2])));
+  const view = () => page.locator('#view').getAttribute('transform');
+  const drag = async ([x, y], dx, dy) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForTimeout(50);
+  };
+  const shifted = (a, b, dx, dy) => a.length === b.length && a.every(([x, y], i) => Math.abs(b[i][0] - x - dx) < 2 && Math.abs(b[i][1] - y - dy) < 2);
+  const middle = ([a, b]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const c0 = await centers(), v0 = await view();
+  await drag(middle(c0), 40, 25);
+  const c1 = await centers();
+  check(shifted(c0, c1, 40, 25) && (await view()) === v0, 'dragging the selected line moves all of it, not the view');
+  await page.keyboard.down('Control');
+  await drag(c1[1], -40, -25);
+  check(shifted(c1, await centers(), -40, -25), 'Ctrl+drag on a point moves the whole line');
+  await page.mouse.click(...c0[1]);
+  await page.keyboard.up('Control');
+  check((await handles.count()) === 3, 'Ctrl+click on a point keeps the line selected');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  check(shifted(c0, await centers(), 0, 0), 'each move is one undo step');
+
+  // Split it at its middle point with /, then undo.
+  const beforeSplit = await page.locator('#overlay .line').count();
+  await page.mouse.click(...c0[0]);
+  check(await page.locator('#splitLine').isDisabled(), 'an end point can not be split at');
+  await page.mouse.click(...c0[1]);
+  check(/splits the line here/.test(await page.locator('#hint').textContent()), 'selecting a point says how to split');
+  if (process.env.SPLIT_PNG) await page.screenshot({ path: process.env.SPLIT_PNG + '-1.png' });
+  await page.keyboard.press('/');
+  check((await page.locator('#overlay .line').count()) === beforeSplit + 1 && (await handles.count()) === 2, '/ splits the line at the point');
+  if (process.env.SPLIT_PNG) {
+    await drag(middle(await centers()), -30, -50);
+    await page.screenshot({ path: process.env.SPLIT_PNG + '-2.png' });
+    await page.keyboard.press('Control+z');
+  }
+  await page.keyboard.press('Control+z');
+  check((await page.locator('#overlay .line').count()) === beforeSplit && (await handles.count()) === 3, 'undo puts it back together');
+
+  // A line that is not selected stays put: the drag pans.
+  await page.keyboard.press('Escape');
+  await drag(middle(c0), 30, 0);
+  check((await view()) !== v0, 'dragging a line that is not selected pans');
+  await drag([cx + 300, cy + 200], -30, 0);
+
   // Pan: a drag on empty paper moves the view and adds nothing.
   await page.keyboard.press('w');
   await page.mouse.move(cx + 300, cy + 200);

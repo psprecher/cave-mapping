@@ -16,6 +16,7 @@ import {
   renameScrap,
   setLineKind,
   splitLine,
+  moveLine,
   Store,
   touchItem,
 } from '../src/store';
@@ -165,6 +166,31 @@ describe('line edits', () => {
     const loop = line([[0, 0], [10, 0], [10, 10], [0, 10]], true);
     expect(splitLine(store, scrap, loop, 2)).toBeNull();
     expect(loop).toMatchObject({ closed: false, points: [[10, 10], [0, 10], [0, 0], [10, 0], [10, 10]] });
+  });
+
+  it('does not split at the ends of an open line', () => {
+    const store = new Store(parseScraps(files.excerpt));
+    const scrap = store.scrap('plan-2')!;
+    const l = scrap.lines![0];
+    const before = JSON.stringify(scrap);
+    expect(splitLine(store, scrap, l, 0)).toBeNull();
+    expect(splitLine(store, scrap, l, l.points.length - 1)).toBeNull();
+    expect(JSON.stringify(scrap)).toBe(before);
+  });
+
+  it('keeps an area bordered by both parts of a split line', () => {
+    const store = new Store(parseScraps(files.excerpt));
+    const scrap = store.scrap('plan-2')!;
+    scrap.areas = [{ id: 'a1', type: 'water', border: ['plan-2-w1', 'plan-2-w2'] }];
+    splitLine(store, scrap, scrap.lines![0], 3);
+    expect(scrap.areas[0].border).toEqual(['plan-2-w1', 'plan-2-w3', 'plan-2-w2']);
+  });
+
+  it('moves a whole line without changing its shape', () => {
+    const l = line([[0, 0], [10.5, 0], [10, 10]], false);
+    moveLine(l, l.points, 4.6, -3.2);
+    expect(l.points).toEqual([[5, -3], [15.5, -3], [15, 7]]);
+    expect(l.meta?.origin).toBe('manual');
   });
 
   it('joins at the nearest ends, keeping the first line', () => {

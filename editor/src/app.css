@@ -127,6 +127,8 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 .doc-name.dirty::after { content: " •"; color: #d7261e; }
 #overlay .hit { stroke: transparent; stroke-width: 10px; fill: none; }
 #overlay .item.selected { filter: drop-shadow(0 0 2px #ffd600) drop-shadow(0 0 3px #ffd600); }
+/* A drag on the selected line moves it. */
+.stage:not(.drawing) #overlay .line.selected .hit { cursor: var(--cursor-move); }
 #handles circle { fill: #fff; stroke: #1a237e; stroke-width: 1.5; cursor: var(--cursor-move); }
 #handles circle.first { fill: #ffd600; }
 #handles circle.on { fill: #1a237e; }

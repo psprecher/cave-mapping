@@ -8,11 +8,20 @@ const DRAG_START = 4;
 /** The same for a finger, which rolls a little during a tap. */
 const TOUCH_DRAG_START = 10;
 
+/** A drag that moves something on the page instead of the view. */
+export interface Grab {
+  /** The pointer is now at this client position. */
+  move(clientX: number, clientY: number): void;
+  end(): void;
+  /** A second finger came down, or the browser took the pointer: put it back. */
+  cancel(): void;
+}
+
 export class Viewport {
   scale = 1;
   tx = 0;
   ty = 0;
-  private drag: { x: number; y: number; tx: number; ty: number; id: number; moved: boolean } | null = null;
+  private drag: { x: number; y: number; tx: number; ty: number; id: number; moved: boolean; grab: Grab | null } | null = null;
   /** Fingers on the canvas, in client coords. Two of them pinch: zoom and pan together. */
   private touches = new Map<number, [number, number]>();
   private pending = false;
@@ -25,6 +34,8 @@ export class Viewport {
     private onChange: (scaleChanged: boolean) => void,
     /** A press and release without dragging: a click on the page. */
     private onClick: (e: PointerEvent) => void = () => {},
+    /** What a drag from this press moves, or null to pan. */
+    private grabAt: (e: PointerEvent) => Grab | null = () => null,
   ) {
     svg.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     svg.addEventListener('pointerdown', (e) => this.onDown(e));
@@ -98,13 +109,14 @@ export class Viewport {
     if (e.pointerType === 'touch') {
       this.touches.set(e.pointerId, [e.clientX, e.clientY]);
       if (this.touches.size > 1) {
+        if (this.drag?.moved) this.drag.grab?.cancel();
         this.drag = null; // a pinch, not a pan or a click
         this.svg.parentElement?.classList.remove('dragging');
         this.svg.setPointerCapture(e.pointerId);
         return;
       }
     }
-    this.drag = { x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty, id: e.pointerId, moved: e.button === 1 };
+    this.drag = { x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty, id: e.pointerId, moved: e.button === 1, grab: e.button === 0 ? this.grabAt(e) : null };
     this.svg.setPointerCapture(e.pointerId);
   }
 
@@ -118,6 +130,7 @@ export class Viewport {
       this.drag.moved = true;
       this.svg.parentElement?.classList.add('dragging');
     }
+    if (this.drag.grab) return this.drag.grab.move(e.clientX, e.clientY);
     this.tx = this.drag.tx + e.clientX - this.drag.x;
     this.ty = this.drag.ty + e.clientY - this.drag.y;
     this.apply(false);
@@ -141,8 +154,11 @@ export class Viewport {
     this.touches.delete(e.pointerId);
     if (!this.drag || e.pointerId !== this.drag.id) return;
     const click = !this.drag.moved && e.type === 'pointerup' && e.button === 0;
+    const grab = this.drag.moved ? this.drag.grab : null;
     this.drag = null;
     this.svg.parentElement?.classList.remove('dragging');
+    if (e.type === 'pointercancel') grab?.cancel();
+    else grab?.end();
     if (click) this.onClick(e);
   }
 

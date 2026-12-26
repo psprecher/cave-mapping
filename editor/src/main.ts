@@ -76,6 +76,8 @@ import {
   setProjection,
   setDirection,
   splitLine,
+  canSplit,
+  moveLine,
   Store,
   touchItem,
 } from './store';
@@ -108,7 +110,7 @@ import {
 import { ToolBar } from './toolGroups';
 import { SurveyView, type LoadedSurvey } from './surveyView';
 import { validateDoc, validateSurvey } from './validate';
-import { Viewport } from './viewport';
+import { type Grab, Viewport } from './viewport';
 
 const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
 
@@ -125,6 +127,8 @@ type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'sl
 const SNAP = 8;
 /** The same for a finger. */
 const TOUCH_SNAP = 20;
+/** Screen px around a line that count as on it: half the width of `.hit` in app.css. */
+const LINE_HIT = 5;
 const snapPx = () => (touch.on ? TOUCH_SNAP : SNAP);
 const joinPx = () => (touch.on ? TOUCH_SNAP : SNAP_RADIUS);
 
@@ -140,8 +144,11 @@ const touch = {
   grid: true,
   /** The next tap adds a point to the selected line (Alt+click). */
   addPoint: false,
+  /** Dragging the selected line moves all of it, also from one of its points (Ctrl+drag). */
+  moveLine: false,
 };
 const joining = (e: { shiftKey: boolean }) => e.shiftKey || (touch.on && touch.join);
+const movingLine = (e: { ctrlKey: boolean; metaKey: boolean }) => e.ctrlKey || e.metaKey || (touch.on && touch.moveLine);
 const gridFree = (alt: boolean) => alt || (touch.on && !touch.grid);
 
 interface State {
@@ -176,7 +183,7 @@ const state: State = {
   snap: null,
 };
 
-const viewport = new Viewport(svg, viewG, () => contentSize(), onViewChange, onCanvasClick);
+const viewport = new Viewport(svg, viewG, () => contentSize(), onViewChange, onCanvasClick, grabLine);
 
 /** An open survey file. While there is one, no sketch is open: state.store and state.loaded are null. */
 const surveyView = new SurveyView({
@@ -714,7 +721,7 @@ function renderLinePanel() {
   closed.disabled = kind === 'block';
   const m = line.meta ?? {};
   showMeta('lineMeta', line);
-  $<HTMLButtonElement>('splitLine').disabled = state.vertex === null;
+  $<HTMLButtonElement>('splitLine').disabled = !canSplit(line, state.vertex);
   $<HTMLButtonElement>('deletePoint').disabled = state.vertex === null || line.points.length <= minPoints(line);
   $<HTMLButtonElement>('confirmLine').disabled = m.review === 'confirmed';
 }
@@ -740,16 +747,20 @@ $('reverseLine').onclick = () => editLine((_, line) => reverseLine(line));
 $('confirmLine').onclick = () => editLine((_, line) => confirmItem(line));
 $('deleteLine').onclick = () => deleteSelection();
 $('deletePoint').onclick = () => deleteVertex();
-$('splitLine').onclick = () => {
+$('splitLine').onclick = () => splitAtVertex();
+
+/** Split the selected line at its selected point. The first part stays selected. */
+function splitAtVertex() {
+  const sel = primaryLine();
   const v = state.vertex;
-  if (v === null) return;
-  editLine((scrap, line) => {
-    const second = splitLine(state.store!, scrap, line, v);
-    if (!second && !line.closed && (v === 0 || v === line.points.length - 1)) warn('Pick a point in the middle of the line to split it.');
-  });
+  if (!sel) return;
+  if (!canSplit(sel.line, v)) return flashHint(`${touch.on ? 'Tap' : 'Click'} a point in the middle of the line first, then split it there.`);
+  let second: Line | null = null;
+  editLine((scrap, line) => (second = splitLine(state.store!, scrap, line, v)));
   state.vertex = null;
   refreshUi();
-};
+  flashHint(second ? `Split into ${sel.line.id} (selected) and ${(second as Line).id}.` : `Opened ${sel.line.id} at that point. Split it at another point to make two lines.`);
+}
 
 function renderCutPanel() {
   const sel = primaryCut();
@@ -1208,6 +1219,7 @@ function deleteVertex() {
   if (sel.line.points.length <= minPoints(sel.line)) return warn('A line needs at least two points (three when closed). Delete the line instead.');
   editLine((_, line) => deletePoint(line, v));
   state.vertex = null;
+  showHint();
   refreshUi();
 }
 
@@ -1219,6 +1231,7 @@ function setTool(tool: Tool) {
   closeLengthInput();
   placingLabel = false;
   touch.addPoint = false;
+  touch.moveLine = false;
   if (state.draft.length && state.tool !== 'cut' && state.tool !== 'station' && !toolPoint(state.tool)) finishDraft(false);
   state.tool = tool;
   state.draft = [];
@@ -1251,7 +1264,8 @@ function showHint() {
 function touchHint(): string {
   if (state.tool === 'select') {
     if (touch.addPoint) return 'Tap the line where the point goes.';
-    if (primaryLine()) return touch.join ? 'Drag an end onto another line end to join them.' : 'Drag a point to move it.';
+    if (primaryLine() && touch.moveLine) return 'Drag the line to move all of it.';
+    if (primaryLine()) return touch.join ? 'Drag an end onto another line end to join them.' : 'Drag a point to move it, or tap it to split the line there.';
     if (primaryStation()) return placingLabel ? 'Tap the middle of the written number.' : 'Drag the mark or its label to move it.';
     if (primaryCut()) return 'Drag an end to move the cut. Double-tap it to go to its section.';
     if (selectedBox()) return 'Drag a corner to move the box.';
@@ -1294,12 +1308,15 @@ function renderActions() {
     actClose: !!kind && !kind.closed && n >= 3,
     actBack: !!kind && n > 0,
     actAdd: line,
+    actMove: line,
+    actSplit: line && canSplit(primaryLine()!.line, state.vertex),
     actSnap: line || (!!kind && !kind.closed),
     actGrid: !typing && ['scale', 'north', 'up'].includes(state.tool),
     actCancel: typing || n > 0 || placingLabel,
   };
   for (const [id, on] of Object.entries(shown)) $(id).hidden = !on;
   $('actAdd').setAttribute('aria-pressed', String(touch.addPoint));
+  $('actMove').setAttribute('aria-pressed', String(touch.moveLine));
   $('actSnap').setAttribute('aria-pressed', String(touch.join));
   $('actGrid').setAttribute('aria-pressed', String(touch.grid));
   $('actions').hidden = !touch.on || !state.store || !Object.values(shown).some(Boolean);
@@ -1336,12 +1353,16 @@ $('actCancel').onclick = () => {
   closeLengthInput();
   cancelDraft();
 };
-for (const [id, key] of [['actAdd', 'addPoint'], ['actSnap', 'join'], ['actGrid', 'grid']] as const) {
+for (const [id, key] of [['actAdd', 'addPoint'], ['actMove', 'moveLine'], ['actSnap', 'join'], ['actGrid', 'grid']] as const) {
   $(id).onclick = () => {
     touch[key] = !touch[key];
+    // A press on the line does one or the other.
+    if (key === 'addPoint') touch.moveLine = false;
+    if (key === 'moveLine') touch.addPoint = false;
     showHint();
   };
 }
+$('actSplit').onclick = () => splitAtVertex();
 // Pressing a button must not take the focus from a label being typed: losing it cancels the label.
 for (const type of ['pointerdown', 'mousedown'] as const) $('actions').addEventListener(type, (e) => e.preventDefault());
 
@@ -1390,7 +1411,12 @@ function showKeyboardHint() {
       hint.textContent = 'Drag an end to move the cut. R flips the side it looks towards. Double-click the cut to go to its section.';
       return;
     }
-    hint.textContent = 'Drag a point to move it; hold Shift while dragging an end to join it to another line end, or to its own other end to close it. Alt+click the line to add a point.';
+    const line = primaryLine()?.line;
+    if (line && canSplit(line, state.vertex)) {
+      hint.textContent = 'Point selected: / splits the line here, Delete removes the point. Drag it to move it.';
+      return;
+    }
+    hint.textContent = 'Drag the line to move all of it (Ctrl+drag also works on its points). Drag a point to move just that; hold Shift while dragging an end to join it to another line end, or to its own other end to close it. Alt+click the line to add a point.';
     return;
   }
   hint.hidden = false;
@@ -1570,6 +1596,7 @@ function onCanvasClick(e: PointerEvent) {
     return editStation((st) => (st.label_at = [Math.round(p[0]), Math.round(p[1])]));
   }
   if (touch.addPoint) return addPointAt(p);
+  if (movingLine(e) && onHandle(e)) return; // pressed to move the line, but not dragged
   const id = itemAt(e.clientX, e.clientY)?.dataset.id;
   const double = isDoubleClick(e);
   if (id && (findShot(store.doc, id) || id === INFO_ID)) {
@@ -1614,6 +1641,47 @@ function onCanvasClick(e: PointerEvent) {
   showHint();
   refreshUi();
 }
+
+/** A drag that starts on the selected line moves the whole line. Other lines have to be selected first, so that a drag on a dense sketch still pans. */
+function grabLine(e: PointerEvent): Grab | null {
+  const sel = state.tool === 'select' && !surveyView.loaded ? primaryLine() : null;
+  if (!sel || !state.visible.has(sel.scrap.id) || touch.addPoint) return null;
+  // A finger covers the line's points too, so it moves the line only when asked to.
+  if (touch.on && !touch.moveLine) return null;
+  const start = viewport.toImage(e.clientX, e.clientY);
+  const seg = nearestSegment(sel.line, start);
+  if (!onHandle(e) && (!seg || seg.dist * viewport.scale > (touch.on ? TOUCH_SNAP : LINE_HIT))) return null;
+  const { id } = sel.line;
+  const from = sel.line.points.map((p): Pt => [...p]);
+  let moved = false;
+  let still = true;
+  const done = (keep: boolean) => {
+    if (moved && !keep) state.store?.abort();
+    refreshUi();
+  };
+  return {
+    move(x, y) {
+      const store = state.store;
+      const now = store?.line(id);
+      if (!store || !now) return;
+      if (!moved) {
+        store.checkpoint();
+        store.touched.add(now.scrap.id);
+        moved = true;
+      }
+      const p = viewport.toImage(x, y);
+      const [dx, dy] = [Math.round(p[0] - start[0]), Math.round(p[1] - start[1])];
+      still = !dx && !dy;
+      moveLine(now.line, from, dx, dy);
+      scheduleRedraw();
+    },
+    end: () => done(!still),
+    cancel: () => done(false),
+  };
+}
+
+/** Whether a pointer is over a point of the selected line (e.target is the canvas once it has captured the pointer). */
+const onHandle = (e: PointerEvent) => !!document.elementFromPoint(e.clientX, e.clientY)?.closest('#handles circle');
 
 /** Add a point to the selected line where it passes nearest a tap (the Add point button). */
 function addPointAt(p: Pt) {
@@ -2028,6 +2096,7 @@ function handleAt(e: PointerEvent): number | null {
 }
 handlesG.addEventListener('pointerdown', (e) => {
   if (touch.addPoint || pointDrag) return; // a tap for the canvas, or a second finger
+  if (movingLine(e) && primaryLine()) return; // moves the whole line (grabLine)
   const index = handleAt(e);
   if (index === null || e.button !== 0 || !state.store) return;
   e.stopPropagation();
@@ -2042,6 +2111,7 @@ handlesG.addEventListener('pointerdown', (e) => {
   handlesG.setPointerCapture(e.pointerId);
   renderLinePanel();
   drawHandles();
+  showHint();
 });
 handlesG.addEventListener('pointermove', (e) => {
   if (!pointDrag || e.pointerId !== pointDrag.id) return;
@@ -2662,6 +2732,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     return state.vertex !== null && primaryLine() ? deleteVertex() : deleteSelection();
   }
+  if (key === '/' && primaryLine()) { e.preventDefault(); return splitAtVertex(); }
   if (key === 'r' && primaryCut()) return editCut((_, cut) => flipCut(cut));
   if (key === 'r' && state.selected.length) return editLine((_, line) => reverseLine(line));
   if (TOOL_KEYS[key]) return setTool(TOOL_KEYS[key]);
