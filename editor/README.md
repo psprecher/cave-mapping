@@ -22,12 +22,12 @@ npm run dev
 
 Then open http://localhost:5173/.
 
-- **Open**, or drop a file on the page. The editor looks at the file to see what it is:
+- **Open file**, or drop a file on the page. The editor looks at the file to see what it is:
   - A JPEG or PNG scan starts a new, empty scraps file for it.
   - A `.scraps.json` opens as a sketch. The browser can't see the folder of a single picked file, so it asks you to open that folder (Chrome and Edge) or pick the scan.
-  - A `.survey.json` opens as a line plot (see [Survey files](#survey-files)). In Chrome and Edge it offers to open its folder too.
+  - A `.survey.json` opens as a line plot (see [Survey files](#survey-files)).
   - A zip opens as a [survey or cave archive](../docs/ARCHIVE_FORMAT.md), in any browser.
-- **Folders** (Chrome and Edge): a browser's file dialog can't pick a folder, so drop it on the page, or open a file in it and then **Open its folder…**. It can be an archive, or any folder with scans and scraps files. Its files are listed (three levels down) and the scans are found by themselves. Scraps and scans are listed in folders to expand. An archive opens on its survey file.
+- **Open folder** (Chrome and Edge), or drop a folder on the page. It can be an archive, or any folder with scans and scraps files. Its files are listed (three levels down) and the scans are found by themselves. Scraps and scans are listed in folders to expand. An archive opens on its survey file.
 - **Example**: the Book 37 excerpt from `schema/examples/` (online: the whole sample survey). `?example` in the address loads it at start, and `?file=<url>` loads any scraps file or zip by URL.
 
 Scraps with no scan behind them, such as [TopoDroid imports](../tools/topodroid/), are each drawn on a white sheet with a grid in metres, one below the other. They are edited like any other scrap and saved in metres again. `examples/local-demo.scraps.json` is a small one.
@@ -130,7 +130,7 @@ On your network, `npm run dev -- --host` prints an address to open on a phone. T
 
 - One finger pans, two fingers zoom, a tap is a click.
 - Buttons over the drawing stand in for the keys: **Finish** (Enter), **Close shape** (Shift+Enter), **Undo point** (Backspace), **Cancel** (Esc), **Join ends** (holding Shift), **Add point** (Alt+click the line) and **Snap to grid** (turn it off instead of holding Alt). They follow the last pointer used, so they also appear on a laptop once you touch its screen.
-- On a phone, ☰ holds the Open button and scan settings, and **Hide panel** gives the drawing more room.
+- On a phone, ☰ holds the open buttons and scan settings, and **Hide panel** gives the drawing more room.
 
 ## Saving
 
@@ -156,7 +156,7 @@ A build can also be hosted with its files beside it, unlike the [online editor](
 
 On a claude.ai page that declares the `db` capability, also add `<meta name="cavemap-store" content="db">` to turn Save on. Save then keeps the sketch as text in the page's database, in `sketches/<file name>` with every other character than letters, digits, `_` and `-` turned into `_`. The page opens the saved copy instead of its file from then on. It does not change the file in the repo. If the saved copy can't be read, Save stays hidden, so that it can't overwrite one.
 
-`examples/symbols-demo.scraps.json` shows every symbol over Book 37 page 10, at made-up positions: open `http://localhost:5173/?file=/@fs/<repo path>/editor/examples/symbols-demo.scraps.json`, or drop the repo folder on the editor.
+`examples/symbols-demo.scraps.json` shows every symbol over Book 37 page 10, at made-up positions: open `http://localhost:5173/?file=/@fs/<repo path>/editor/examples/symbols-demo.scraps.json`, or open the repo folder with Open folder.
 
 ## Check
 

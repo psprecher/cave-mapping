@@ -157,7 +157,7 @@ try {
   }, { files, id, zip: readFileSync(zipPath).toString('base64') });
   const readBack = async (path) => Buffer.from(await page.evaluate((p) => window.readBack(p), path), 'base64');
 
-  // A folder: a file picker can't pick one, so it is opened from a file in it, or dropped on the page.
+  // A folder is opened with its own button, dropped on the page, or from a sketch in it.
   const pickNext = (path) => page.evaluate(async (path) => {
     const parts = path.split('/');
     let dir = await navigator.storage.getDirectory();
@@ -186,10 +186,11 @@ try {
 
   await pickNext(`${id}/${id}.survey.json`);
   await page.locator('#open').click();
-  await banner('Open its folder').click();
-  await page.waitForSelector('#folderSection:visible');
   await page.waitForSelector('#overlay .plot');
-  check((await page.locator('#folderHeading').textContent()) === `Survey: ${id}` && !(await page.locator('#banner').isVisible()), 'opens the folder of a picked survey file');
+  check(!(await page.locator('#folderSection').isVisible()) && !(await page.locator('#banner').isVisible()), 'Open file opens a survey file on its own');
+  await page.locator('#openFolder').click();
+  await page.waitForSelector('#folderSection:visible');
+  check((await page.locator('#folderHeading').textContent()) === `Survey: ${id}`, 'Open folder opens it as a survey');
 
   await page.reload();
   await page.evaluate((id) => (window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle(id)), id);

@@ -2323,7 +2323,7 @@ async function pickImage(expected: PageImage, handle: FileSystemFileHandle | nul
   const choice = buttons[await ask(`The scan <b>${esc(expected.path)}</b> could not be opened from here. ${how} to draw the scraps over it.`, buttons)];
   if (choice === 'Continue without it') return null;
   if (choice === 'Open its folder…') {
-    if (!(await openFolderOf(handle!, true))) return pickImage(expected, handle);
+    if (!(await openFolderOf(handle!))) return pickImage(expected, handle);
     throw new DOMException('Opened from its folder', 'AbortError');
   }
   return new Promise((resolve) => {
@@ -2361,28 +2361,38 @@ async function openPicked(file: File, handle: FileSystemFileHandle | null) {
   const loaded = await loadFile(await file.text(), file.name, async () => null, (expected) => pickImage(expected, handle));
   if (handle) loaded.target = { kind: 'handle', handle };
   show(loaded);
-  if ('kind' in loaded && handle && canPickFolder) {
-    const i = await ask('Only the survey file is open. Open its folder to list its sketches and scans too.', ['Open its folder…', 'Not now']);
-    if (i === 0) await openFolderOf(handle, false);
-  }
 }
 
 /** The open folder or zip, listed in the panel. */
 let files: FileSet | null = null;
 
-/** A file picker can't pick a folder, so a folder is opened from a file in it, or by dropping it on the page. */
+// A file picker can't pick a folder, so folders have a button of their own.
 const canPickFolder = 'showDirectoryPicker' in window;
+if (!canPickFolder) {
+  const b = $<HTMLButtonElement>('openFolder');
+  b.disabled = true;
+  b.title = 'Opening folders needs Chrome or Edge. A zip of the folder works in any browser.';
+}
+$('openFolder').onclick = async () => {
+  const root = await pickFolder({ id: 'cavemap' });
+  if (root) openFolder(root).then((set) => showFiles(set)).catch(fail);
+};
 
-/** Ask for the folder a picked file is in, and open the file from there. False when cancelled. */
-async function openFolderOf(handle: FileSystemFileHandle, discard: boolean): Promise<boolean> {
-  let root: FileSystemDirectoryHandle;
+/** Null when cancelled. */
+async function pickFolder(where: { id: string } | { startIn: FileSystemHandle }): Promise<FileSystemDirectoryHandle | null> {
   try {
-    root = await (window as any).showDirectoryPicker({ startIn: handle, mode: 'readwrite' });
+    return await (window as any).showDirectoryPicker({ ...where, mode: 'readwrite' });
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** Ask for the folder a picked file is in, and open the file from there. Unsaved changes were already asked about. False when cancelled. */
+async function openFolderOf(handle: FileSystemFileHandle): Promise<boolean> {
+  const root = await pickFolder({ startIn: handle });
+  if (!root) return false;
   const path = await root.resolve(handle);
-  await showFiles(await openFolder(root), path?.join('/'), discard);
+  await showFiles(await openFolder(root), path?.join('/'), true);
   return true;
 }
 

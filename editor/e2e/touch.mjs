@@ -150,7 +150,7 @@ try {
   if (shots) await page.screenshot({ path: `${shots}/phone-shot.png` });
 
   await page.locator('#menuToggle').tap();
-  check(await page.locator('#open').isVisible(), 'the menu shows the Open button');
+  check(await page.locator('#open').isVisible(), 'the menu shows the open buttons');
   if (shots) await page.screenshot({ path: `${shots}/phone-menu.png` });
 
   // Over plain http there is no crypto.subtle: a new scan still opens.
