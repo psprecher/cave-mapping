@@ -170,7 +170,7 @@ Points, lines and areas of types the app doesn't support, `x-` keys, `survey` an
 | Cut (`cuts[]`) | Teal `#00897b` | Dashed, 5 on, 10 off (as TopoDroid), arrow on the `look` side and the cross section's id |
 | `mud` | Brown `#8d5a2b` | Three short dashes, as on our sketches |
 | `sand` | Ochre `#c79a00` | A small cluster of dots |
-| `bedrock` | Slate `#37474f` | `+` |
+| `bedrock` | Slate `#37474f` | A level line with a short tick up on the left and one down on the right, as Therion draws it |
 | `blocks` | Orange `#e67e00` | Two or three small angular rock outlines, as on the symbol sheet |
 | `continuation` | Magenta `#d81b60` | `?` |
 | Other points | By group: water blue, leads magenta, dripstone and deposits brown, equipment slate, finds olive | Our own symbols, after the usual map conventions (as in Therion's UIS set) |
