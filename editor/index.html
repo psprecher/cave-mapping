@@ -38,20 +38,36 @@
     <div id="banner" class="banner" hidden></div>
 
     <main class="workspace">
+      <!-- Each group is one button that opens its tools (toolGroups.ts, which adds the point tools: POINT_TOOLS in points.ts) -->
       <nav class="tools" id="tools">
         <button data-tool="select" data-key="V" class="on" aria-label="Select" title="Select (V): pick a line to edit it. Drag a point to move it, Alt+click a line to add a point.">Select</button>
-        <button data-tool="wall" data-key="W" aria-label="Wall" title="Wall (W): click points, Enter or double-click to finish. Hold Shift to snap to a line end and join it, or to the first point to close it (a column).">Wall</button>
-        <button data-tool="presumed" data-key="P" aria-label="Presumed wall" title="Presumed wall (P): a dashed wall.">Presumed</button>
-        <button data-tool="ledge" data-key="L" aria-label="Ledge" title="Ledge (L): a floor step. Ticks are drawn on the left of the drawing direction, pointing down the step; R flips them. Close it for a pit, and the ticks turn inward.">Ledge</button>
-        <button data-tool="ceiling" data-key="C" aria-label="Ceiling step" title="Ceiling step (C): a dashed ticked line. Ticks are drawn on the left of the drawing direction; R flips them. Close it for a dome, and the ticks turn inward.">Ceiling</button>
-        <button data-tool="block" data-key="B" aria-label="Breakdown block" title="Breakdown block (B): a closed outline with floor inside.">Block</button>
+        <div class="tool-group" data-name="Lines" title="Walls, ledges, blocks and other lines">
+          <button data-tool="wall" data-key="W" aria-label="Wall" title="Wall (W): click points, Enter or double-click to finish. Hold Shift to snap to a line end and join it, or to the first point to close it (a column).">Wall</button>
+          <button data-tool="presumed" data-key="P" aria-label="Presumed wall" title="Presumed wall (P): a dashed wall.">Presumed</button>
+          <button data-tool="ledge" data-key="L" aria-label="Ledge" title="Ledge (L): a floor step. Ticks are drawn on the left of the drawing direction, pointing down the step; R flips them. Close it for a pit, and the ticks turn inward.">Ledge</button>
+          <button data-tool="ceiling" data-key="C" aria-label="Ceiling step" title="Ceiling step (C): a dashed ticked line. Ticks are drawn on the left of the drawing direction; R flips them. Close it for a dome, and the ticks turn inward.">Ceiling</button>
+          <button data-tool="block" data-key="B" aria-label="Breakdown block" title="Breakdown block (B): a closed outline with floor inside.">Block</button>
+          <button data-tool="edge" data-key="E" aria-label="Block edge" title="Block edge (E): an edge inside a breakdown block.">Edge</button>
+          <button data-tool="slope" data-key="G" aria-label="Slope" title="Slope (G): the top edge of a slope, with lines running downhill on the left of the drawing direction; R flips them.">Slope</button>
+          <button data-tool="flowstone" data-key="F" aria-label="Flowstone" title="Flowstone (F): the edge of flowstone, bulging to the left of the drawing direction; R flips it.">Flowstone</button>
+          <button data-tool="pencil" data-key="K" aria-label="Pencil line" title="Pencil line (K): a mark with no cave meaning.">Pencil</button>
+          <button data-tool="arrow" data-key="A" aria-label="Arrow" title="Arrow (A): from a note to its spot, for example. The head is on the last point; R turns it round.">Arrow</button>
+        </div>
+        <div class="tool-group" data-name="Floor" title="What the floor is made of" data-points="floor"></div>
+        <div class="tool-group" data-name="Leads" title="Leads and digs" data-points="leads"></div>
+        <div class="tool-group" data-name="Slope, flow" title="Slope, water and air flow" data-points="flow"></div>
+        <div class="tool-group" data-name="Features" title="Features" data-points="features"></div>
         <button data-tool="text" data-key="T" aria-label="Text" title="Text (T): click the middle of the writing and type it. Select a label to turn it or change its size.">Text</button>
-        <button data-tool="cut" data-key="X" aria-label="Cross-section cut" title="Cross-section cut (X): click across the passage, then on the side the section looks towards. This adds a cross-section scrap to draw the outline in.">Cut</button>
-        <button data-tool="station" data-key="S" aria-label="Survey station" title="Survey station (S): click the station mark and type the label. A bare number takes the letters of the last station. Select it later to place the label on the written number.">Station</button>
-        <button data-tool="shot" data-key="D" aria-label="Survey shot" title="Survey shot (D): click two opposite corners of the row where a shot is written, then type it in the panel: from, to, distance, azimuth, inclination and notes.">Shot</button>
-        <button data-tool="scale" data-key="M" aria-label="Scale bar" title="Scale bar (M): click both ends of the scale bar and type its length. Sets the page scale.">Scale</button>
-        <button data-tool="north" data-key="N" aria-label="North arrow" title="North arrow (N): click the tail, then the head of the north arrow.">North</button>
-        <button data-tool="up" data-key="U" aria-label="Up or north of a scrap" title="Up or north of one scrap (U): click a point, then a second one straight above it (profile) or straight north of it (plan). Sets the active scrap only.">Up</button>
+        <div class="tool-group" data-name="Survey" title="Stations, shots and cross sections">
+          <button data-tool="station" data-key="S" aria-label="Survey station" title="Survey station (S): click the station mark and type the label. A bare number takes the letters of the last station. Select it later to place the label on the written number.">Station</button>
+          <button data-tool="shot" data-key="D" aria-label="Survey shot" title="Survey shot (D): click two opposite corners of the row where a shot is written, then type it in the panel: from, to, distance, azimuth, inclination and notes.">Shot</button>
+          <button data-tool="cut" data-key="X" aria-label="Cross-section cut" title="Cross-section cut (X): click across the passage, then on the side the section looks towards. This adds a cross-section scrap to draw the outline in.">Cut</button>
+        </div>
+        <div class="tool-group" data-name="Page" title="Scale and directions">
+          <button data-tool="scale" data-key="M" aria-label="Scale bar" title="Scale bar (M): click both ends of the scale bar and type its length. Sets the page scale.">Scale</button>
+          <button data-tool="north" data-key="N" aria-label="North arrow" title="North arrow (N): click the tail, then the head of the north arrow.">North</button>
+          <button data-tool="up" data-key="U" aria-label="Up or north of a scrap" title="Up or north of one scrap (U): click a point, then a second one straight above it (profile) or straight north of it (plan). Sets the active scrap only.">Up</button>
+        </div>
       </nav>
 
       <div id="stage" class="stage">
@@ -274,9 +290,11 @@
           <h2 id="pointHeading">Selected point</h2>
           <div class="form">
             <div id="pointId" class="mono"></div>
+            <label id="pointTypeRow">Type <select id="pointType"></select></label>
+            <label id="pointSubtypeRow">Kind <select id="pointSubtype"></select></label>
             <label id="pointTextRow">Text <textarea id="pointText" rows="2" title="The text as written. Enter starts a new line."></textarea></label>
             <label>Angle <input id="pointAngle" type="number" step="15" title="Degrees clockwise from page up" /></label>
-            <label id="pointSizeRow">Size
+            <label>Size
               <select id="pointSize">
                 <option value="xs">xs</option>
                 <option value="s">s</option>

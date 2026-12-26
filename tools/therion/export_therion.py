@@ -34,6 +34,9 @@ ROLES = {  # cavemap role -> Therion team role
     "compass": "compass", "clino": "clino", "station": "station", "assistant": "assistant",
 }
 SIZES = {"xs": "xs", "s": "s", "m": "m", "l": "l", "xl": "xl"}
+TEXT_POINTS = ("label", "remark", "continuation", "station-name")  # the point types that take -text
+VALUE_POINTS = ("height", "passage-height", "altitude", "dimensions", "date")  # the ones that take -value
+SLOPE_M = 1  # how far the lines of a slope run downhill
 PENCIL = "u:pencil"  # cm:pencil, freehand strokes: a line type of our own, drawn by the code below
 PENCIL_CODE = ["  code metapost", "    def l_u_pencil(expr P) =", "      T:=identity;", "      pickup PenD;",
                "      thdraw P;", "    enddef;", '    initsymbol("l_u_pencil");', "  endcode"]
@@ -51,6 +54,23 @@ def keyword(s):
 def quote(s):
     """A Therion string: in double quotes, with " doubled and newlines as <br>."""
     return '"' + s.replace('"', '""').replace("\n", "<br>") + '"'
+
+
+def therion_value(typ, text):
+    """A point's text as Therion's -value, or None if Therion would not take it."""
+    t = " ".join(text.split())
+    if typ == "date":
+        return t.replace("-", ".") if re.fullmatch(r"\d{4}(-\d\d(-\d\d)?)?", t) else None
+    number, unit = r"\d+(?:\.\d+)?", r"(?: ?(m|cm|ft|in|yd))?"
+    m = re.fullmatch({
+        "height": rf"([+-]?{number}\??|[+-]\?){unit}",
+        "passage-height": rf"([+-]?{number}|\+{number} -{number}){unit}",
+        "altitude": rf"((?:fix )?-?{number}){unit}",
+        "dimensions": rf"({number} {number}){unit}",
+    }[typ], t)
+    if not m: return None
+    value = " ".join(filter(None, m.groups()))
+    return f"[{value}]" if " " in value else value
 
 
 def person_name(name):
@@ -159,11 +179,13 @@ def export_th2(doc, warnings, prefix=""):
             opts = [typ, f"-id {lid}"]
             if line.get("subtype"): opts.append(f"-subtype {line['subtype']}")
             if line.get("closed"): opts.append("-close on")
-            if typ == PENCIL: opts.append("-clip off")  # notes are often written outside the walls
+            if typ in (PENCIL, "arrow"): opts.append("-clip off")  # notes are often written outside the walls
             if line.get("outline"): opts.append(f"-outline {line['outline']}")
             out += ["  " + c for c in comment((line.get("meta") or {}).get("note", ""))]
             out.append("  line " + " ".join(opts))
             out += [f"    {fr.xy(p)}" for p in line["points"]]
+            # Therion stops on a slope with no length. It is in drawing units, set on any point.
+            if typ == "slope": out.append(f"    l-size {num(SLOPE_M * fr.px_per_m) if fr.px_per_m else 40}")
             out.append("  endline")
 
         for area in scrap.get("areas", []):
@@ -184,9 +206,15 @@ def export_th2(doc, warnings, prefix=""):
             if pt.get("subtype"): opts.append(f"-subtype {pt['subtype']}")
             if "orientation_deg" in pt: opts.append(f"-orientation {num(float(pt['orientation_deg']))}")
             if pt.get("size") in SIZES: opts.append(f"-scale {SIZES[pt['size']]}")
-            if "text" in pt:
-                opt = "-value" if typ in ("height", "passage-height") else "-text"
-                opts.append(f"{opt} {quote(pt['text'])}")
+            if typ in VALUE_POINTS:
+                value = therion_value(typ, pt.get("text", ""))
+                if value is None:
+                    warnings.append(f"{pt['id']}: Therion can't read the {typ} {pt.get('text', '')!r}, point left out")
+                    continue
+                opts.append(f"-value {value}")
+            elif "text" in pt:
+                if typ in TEXT_POINTS: opts.append(f"-text {quote(pt['text'])}")
+                else: warnings.append(f"{pt['id']}: a Therion {typ} has no text, {pt['text']!r} left out")
             out.append(f"  point {fr.xy(pt['at'])} " + " ".join(opts))
 
         for cut in scrap.get("cuts", []):

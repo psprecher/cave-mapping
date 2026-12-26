@@ -80,7 +80,13 @@ Lines are polylines, drawn by clicking points and finished with Enter or a doubl
 | Breakdown block | `rock-border`, `closed: true` | Closed outline with a floor symbol inside. |
 | Ledge | `floor-step` | Ticks on the left of the drawing direction. |
 | Pit | `floor-step`, `closed: true` | A pit is a closed ledge loop with the ticks pointing in. On the page (y down) that means drawing it counter-clockwise. The app reverses the loop when needed so the ticks end up inside. |
+| Slope | `slope` | The top edge, with lines running downhill on the left of the drawing direction. |
+| Block edge | `rock-edge` | An edge inside a breakdown block. |
+| Flowstone | `flowstone` | Scalloped edge, bulging to the left of the drawing direction. |
+| Arrow | `arrow` | Head on the last point. |
 | Pencil | `cm:pencil` | General annotation line with no cave meaning, for notes, leaders or anything that doesn't fit another type. |
+
+Peter picked this list from Therion's line types on 2026-12-26. It is `LINE_KINDS` in `editor/src/store.ts`; Therion's other line types show as a thin grey line, unless listed under [Drawing styles](#drawing-styles).
 
 Editing: drag a point, Alt-click a segment to insert a point, Delete to remove a point or line, split at a point, reverse direction, toggle closed, change type.
 
@@ -88,7 +94,7 @@ Joining (Peter, 2026-12-19): hold Shift while drawing or while dragging a line e
 
 ### Floor and other point features
 
-Click to place. v1 types: `sand`, `mud`, `bedrock`, `blocks` (breakdown) and `continuation` (lead or "?"). Each is drawn as a small symbol at `at`.
+Click to place. Done 2026-12-26. Peter picked 16 of Therion's point types to have tools: `bedrock`, `sand`, `mud`, `clay`, `pebbles`, `debris`, `blocks`, `continuation`, `dig`, `water-flow`, `air-draught`, `gradient`, `stalactite`, `stalagmite`, `pillar` and `flowstone`. The tool bar is grouped by type. Therion's other types have symbols too, for imported sketches, but no tools. Both lists are in `editor/src/points.ts`; how to use them is in [editor/README.md](../editor/README.md#points).
 
 ### Text annotations
 
@@ -156,6 +162,10 @@ Points, lines and areas of types the app doesn't support, `x-` keys, `survey` an
 | `rock-border` (breakdown block) | Orange `#e67e00` | Closed outline of straight segments |
 | `floor-step` (ledge, pit) | Violet `#8e3fbf` | Line with a tick every 15 px on the left, 8 px long (as TopoDroid) |
 | `ceiling-step` (ceiling ledge, dome) | Violet `#8e3fbf` | Dashed with the same ticks: one 11 px dash per tick, with the 4 px gaps halfway between ticks, as ceiling ledges are drawn on the sketches |
+| `slope` | Violet `#8e3fbf`, width 1.25 | Lines on the left every 6 px, 14 and 7 px long in turn, with no line along the top |
+| `rock-edge` | Orange `#e67e00`, width 1 | Thin solid line |
+| `flowstone` | Brown `#5d4037` | Arcs about 10 px wide, bulging left |
+| `arrow` | Slate `#37474f` | Solid line with a filled head at the end |
 | `cm:pencil` | Blue `#1f6fd1`, width 1 | Thin solid line |
 | Cut (`cuts[]`) | Teal `#00897b` | Dashed, 5 on, 10 off (as TopoDroid), arrow on the `look` side and the cross section's id |
 | `mud` | Brown `#8d5a2b` | Three short dashes, as on our sketches |
@@ -163,6 +173,7 @@ Points, lines and areas of types the app doesn't support, `x-` keys, `survey` an
 | `bedrock` | Slate `#37474f` | `+` |
 | `blocks` | Orange `#e67e00` | Two or three small angular rock outlines, as on the symbol sheet |
 | `continuation` | Magenta `#d81b60` | `?` |
+| Other points | By group: water blue, leads magenta, dripstone and deposits brown, equipment slate, finds olive | Our own symbols, after the usual map conventions (as in Therion's UIS set) |
 | `label` | Navy `#1a237e` | The text, with a white halo |
 | Station | Black, navy name | Small triangle at `at` (as on the symbol sheet), name at `label_at` |
 | Unsupported types | Grey `#9e9e9e` | Thin line or dot |
@@ -186,8 +197,7 @@ Chosen (2026-12): GitHub Pages, at <https://psprecher.github.io/cave-mapping/>. 
 ## TODO (after v1)
 
 - Areas (`water`, `sump`, `sand`, `clay`, `blocks`) and their `border` lines.
-- More line types: `slope`, `water-flow`, `survey`, underlying and overlying walls.
-- More point types (formations, `air-draught`, `height`, `water-flow` with direction, `remark`), with `orientation_deg` and `size`.
+- More line types: `water-flow`, `survey`, underlying and overlying walls.
 - Page metadata form (title, cave, date, team).
 - Survey shots: backsights, LRUD, choosing the field order to match the page, and reading the rows automatically.
 - `elevation` (projected) profiles.

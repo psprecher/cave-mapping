@@ -3,6 +3,7 @@
 import { bboxOf, lookDirection } from './geometry';
 import { placeScrap } from './local';
 import type { Cut, Line, Meta, Point, Pt, Scrap, ScrapsDoc, Station } from './model';
+import { isWritten, POINT_TYPES } from './points';
 
 export const EDITOR_TOOL = 'editor/0.1';
 const HISTORY_LIMIT = 200;
@@ -269,12 +270,12 @@ export function renameScrap(doc: ScrapsDoc, ids: Set<string>, oldId: string, new
 
 /**
  * Bounding box of a scrap's drawing: lines (rejected ones too), stations and symbols.
- * Labels and cuts are left out, as the format asks for the drawn passage only.
+ * Text, pencil lines, arrows and cuts are left out, as the format asks for the drawn passage only.
  */
 export function computeBbox(scrap: Scrap): [number, number, number, number] | null {
   const pts: Pt[] = [];
-  for (const l of scrap.lines ?? []) pts.push(...l.points);
-  for (const p of scrap.points ?? []) if (p.type !== 'label') pts.push(p.at);
+  for (const l of scrap.lines ?? []) if (l.type !== 'cm:pencil' && l.type !== 'arrow') pts.push(...l.points);
+  for (const p of scrap.points ?? []) if (!isWritten(p.type)) pts.push(p.at);
   for (const st of scrap.stations ?? []) pts.push(st.at);
   const b = bboxOf(pts);
   return b && (b.map(Math.round) as [number, number, number, number]);
@@ -315,16 +316,17 @@ export const LINE_KINDS: Record<string, LineKind> = {
   block: { label: 'Breakdown block', type: 'rock-border', closed: true, prefix: 'b' },
   ledge: { label: 'Ledge (floor step); closed = pit', type: 'floor-step', closed: false, prefix: 'l' },
   ceiling: { label: 'Ceiling step; closed = dome', type: 'ceiling-step', closed: false, prefix: 'c' },
+  slope: { label: 'Slope', type: 'slope', closed: false, prefix: 's' },
+  edge: { label: 'Block edge', type: 'rock-edge', closed: false, prefix: 'e' },
+  flowstone: { label: 'Flowstone', type: 'flowstone', closed: false, prefix: 'f' },
+  pencil: { label: 'Pencil line', type: 'cm:pencil', closed: false, prefix: 'pencil' },
+  arrow: { label: 'Arrow', type: 'arrow', closed: false, prefix: 'a' },
 };
 
 /** Which line kind an existing line is, or null for types this version can't retype. */
 export function kindOf(line: Line): string | null {
-  if (line.type === 'wall' && line.subtype === 'presumed') return 'presumed';
-  if (line.type === 'wall' && !line.subtype) return 'wall';
-  if (line.type === 'rock-border' && !line.subtype) return 'block';
-  if (line.type === 'floor-step' && !line.subtype) return 'ledge';
-  if (line.type === 'ceiling-step' && !line.subtype) return 'ceiling';
-  return null;
+  const found = Object.entries(LINE_KINDS).find(([, k]) => k.type === line.type && (k.subtype ?? '') === (line.subtype ?? ''));
+  return found ? found[0] : null;
 }
 
 export function addLine(store: Store, scrap: Scrap, kindKey: string, points: Pt[], closed: boolean): Line {
@@ -632,4 +634,27 @@ export function addLabel(store: Store, scrap: Scrap, at: Pt, text: string): Poin
   (scrap.points ??= []).push(p);
   store.touched.add(scrap.id);
   return p;
+}
+
+/** A point symbol. `deg` turns it clockwise from page up. */
+export function addPoint(store: Store, scrap: Scrap, type: string, at: Pt, deg = 0): Point {
+  const p = { id: store.newId(`${scrap.id}-p`), type, at: roundPt(at) } as Point;
+  setOrientation(p, deg);
+  p.meta = newMeta();
+  (scrap.points ??= []).push(p);
+  store.touched.add(scrap.id);
+  return p;
+}
+
+/** Turn a point, in whole degrees clockwise from page up. Up is the default, so it is left out of the file. */
+export function setOrientation(p: Point, deg: number) {
+  const v = ((Math.round(deg) % 360) + 360) % 360;
+  if (v) p.orientation_deg = v;
+  else delete p.orientation_deg;
+}
+
+/** Change what a symbol stands for. A subtype goes when the new type does not have it. */
+export function setPointType(p: Point, type: string) {
+  p.type = type;
+  if (p.subtype && !POINT_TYPES[type]?.subtypes?.includes(p.subtype)) delete p.subtype;
 }

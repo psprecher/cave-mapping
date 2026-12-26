@@ -34,9 +34,13 @@ import { GridReader, snapToGrid } from './grid';
 import { pathD, round, scalePts } from './geometry';
 import { isRejected, isUncertain, type Cut, type Line, type Meta, type PageImage, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
 import { placementOf, toLocal, unplacedDoc } from './local';
-import { esc, renderCut, renderDoc, renderStation, scrapBox } from './render';
+import { isWritten, POINT_TOOLS, POINT_TYPES, toolPoint, type PointTool } from './points';
+import { esc, renderCut, renderDoc, renderPoint, renderStation, scrapBox } from './render';
 import {
   addLabel,
+  addPoint,
+  setOrientation,
+  setPointType,
   point as findPoint,
   addStation,
   namePrefix,
@@ -100,7 +104,7 @@ import {
   type Shot,
   type ShotField,
 } from './survey';
-import { toolIcon } from './toolIcons';
+import { ToolBar } from './toolGroups';
 import { SurveyView, type LoadedSurvey } from './surveyView';
 import { validateDoc, validateSurvey } from './validate';
 import { Viewport } from './viewport';
@@ -115,7 +119,7 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north' | 'up';
+type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'slope' | 'edge' | 'flowstone' | 'pencil' | 'arrow' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north' | 'up' | PointTool;
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 /** The same for a finger. */
@@ -283,7 +287,8 @@ function handlePoints(): Pt[] | null {
   // The second handle is the label. Without a label position it sits where the label is drawn, to drag onto the number.
   if (st) return [st.station.at, st.station.label_at ?? defaultLabelHandle(st.station.at)];
   const pt = primaryPoint();
-  if (pt) return [pt.point.at];
+  // The second handle turns it.
+  if (pt) return [pt.point.at, turnHandle(pt.point)];
   const box = selectedBox();
   if (box) {
     const [x0, y0, x1, y1] = box;
@@ -308,6 +313,14 @@ function primaryPoint(): { scrap: Scrap; point: Point } | null {
   return id && state.store ? findPoint(state.store, id) : null;
 }
 
+/** Where a point's turning handle sits: a little way off, in the direction the symbol points. */
+const TURN_HANDLE_PX = 34;
+function turnHandle(p: Point): Pt {
+  const r = (touch.on ? 1.4 : 1) * TURN_HANDLE_PX / viewport.scale;
+  const t = ((p.orientation_deg ?? 0) * Math.PI) / 180;
+  return [p.at[0] + r * Math.sin(t), p.at[1] - r * Math.cos(t)];
+}
+
 function defaultLabelHandle([x, y]: Pt): Pt {
   const s = viewport.scale;
   return [x + 16 / s, y - 8 / s];
@@ -317,7 +330,8 @@ function drawHandles() {
   const pts = handlePoints();
   if (!pts || state.tool !== 'select') { handlesG.innerHTML = ''; return; }
   const s = viewport.scale;
-  handlesG.innerHTML = pts
+  const turn = primaryPoint() ? `<path class="turn-line" d="${pathD(scalePts(pts, s), false)}"/>` : '';
+  handlesG.innerHTML = turn + pts
     .map(([x, y], i) => {
       const unset = i === 1 && !!primaryStation() && !primaryStation()!.station.label_at;
       const cls = [i === state.vertex ? 'on' : '', i === 0 ? 'first' : '', unset ? 'unset' : ''].filter(Boolean).join(' ');
@@ -336,6 +350,7 @@ function drawDraft() {
   if (state.tool === 'text') return;
   if (state.tool === 'scale' || state.tool === 'north' || state.tool === 'up') return drawCalibrationDraft();
   if (state.tool === 'shot' || state.tool === 'info') return drawShotDraft();
+  if (toolPoint(state.tool)) return drawPointDraft();
   const kind = LINE_KINDS[state.tool];
   const st = lineStyle(kind.type, kind.subtype, kind.closed);
   const s = viewport.scale;
@@ -370,6 +385,13 @@ function drawStationDraft() {
   const at = state.draft[0];
   const preview: Station = { id: '', name: '', at, label_text: '' };
   draftG.innerHTML = renderStation(preview, s).replace(/<circle class="hit"[^>]*\/>/, '');
+}
+
+/** A symbol being placed that points somewhere: it turns to the pointer. */
+function drawPointDraft() {
+  const at = state.draft[0];
+  const deg = state.cursor && screenDist(at, state.cursor) > snapPx() ? Math.round(bearing(at, state.cursor)) : 0;
+  draftG.innerHTML = renderPoint({ id: '', type: toolPoint(state.tool)!, at, orientation_deg: deg }, viewport.scale).replace(/<circle class="hit"[^>]*\/>/, '');
 }
 
 /** The box around a shot being drawn, to the pointer. */
@@ -833,10 +855,29 @@ function renderPointPanel() {
   $('pointSection').hidden = !sel;
   if (!sel) return;
   const p = sel.point;
-  const label = p.type === 'label';
-  $('pointHeading').textContent = label ? 'Selected text' : 'Selected point';
+  const kind = POINT_TYPES[p.type];
+  const written = isWritten(p.type);
+  $('pointHeading').textContent = p.type === 'label' ? 'Selected text' : 'Selected point';
   $('pointId').textContent = `${p.id} · ${p.type}${p.subtype ? ':' + p.subtype : ''}`;
-  for (const id of ['pointTextRow', 'pointSizeRow']) $(id).hidden = !label;
+  // A symbol can become another one. Text stays what it is: a height is not a date.
+  $('pointTypeRow').hidden = written;
+  if (!written) {
+    const types = Object.values(POINT_TOOLS).flat();
+    const select = $<HTMLSelectElement>('pointType');
+    select.innerHTML =
+      // A type without a tool, from an import: it can stay, or become one that has one.
+      (types.includes(p.type) ? '' : `<option value="${esc(p.type)}">${esc(kind?.label ?? p.type)}</option>`) +
+      types.map((t) => `<option value="${t}">${esc(POINT_TYPES[t].label)}</option>`).join('');
+    select.value = p.type;
+  }
+  const subtypes = [...(kind?.subtypes ?? [])];
+  if (p.subtype && !subtypes.includes(p.subtype)) subtypes.push(p.subtype);
+  $('pointSubtypeRow').hidden = !subtypes.length;
+  // The first one is Therion's default, and is left out of the file.
+  const sub = $<HTMLSelectElement>('pointSubtype');
+  sub.innerHTML = subtypes.map((v) => `<option value="${esc(v)}">${v === 'undefined' ? 'not known' : esc(v)}</option>`).join('');
+  sub.value = p.subtype ?? subtypes[0] ?? '';
+  $('pointTextRow').hidden = !written && !kind?.note && p.text === undefined;
   const text = $<HTMLTextAreaElement>('pointText');
   const angle = $<HTMLInputElement>('pointAngle');
   if (document.activeElement !== text) text.value = p.text ?? '';
@@ -859,20 +900,34 @@ function editPoint(fn: (p: Point) => void) {
 
 $<HTMLTextAreaElement>('pointText').onchange = (e) => {
   const value = (e.target as HTMLTextAreaElement).value.replace(/\s+$/, '');
+  const p = primaryPoint()?.point;
+  if (!p) return;
   if (!value.trim()) {
-    warn('A label needs some text. Delete it instead.');
+    if (!isWritten(p.type)) return editPoint((q) => delete q.text);
+    warn('It needs some text. Delete it instead.');
     return renderPointPanel();
   }
-  editPoint((p) => (p.text = value));
+  const written = POINT_TYPES[p.type]?.text;
+  const text = written ? written.parse(value) : value;
+  if (text === null) {
+    warn(`Type ${written!.ask}.`);
+    return renderPointPanel();
+  }
+  editPoint((q) => (q.text = text));
+  $<HTMLTextAreaElement>('pointText').value = text;
+};
+$<HTMLSelectElement>('pointType').onchange = (e) => editPoint((p) => setPointType(p, (e.target as HTMLSelectElement).value));
+$<HTMLSelectElement>('pointSubtype').onchange = (e) => {
+  const select = e.target as HTMLSelectElement;
+  editPoint((p) => {
+    if (select.selectedIndex === 0) delete p.subtype;
+    else p.subtype = select.value;
+  });
 };
 $<HTMLInputElement>('pointAngle').onchange = (e) => {
   const v = Number((e.target as HTMLInputElement).value);
   if (!Number.isFinite(v)) return renderPointPanel();
-  const deg = ((Math.round(v) % 360) + 360) % 360;
-  editPoint((p) => {
-    if (deg) p.orientation_deg = deg;
-    else delete p.orientation_deg;
-  });
+  editPoint((p) => setOrientation(p, v));
 };
 $<HTMLSelectElement>('pointSize').onchange = (e) => {
   const v = (e.target as HTMLSelectElement).value;
@@ -1163,21 +1218,27 @@ function setTool(tool: Tool) {
   closeLengthInput();
   placingLabel = false;
   touch.addPoint = false;
-  if (state.draft.length && state.tool !== 'cut' && state.tool !== 'station') finishDraft(false);
+  if (state.draft.length && state.tool !== 'cut' && state.tool !== 'station' && !toolPoint(state.tool)) finishDraft(false);
   state.tool = tool;
   state.draft = [];
   renderSurveyPanel();
-  for (const b of document.querySelectorAll<HTMLButtonElement>('#tools button')) b.classList.toggle('on', b.dataset.tool === tool);
+  toolBar.close();
+  toolBar.update(tool);
   $('stage').classList.toggle('drawing', tool !== 'select');
   showHint();
   redraw();
 }
 
-for (const b of document.querySelectorAll<HTMLButtonElement>('#tools button')) {
-  // Show a sample of what the tool draws; the name is in the tooltip and for screen readers.
-  b.innerHTML = toolIcon(b.dataset.tool!) + `<span class="key">${b.dataset.key ?? ''}</span>`;
-  b.onclick = () => setTool(b.dataset.tool as Tool);
-}
+const toolBar = new ToolBar($('tools'), (tool) => setTool(tool as Tool), () => state.tool);
+
+/** How to start the lines that need no more than that. The other line tools have their own hint below. */
+const LINE_HINTS: Partial<Record<Tool, string>> = {
+  slope: 'Click along the top of the slope with downhill on your left. R flips a finished one.',
+  edge: 'Click along an edge inside a block. Hold Shift to snap to a line end.',
+  flowstone: 'Click along the edge of the flowstone. It bulges to your left; R flips a finished one.',
+  pencil: 'Click along a mark that has no cave meaning, such as a note or a leader.',
+  arrow: 'Click where the arrow starts, then where it points. More clicks bend it; R turns it round.',
+};
 
 function showHint() {
   showKeyboardHint();
@@ -1196,6 +1257,10 @@ function touchHint(): string {
     return 'Drag the point to move it.';
   }
   const n = state.draft.length;
+  const type = toolPoint(state.tool);
+  if (type) {
+    return n ? 'Tap the way it points. Finish leaves it pointing up.' : `Tap where it goes: ${POINT_TYPES[type].label.toLowerCase()}.`;
+  }
   switch (state.tool) {
     case 'scale': return lengthPending ? 'Type the length, such as 5 m or 10 ft.' : n ? 'Tap the other end.' : 'Tap one end of the scale bar.';
     case 'north': return n ? 'Tap the head of the arrow.' : 'Tap the tail of the north arrow.';
@@ -1208,6 +1273,11 @@ function touchHint(): string {
     case 'ledge': return 'Tap along the ledge, low side on your left.';
     case 'ceiling': return 'Tap along the step, higher ceiling on your left.';
     case 'block': return 'Tap around the outline.';
+    case 'slope': return 'Tap along the top, downhill on your left.';
+    case 'edge': return 'Tap along the edge of the block.';
+    case 'flowstone': return 'Tap along the edge; it bulges to your left.';
+    case 'pencil': return 'Tap along the line.';
+    case 'arrow': return 'Tap the tail first, the head last.';
     default: return 'Tap along the wall. Two fingers zoom.';
   }
 }
@@ -1219,7 +1289,7 @@ function renderActions() {
   const typing = stationPending || lengthPending || !!textPending;
   const line = state.tool === 'select' && !!primaryLine();
   const shown: Record<string, boolean> = {
-    actFinish: typing || (!!kind && n >= (kind.closed ? 3 : 2)),
+    actFinish: typing || (!!toolPoint(state.tool) && n > 0) || (!!kind && n >= (kind.closed ? 3 : 2)),
     actClose: !!kind && !kind.closed && n >= 3,
     actBack: !!kind && n > 0,
     actAdd: line,
@@ -1250,6 +1320,7 @@ function dropLastPoint() {
 }
 
 $('actFinish').onclick = () => {
+  if (toolPoint(state.tool)) return finishPoint(0);
   if (stationPending) return finishStation();
   if (textPending) return finishText();
   if (lengthPending) return finishLength();
@@ -1295,7 +1366,7 @@ function showKeyboardHint() {
   if (state.tool === 'select') {
     hint.hidden = !state.selected.length;
     if (primaryPoint()) {
-      hint.textContent = 'Drag the point to move it. Edit the text, angle and size in the panel.';
+      hint.textContent = 'Drag the point to move it, or the handle beside it to turn it. Edit the rest in the panel.';
       return;
     }
     if (primaryStation()) {
@@ -1354,6 +1425,16 @@ function showKeyboardHint() {
       : 'Click one corner of the row where a shot is written (stations, distance, azimuth, inclination and notes), then the opposite corner. Then type it in the panel: Tab to the next field, Enter when done.';
     return;
   }
+  const type = toolPoint(state.tool);
+  if (type) {
+    const { label, directed } = POINT_TYPES[type];
+    hint.textContent = state.draft.length
+      ? 'Click the way it points. Enter leaves it pointing up, Esc cancels.'
+      : directed
+        ? `${label}: click where it goes, then the way it points.`
+        : `${label}: click where it goes. Select it (V) to move or turn it.`;
+    return;
+  }
   if (state.tool === 'text') {
     hint.textContent = textPending
       ? 'Type the text as written and press Enter. Esc cancels.'
@@ -1382,6 +1463,11 @@ function showKeyboardHint() {
   if (state.tool === 'ledge') {
     hint.textContent =
       'Click along the ledge with the low side on your left, so the ticks point down. R flips a finished ledge. Close it (Shift on the first point) for a pit: its ticks turn inward.';
+    return;
+  }
+  const start = LINE_HINTS[state.tool];
+  if (start) {
+    hint.textContent = `${start} Enter or a double-click finishes, Backspace removes the last point, Esc cancels.`;
     return;
   }
   hint.textContent = closed
@@ -1458,6 +1544,7 @@ function onCanvasClick(e: PointerEvent) {
   if (state.tool === 'cut') return cutClick(p);
   if (state.tool === 'station') return stationClick(p);
   if (state.tool === 'text') return textClick(p);
+  if (toolPoint(state.tool)) return pointClick(p);
   if (state.tool === 'scale' || state.tool === 'north' || state.tool === 'up') return calibrationClick(p, gridFree(e.altKey));
   if (state.tool === 'shot' || state.tool === 'info') return shotClick(p);
   if (state.tool !== 'select') {
@@ -1790,6 +1877,38 @@ function finishText() {
   if (!store || !scrap || !at) return;
   store.change(() => addLabel(store, scrap, at, text));
 }
+
+// ---- Point tools: click where the symbol goes, and for some a second click the way it points ----
+
+function pointClick(p: Pt) {
+  const type = POINT_TYPES[toolPoint(state.tool)!];
+  const at = state.draft[0];
+  if (at) return finishPoint(screenDist(p, at) > snapPx() ? bearing(at, p) : 0);
+  if (!drawingScrap(p)) return;
+  state.draft = [p];
+  if (!type.directed) return finishPoint(0);
+  showHint();
+  drawDraft();
+}
+
+function finishPoint(deg: number) {
+  const store = state.store;
+  const type = toolPoint(state.tool);
+  const at = state.draft[0];
+  const scrap = state.active ? store?.scrap(state.active) : undefined;
+  state.draft = [];
+  state.cursor = null;
+  if (!store || !scrap || !type || !at) return drawDraft();
+  placed(store.change(() => addPoint(store, scrap, type, at, deg)));
+}
+
+/** A new point is selected, so the panel can change it and Delete removes it. The tool stays, for the next one. */
+function placed(p: Point) {
+  state.selected = [p.id];
+  state.vertex = null;
+  showHint();
+  refreshUi();
+}
 textInput.addEventListener('blur', () => setTimeout(() => { if (textPending && document.activeElement !== textInput) closeTextInput(); }, 0));
 
 /** The plan scrap a new cut goes into: the active one, else the one under the first click. */
@@ -1869,6 +1988,7 @@ function drawSnapTarget(p: Pt): SnapTarget | null {
 }
 
 function finishDraft(closedByClick: boolean, endOn: SnapTarget | null = null) {
+  if (toolPoint(state.tool)) return finishPoint(0);
   if (state.tool === 'cut') return;
   if (state.tool === 'station') return;
   if (state.tool === 'shot' || state.tool === 'info') { state.draft = []; return drawDraft(); }
@@ -1911,7 +2031,7 @@ handlesG.addEventListener('pointerdown', (e) => {
   if (index === null || e.button !== 0 || !state.store) return;
   e.stopPropagation();
   if (e.pointerType === 'touch') viewport.addTouch(e);
-  if (e.altKey) {
+  if (e.altKey && primaryLine()) {
     state.vertex = index;
     return deleteVertex();
   }
@@ -1931,7 +2051,8 @@ handlesG.addEventListener('pointermove', (e) => {
     if (!pointDrag.moved) state.store.touched.add(ptSel.scrap.id);
     pointDrag.moved = true;
     const [x, y] = viewport.toImage(e.clientX, e.clientY);
-    ptSel.point.at = [Math.round(x), Math.round(y)];
+    if (pointDrag.index === 0) ptSel.point.at = [Math.round(x), Math.round(y)];
+    else setOrientation(ptSel.point, bearing(ptSel.point.at, [x, y]));
     touchItem(ptSel.point);
     return scheduleRedraw();
   }
@@ -2469,7 +2590,11 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
   redraw();
 };
 
-const TOOL_KEYS: Record<string, Tool> = { v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling', x: 'cut', s: 'station', t: 'text', d: 'shot', m: 'scale', n: 'north', u: 'up' };
+const TOOL_KEYS: Record<string, Tool> = {
+  v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling',
+  g: 'slope', e: 'edge', f: 'flowstone', k: 'pencil', a: 'arrow',
+  x: 'cut', s: 'station', t: 'text', d: 'shot', m: 'scale', n: 'north', u: 'up',
+};
 
 window.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
@@ -2496,6 +2621,7 @@ window.addEventListener('keydown', (e) => {
     if (state.tool === 'station' || state.tool === 'scale' || state.tool === 'north' || state.tool === 'up' || state.tool === 'shot' || state.tool === 'info') return;
     if (e.key === 'Backspace') { e.preventDefault(); return dropLastPoint(); }
   }
+  if (e.key === 'Escape' && toolBar.close()) return;
   if (e.key === 'Escape' && placingLabel) return stopPlacingLabel();
   if (e.key === 'Escape') {
     if (state.tool !== 'select') return setTool('select');
