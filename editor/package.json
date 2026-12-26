@@ -11,6 +11,7 @@
     "test": "vitest run",
     "e2e": "node e2e/smoke.mjs",
     "e2e:touch": "node e2e/touch.mjs",
+    "e2e:points": "node e2e/points.mjs",
     "e2e:archive": "node e2e/archive.mjs",
     "e2e:survey": "node e2e/survey.mjs"
   },

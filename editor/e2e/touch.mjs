@@ -23,6 +23,12 @@ const phone = (name) => {
   return browser.newContext(opts);
 };
 
+/** Tools are in groups: open the tool's group, then tap the tool. */
+const pickTool = async (page, tool) => {
+  await page.locator('.tool-group', { has: page.locator(`[data-tool="${tool}"]`) }).locator('.group-button').tap();
+  await page.locator(`[data-tool="${tool}"]`).tap();
+};
+
 try {
   // Layout: nothing off the page, every tool reachable, and room left for the drawing.
   for (const name of ['Pixel 7', 'iPhone SE', 'Pixel 7 landscape', 'iPad Mini']) {
@@ -57,7 +63,7 @@ try {
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
   const tap = (dx, dy) => page.touchscreen.tap(cx + dx, cy + dy);
 
-  await page.locator('[data-tool=wall]').tap();
+  await pickTool(page, 'wall');
   for (const [dx, dy] of [[-150, 100], [-100, 80], [-50, 100], [0, 60]]) await tap(dx, dy);
   await page.locator('#actBack').tap();
   if (shots) await page.screenshot({ path: `${shots}/phone-drawing.png` });
@@ -123,7 +129,7 @@ try {
 
   // Labels near the edge: the box stays on screen, and OK keeps what was typed.
   await page.waitForTimeout(700); // right after a pinch the browser itself ignores a tap
-  await page.locator('[data-tool=station]').tap();
+  await pickTool(page, 'station');
   await tap(box.width / 2 - 6, -100);
   await page.waitForTimeout(100);
   check(await page.evaluate(() => document.activeElement?.id === 'stationInput'), 'tapping a station opens its label box, ready to type');
@@ -135,7 +141,7 @@ try {
   check((await page.locator('#overlay .station').count()) === st0 + 1, 'Finish adds the typed station');
 
   // A shot opens the panel, since its form is there.
-  await page.locator('[data-tool=shot]').tap();
+  await pickTool(page, 'shot');
   await tap(-100, -60);
   await tap(60, -30);
   await page.waitForTimeout(100);
@@ -187,7 +193,7 @@ try {
   };
   const n1 = await open();
   const draw = async (dy) => {
-    await hosted.locator('[data-tool=wall]').tap();
+    await pickTool(hosted, 'wall');
     await hosted.touchscreen.tap(150, 200 + dy);
     await hosted.touchscreen.tap(200, 210 + dy);
     await hosted.locator('#actFinish').tap();

@@ -1,11 +1,12 @@
 // Draws a scraps file as SVG markup, in screen pixels at a given zoom scale.
 // Coordinates are only scaled here; panning is a transform on the parent group.
 
-import { bboxOf, lookDirection, pathD, round, scalePts, ticksAlong } from './geometry';
+import { arrowHead, bboxOf, lookDirection, pathD, round, scalePts, scallopsAlong, ticksAlong } from './geometry';
 import { isRejected, isUncertain, type Area, type Cut, type Line, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
 import { placementOf, renderSheet } from './local';
+import { isWritten, POINT_TYPES } from './points';
 import { directionOf } from './store';
-import { AREA_FILLS, COLORS, CUT_STYLE, POINT_COLORS, UNCERTAIN_COLOR, UP_COLOR, lineStyle } from './styles';
+import { AREA_FILLS, COLORS, CUT_STYLE, UNCERTAIN_COLOR, UP_COLOR, lineStyle } from './styles';
 
 export interface RenderOptions {
   /** Screen pixels per image pixel. */
@@ -132,17 +133,20 @@ export function renderLine(line: Line, s: number, selected = false): string {
     `stroke="${st.stroke}" stroke-width="${st.width}" fill="${st.fill ?? 'none'}"` +
     (st.dash ? ` stroke-dasharray="${st.dash.join(' ')}"` : '') +
     (st.dashOffset ? ` stroke-dashoffset="${st.dashOffset}"` : '');
-  let ticks = '';
+  let marks = st.noBase ? '' : `<path d="${pathD(pts, closed)}" ${attrs}/>`;
   if (st.ticks) {
-    const segs = ticksAlong(pts, closed, st.ticks.every, st.ticks.length);
-    ticks = `<path d="${segs.map(([a, b]) => `M${xy(a)}L${xy(b)}`).join('')}" stroke="${st.stroke}" stroke-width="${st.width}" fill="none"/>`;
+    const { every, length, alternate = length } = st.ticks;
+    const segs = [...ticksAlong(pts, closed, every * 2, length, every / 2), ...ticksAlong(pts, closed, every * 2, alternate, every * 1.5)];
+    marks += `<path d="${segs.map(([a, b]) => `M${xy(a)}L${xy(b)}`).join('')}" stroke="${st.stroke}" stroke-width="${st.width}" fill="none"/>`;
   }
+  if (st.scallops) marks += `<path d="${scallopsAlong(pts, closed, st.scallops)}" ${attrs}/>`;
+  if (st.arrow && !closed) marks += `<path d="${arrowHead(pts, 10)}" fill="${st.stroke}" stroke="none"/>`;
   const f = flag(line);
   return (
     `<g class="item line${selected ? ' selected' : ''}${f.cls}" data-id="${esc(line.id)}" data-type="${esc(line.type)}">${f.title}` +
     (f.cls ? uncertainBand(pathD(pts, closed)) : '') +
     `<path class="hit" d="${pathD(pts, closed)}"/>` +
-    `<path d="${pathD(pts, closed)}" ${attrs}/>${ticks}</g>`
+    `${marks}</g>`
   );
 }
 
@@ -185,33 +189,32 @@ export function renderCut(cut: Cut, s: number, selected = false, linked = false)
   );
 }
 
-/** Symbol for a point type, drawn around (0, 0) in screen px. */
+/** What a point is drawn as, around (0, 0) in screen px: its symbol, or its text. */
 export function pointGlyph(p: Point): string {
-  const c = POINT_COLORS[p.type] ?? COLORS.unknown;
-  switch (p.type) {
-    case 'mud':
-      return `<path d="M-7 -3h5M1 -3h5M-4 3h5M3 3h4" stroke="${c}" stroke-width="1.5" fill="none"/>`;
-    case 'sand':
-      return [[-4, 2], [0, -3], [4, 2], [1, 4], [-2, -1]]
-        .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.1" fill="${c}"/>`)
-        .join('');
-    case 'bedrock':
-      return `<path d="M-5 0h10M0 -5v10" stroke="${c}" stroke-width="1.5" fill="none"/>`;
-    case 'blocks':
-      return `<path d="M-8 -2l3 -4l4 1l1 4l-4 3zM2 1l4 -2l3 3l-2 4l-4 -1z" stroke="${c}" stroke-width="1.2" fill="none" stroke-linejoin="round"/>`;
-    case 'continuation':
-      return `<text class="halo glyph" fill="${c}" text-anchor="middle" dominant-baseline="central">?</text>`;
-    case 'label': {
-      // `at` is the middle of the text. Lines split on newlines.
-      const size = LABEL_SIZES[(p.size as string) ?? 'm'] ?? LABEL_SIZES.m;
-      const lines = (p.text ?? '').split('\n');
-      const tspans = lines.map((l, i) => `<tspan x="0" dy="${i === 0 ? round((-(lines.length - 1) / 2) * size * 1.15) : round(size * 1.15)}">${esc(l)}</tspan>`).join('');
-      return `<text class="halo label" fill="${c}" text-anchor="middle" dominant-baseline="central" style="font-size:${size}px">${tspans}</text>`;
-    }
-    default:
-      return `<circle r="3" fill="${c}"/>`;
+  const type = POINT_TYPES[p.type];
+  const c = type?.color ?? COLORS.unknown;
+  if (type?.glyph) {
+    return `<circle class="hit" r="4"/><g class="symbol" color="${c}" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none">${type.glyph}</g>`;
   }
+  if (!isWritten(p.type)) return `<circle r="3" fill="${c}"/>`;
+  // `at` is the middle of the text. Lines split on newlines.
+  const size = LABEL_SIZES[(p.size as string) ?? 'm'] ?? LABEL_SIZES.m;
+  const lines = (p.text ?? '').split('\n');
+  const color = p.type === 'label' ? COLORS.label : c;
+  const tspans = lines.map((l, i) => `<tspan x="0" dy="${i === 0 ? round((-(lines.length - 1) / 2) * size * 1.15) : round(size * 1.15)}">${esc(l)}</tspan>`).join('');
+  const w = Math.max(size, (p.text ?? '').length * size * 0.56 + 8);
+  const h = size * 1.4;
+  // A frame tells the kinds of numbers apart, as on maps: passage heights rounded, altitudes boxed.
+  const frame =
+    p.type === 'passage-height' || p.type === 'altitude'
+      ? `<rect x="${round(-w / 2)}" y="${round(-h / 2)}" width="${round(w)}" height="${round(h)}" rx="${p.type === 'altitude' ? 1 : round(h / 2)}" fill="rgba(255,255,255,0.7)" stroke="${color}"/>`
+      : '';
+  const italic = p.type === 'remark' ? ';font-style:italic' : '';
+  return `${frame}<text class="halo label" fill="${color}" text-anchor="middle" dominant-baseline="central" style="font-size:${size}px${italic}">${tspans}</text>`;
 }
+
+/** How much a symbol grows or shrinks with its `size`, as in Therion. */
+export const SYMBOL_SIZES: Record<string, number> = { xs: 0.5, s: 0.707, m: 1, l: 1.414, xl: 2 };
 
 /** Point symbols are drawn on a 16 px grid and scaled up a little to read well over the scan. */
 export const POINT_SCALE = 1.4;
@@ -221,8 +224,9 @@ export const LABEL_SIZES: Record<string, number> = { xs: 9, s: 11, m: 13, l: 16,
 
 export function renderPoint(p: Point, s: number, selected = false): string {
   const [x, y] = pt(p.at, s);
-  const sym = p.type !== 'label';
-  const rot = (p.orientation_deg ? ` rotate(${p.orientation_deg})` : '') + (sym ? ` scale(${POINT_SCALE})` : '');
+  const sym = !isWritten(p.type);
+  const k = POINT_SCALE * (SYMBOL_SIZES[(p.size as string) ?? 'm'] ?? 1);
+  const rot = (p.orientation_deg ? ` rotate(${p.orientation_deg})` : '') + (sym ? ` scale(${round(k)})` : '');
   const title = p.text && p.type !== 'label' ? `<title>${esc(p.type)}: ${esc(p.text)}</title>` : `<title>${esc(p.type)}</title>`;
   const f = flag(p);
   const ring = f.cls ? `<circle r="9" stroke="${UNCERTAIN_COLOR}" stroke-width="1.5" stroke-dasharray="3 2" fill="none"/>` : '';

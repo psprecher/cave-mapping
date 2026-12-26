@@ -19,6 +19,8 @@ export const COLORS = {
   station: '#000000',
   stationName: '#1a237e',
   water: '#2a7fd4',
+  flowstone: '#5d4037',
+  arrow: '#37474f',
   unknown: '#9e9e9e',
   selection: '#ffd600',
 } as const;
@@ -31,7 +33,13 @@ export interface LineStyle {
   dashOffset?: number;
   fill?: string;
   /** Ticks on the left of the line direction: spacing and length in screen px. */
-  ticks?: { every: number; length: number };
+  ticks?: { every: number; length: number; /** Length of every second tick, if different. */ alternate?: number };
+  /** Leaves out the line itself: only its ticks or scallops show. */
+  noBase?: boolean;
+  /** Arcs bulging to the left of the line direction, about this many screen px wide. */
+  scallops?: number;
+  /** An arrow head at the end of an open line. */
+  arrow?: boolean;
 }
 
 /** Pattern repeat and tick length follow TopoDroid's floor-step (15 and 8 units). */
@@ -58,6 +66,15 @@ export function lineStyle(type: string, subtype: string | undefined, closed: boo
       // One dash per tick: the pattern repeats with the ticks, and each gap falls halfway
       // between two ticks, so a tick always stands on a dash.
       return { stroke: COLORS.floorStep, width: 1.5, dash: [TICKS.every - 4, 4], dashOffset: -2, ticks: TICKS };
+    case 'slope':
+      // The top edge of a slope: long and short lines running downhill, with no line along the top.
+      return { stroke: COLORS.floorStep, width: 1.25, noBase: true, ticks: { every: 6, length: 14, alternate: 7 } };
+    case 'rock-edge':
+      return { stroke: COLORS.rockBorder, width: 1 };
+    case 'flowstone':
+      return { stroke: COLORS.flowstone, width: 1.5, noBase: true, scallops: 10 };
+    case 'arrow':
+      return { stroke: COLORS.arrow, width: 1.5, arrow: true };
     case 'cm:pencil':
       return { stroke: COLORS.pencil, width: 1 };
     case 'border':
@@ -68,16 +85,6 @@ export function lineStyle(type: string, subtype: string | undefined, closed: boo
       return { stroke: COLORS.unknown, width: 1 };
   }
 }
-
-/** Point types the viewer has a symbol for. Others are drawn as a grey dot. */
-export const POINT_COLORS: Record<string, string> = {
-  mud: COLORS.mud,
-  sand: COLORS.sand,
-  bedrock: COLORS.bedrock,
-  blocks: COLORS.blocks,
-  continuation: COLORS.continuation,
-  label: COLORS.label,
-};
 
 export const AREA_FILLS: Record<string, string> = {
   water: 'rgba(42, 127, 212, 0.25)',
