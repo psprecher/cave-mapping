@@ -74,6 +74,18 @@ async function checkImage(blob: Blob, expected: PageImage, warnings: string[]) {
   return { url: URL.createObjectURL(blob), ...size, id: expected.id };
 }
 
+/** What a picked file is, by its first bytes, so a wrong or missing ending does not matter. Throws for a file the editor can't open. */
+export async function fileKind(file: File): Promise<'image' | 'zip' | 'json'> {
+  const head = new Uint8Array(await file.slice(0, 64).arrayBuffer());
+  const starts = (...bytes: number[]) => bytes.every((b, i) => head[i] === b);
+  if (starts(0xff, 0xd8, 0xff) || starts(0x89, 0x50, 0x4e, 0x47)) return 'image';
+  if (starts(0x50, 0x4b)) return 'zip';
+  const text = new TextDecoder().decode(head); // drops a byte order mark
+  if (text.trimStart().startsWith('{')) return 'json';
+  if (text.startsWith('%PDF')) throw new Error(`${file.name} is a PDF. Convert its pages to JPEG or PNG first.`);
+  throw new Error(`${file.name} is not a scan (JPEG or PNG), a sketch, a survey or a zip.`);
+}
+
 /** Start a new scraps file from a scan. */
 export async function loadImageFile(file: File): Promise<Loaded> {
   const buf = await file.arrayBuffer();
@@ -178,15 +190,16 @@ export async function saveText(text: string, name: string, target: SaveTarget | 
   return null;
 }
 
-/** Pick a scraps or survey file, or a zip, with a handle that Save can write back to (Chrome and Edge). */
-export async function pickFile(kind: 'json' | 'zip'): Promise<FileSystemFileHandle | null> {
-  if (!('showOpenFilePicker' in window)) return null;
-  const types = {
-    json: { description: 'Scraps or survey file', accept: { 'application/json': ['.json'] } },
-    zip: { description: 'Survey or cave archive', accept: { 'application/zip': ['.zip'] } },
-  };
+/** Pick a file the editor can open, with a handle that Save can write back to (Chrome and Edge). */
+export async function pickFile(): Promise<FileSystemFileHandle | null> {
+  const types = [
+    {
+      description: 'Scans, sketches, surveys and archives',
+      accept: { 'image/jpeg': ['.jpg', '.jpeg'], 'image/png': ['.png'], 'application/json': ['.json'], 'application/zip': ['.zip'] },
+    },
+  ];
   try {
-    const [handle] = await (window as any).showOpenFilePicker({ id: 'cavemap', types: [types[kind]] });
+    const [handle] = await (window as any).showOpenFilePicker({ id: 'cavemap', types });
     return handle;
   } catch {
     return null;

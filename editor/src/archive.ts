@@ -23,12 +23,17 @@ export interface FileSet {
 
 const byName = (a: string, b: string) => a.localeCompare(b);
 
-/** Ask for permission if needed, then write a file. */
-export async function writeHandle(handle: FileSystemFileHandle, data: string | Uint8Array) {
+/** Ask for permission to write if needed. A dropped file or folder starts out as read only. */
+async function allowWrite(handle: FileSystemHandle) {
   const h = handle as any;
   if (h.requestPermission && (await h.queryPermission({ mode: 'readwrite' })) !== 'granted') {
     if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('No permission to write the file.');
   }
+}
+
+/** Ask for permission if needed, then write a file. */
+export async function writeHandle(handle: FileSystemFileHandle, data: string | Uint8Array) {
+  await allowWrite(handle);
   const w = await handle.createWritable();
   await w.write(data as string);
   await w.close();
@@ -78,6 +83,7 @@ export async function openFolder(root: FileSystemDirectoryHandle): Promise<FileS
       }
     },
     async write(files) {
+      await allowWrite(root);
       for (const [path, text] of files) {
         const { dir, name } = await parent(path, true);
         await writeHandle(await dir.getFileHandle(name, { create: true }), text);

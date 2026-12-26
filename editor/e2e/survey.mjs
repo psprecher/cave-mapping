@@ -108,12 +108,12 @@ try {
     window.showOpenFilePicker = async () => [{ kind: 'file', name, getFile: async () => new File([text], name) }];
   }, { name: p.split('/').pop(), text: readFileSync(p, 'utf8') });
   await pick(`${repo}/editor/examples/local-demo.scraps.json`);
-  await page.locator('#openScraps').click();
+  await page.locator('#open').click();
   await page.waitForSelector('#overlay .line');
   check((await page.locator('#tools').isVisible()) && !(await page.locator('#svSection').isVisible()) && !(await page.locator('.plot').count()), 'opening a sketch brings the tools back');
   await page.keyboard.press('w');
   await pick(path);
-  await page.locator('#openScraps').click();
+  await page.locator('#open').click();
   await page.waitForSelector('#overlay .plot');
   check(!(await page.locator('#overlay .line').count()) && !(await page.locator('#stage.drawing').count()) && !(await page.locator('#infoSection').isVisible()), 'and opening a survey puts the sketch away');
 

@@ -73,7 +73,7 @@ try {
     delete window.showSaveFilePicker;
   });
   await page.goto('http://localhost:5198/');
-  await page.locator('#zipInput').setInputFiles(zipPath);
+  await page.locator('#openInput').setInputFiles(zipPath);
   await page.waitForSelector('#overlay .plot');
   check((await page.locator('#folderHeading').textContent()) === `Survey: ${id}` && (await page.locator('#docName').textContent()) === `${id}.survey.json`, 'opens a zip on its survey');
   check((await page.locator('.folder summary').allTextContents()).join() === 'Scraps 2,Scans 2' && !(await page.locator('.folder li').first().isVisible()), 'lists its scraps and scans in closed folders');
@@ -123,7 +123,7 @@ try {
   archivePy('create-cave', tmp, 'Calenturas', zipPath);
   archivePy('pack', join(tmp, 'Calenturas'));
   await page.goto('http://localhost:5198/');
-  await page.locator('#zipInput').setInputFiles(join(tmp, 'Calenturas.cave.zip'));
+  await page.locator('#openInput').setInputFiles(join(tmp, 'Calenturas.cave.zip'));
   await page.waitForSelector('#overlay .plot');
   check((await page.locator('#folderHeading').textContent()) === 'Cave: Calenturas' && (await page.locator('li.file.active .grow').textContent()) === id, 'opens a cave on its first survey');
   await openListed(page, 'Scraps', 'book37-page10');
@@ -154,24 +154,69 @@ try {
     for (const [path, b64] of files) await put(path, b64);
     await put('x.survey.zip', zip);
     window.showDirectoryPicker = () => root.getDirectoryHandle(id);
-    window.showOpenFilePicker = async () => [await root.getFileHandle('x.survey.zip')];
+  }, { files, id, zip: readFileSync(zipPath).toString('base64') });
+  const readBack = async (path) => Buffer.from(await page.evaluate((p) => window.readBack(p), path), 'base64');
+
+  // A folder: a file picker can't pick one, so it is opened from a file in it, or dropped on the page.
+  const pickNext = (path) => page.evaluate(async (path) => {
+    const parts = path.split('/');
+    let dir = await navigator.storage.getDirectory();
+    for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p);
+    const handle = await dir.getFileHandle(parts.at(-1));
+    window.showOpenFilePicker = async () => [handle];
+  }, path);
+  const drop = (path) => page.evaluate(async (path) => {
+    const root = await navigator.storage.getDirectory();
+    const handle = path ? await root.getDirectoryHandle(path) : null;
+    const data = new DataTransfer();
+    data.items.add(new File([path ? '' : '%PDF-1.7'], path ?? 'Book37.pdf'));
+    if (handle) data.items[0].constructor.prototype.getAsFileSystemHandle = async () => handle;
+    else delete data.items[0].constructor.prototype.getAsFileSystemHandle;
+    document.querySelector('#stage').dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+  }, path);
+  const banner = (name) => page.locator('#banner button', { hasText: name });
+
+  await pickNext(`${id}/pages/book37-page11.jpg`);
+  await page.locator('#open').click();
+  await page.waitForFunction(() => document.querySelector('#docName').textContent === 'book37-page11.scraps.json');
+  check(!!(await page.locator('#scan').getAttribute('href')), 'Open starts a new sketch from a scan');
+  await drop(null);
+  await page.waitForFunction(() => /is a PDF/.test(document.querySelector('#warnings').textContent));
+  check(true, 'says that a PDF has to be converted');
+
+  await pickNext(`${id}/${id}.survey.json`);
+  await page.locator('#open').click();
+  await banner('Open its folder').click();
+  await page.waitForSelector('#folderSection:visible');
+  await page.waitForSelector('#overlay .plot');
+  check((await page.locator('#folderHeading').textContent()) === `Survey: ${id}` && !(await page.locator('#banner').isVisible()), 'opens the folder of a picked survey file');
+
+  await page.reload();
+  await page.evaluate((id) => (window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle(id)), id);
+  await drop(id);
+  await page.waitForSelector('#overlay .plot');
+  check((await page.locator('#folderHeading').textContent()) === `Survey: ${id}`, 'opens a dropped folder');
+
+  await page.reload();
+  await page.evaluate((id) => {
+    window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle(id);
     window.readBack = async (path) => {
       const parts = path.split('/');
-      let dir = root;
+      let dir = await navigator.storage.getDirectory();
       for (const p of parts.slice(0, -1)) dir = await dir.getDirectoryHandle(p);
       const buf = new Uint8Array(await (await (await dir.getFileHandle(parts.at(-1))).getFile()).arrayBuffer());
       let s = '';
       for (const b of buf) s += String.fromCharCode(b);
       return btoa(s);
     };
-  }, { files, id, zip: readFileSync(zipPath).toString('base64') });
-  const readBack = async (path) => Buffer.from(await page.evaluate((p) => window.readBack(p), path), 'base64');
-
-  await page.locator('#openFolder').click();
-  await page.waitForSelector('#overlay .plot');
-  check((await page.locator('#folderHeading').textContent()) === `Survey: ${id}`, 'opens a folder as a survey');
-  await openListed(page, 'Scraps', 'book37-page10');
+  }, id);
+  await pickNext(`${id}/scraps/book37-page10.scraps.json`);
+  await page.locator('#open').click();
+  await banner('Pick scan').waitFor();
+  if (process.env.OPEN_PNG) await page.screenshot({ path: process.env.OPEN_PNG });
+  await banner('Open its folder').click();
   await page.waitForSelector('#overlay .line');
+  check((await page.locator('li.file.active').textContent()) === 'book37-page10' && !!(await page.locator('#scan').getAttribute('href')), 'opens a picked sketch from its folder, with its scan');
   await addShot(page, 'CI143', 'CI150');
   await page.keyboard.press('Control+s');
   await waitSaved(page);
@@ -187,7 +232,8 @@ try {
   check(fresh.survey_ref === id && fresh.page.images[0].path === '../pages/book37-page11.jpg', 'a new sketch goes in scraps/ and names its survey');
   check((await page.locator('li.file.active').textContent()).includes('page11-2'), 'and is listed');
 
-  await page.locator('#openZip').click();
+  await pickNext('x.survey.zip');
+  await page.locator('#open').click();
   await page.waitForFunction(() => document.querySelector('#folderHeading').title === 'x.survey.zip' && document.querySelector('#overlay .plot'));
   await openListed(page, 'Scraps', 'book37-page10');
   await page.waitForSelector('#overlay .line');

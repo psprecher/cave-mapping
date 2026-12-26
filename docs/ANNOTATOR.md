@@ -28,9 +28,12 @@ The earlier Wall tracer artifact (used for the Book 37 wall ground truth) proved
 
 ## Opening files
 
-- **Open image** (JPEG or PNG): starts a new scraps file. The app fills `page.images` with the file name, width, height and `sha256`, and asks for a page id (suggested from the file name, such as `book37-page10`).
-- **Open scraps file**: loads the JSON, then finds the image from `page.images[].path`, relative to the file. If the browser can't reach it (no folder access), it asks the user to pick the image and warns if the `sha256` doesn't match.
-- **Open folder** (Chrome and Edge): lists the images and scraps files in it, so both are found together.
+One **Open** button (Peter, 2026-12-26) tells what a file is from its content. Dropping a file on the page does the same.
+
+- A scan (JPEG or PNG) starts a new scraps file. The app fills `page.images` with the file name, width, height and `sha256`, and asks for a page id (suggested from the file name, such as `book37-page10`).
+- A scraps file: loads the JSON, then finds the image from `page.images[].path`, relative to the file. If the browser can't reach it (no folder access), it asks the user to open the folder or pick the image, and warns if the `sha256` doesn't match.
+- A survey file opens as a line plot, and a zip as an archive.
+- A folder (Chrome and Edge) lists the images and scraps files in it, so both are found together. A file dialog can't pick a folder, so it is dropped on the page, or opened from a file in it.
 - Scraps with `frame.kind: local` (no scan behind them) are drawn on sheets of their own, below the scan if there is one, and saved in their own units.
 - PDF scans are converted to JPEG before opening (one image per page spread). Opening PDFs directly is TODO.
 

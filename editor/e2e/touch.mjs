@@ -150,14 +150,14 @@ try {
   if (shots) await page.screenshot({ path: `${shots}/phone-shot.png` });
 
   await page.locator('#menuToggle').tap();
-  check(await page.locator('#openImage').isVisible(), 'the menu shows the open buttons');
+  check(await page.locator('#open').isVisible(), 'the menu shows the Open button');
   if (shots) await page.screenshot({ path: `${shots}/phone-menu.png` });
 
   // Over plain http there is no crypto.subtle: a new scan still opens.
   await page.addInitScript(() => Object.defineProperty(crypto, 'subtle', { value: undefined }));
   page.on('dialog', (d) => d.accept());
   await page.goto('http://localhost:5197/');
-  await page.setInputFiles('#imageInput', `${repo}/samples/surveys/CI124_knee_print/pages/book37-page10.jpg`);
+  await page.setInputFiles('#openInput', `${repo}/samples/surveys/CI124_knee_print/pages/book37-page10.jpg`);
   await page.waitForFunction(() => /book37-page10/.test(document.querySelector('#docName').textContent));
   check(true, 'opens a scan without crypto.subtle');
 
