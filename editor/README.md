@@ -41,6 +41,7 @@ The tool buttons on the left are grouped by type. Each group's button shows the 
 | Tool (icon) | Key | Draws |
 |---|---|---|
 | Select | V | Select a line to edit it. |
+| Select area | Q | Drag a box to select several items (see below). |
 | Wall | W | `wall`. Close it for a column. |
 | Presumed | P | `wall`, subtype `presumed` (dashed) |
 | Block | B | Closed `rock-border` (breakdown block) |
@@ -77,6 +78,12 @@ Therion's other point types come in with imported sketches (tools/topodroid). Th
 - With a line selected: drag the line to move all of it. Where its points are close together, Ctrl+drag moves the line from a point too. A drag on any other line pans, so select it first.
 - Click one of its points and press `/` (or **Split here**) to split the line there. An open line becomes two; a closed one is opened at that point, and a second split makes two lines.
 - Drag a point to move it, Alt+click the line to add a point, Alt+click a point (or select it and press Delete) to remove it. The side panel changes the type, closes or opens the line, reverses it (R), deletes it (Delete) or marks it confirmed.
+
+### Several items at once
+
+- Press **Q** (Select area) and drag a box. It selects the lines, symbols, labels, stations and cuts that are completely inside it, in every visible scrap. Shift+drag with the Select tool does the same.
+- Drag inside the dashed box to move them all; Delete (or **Delete all** in the panel) removes them. Each is one undo step. A cut moves without its cross section.
+- Shift+click an item to add it to the selection or take it out, and Shift+drag to add another box. Esc clears the selection.
 
 ### Cross sections
 

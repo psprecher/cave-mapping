@@ -128,6 +128,49 @@ try {
   check((await view()) !== v0, 'dragging a line that is not selected pans');
   await drag([cx + 300, cy + 200], -30, 0);
 
+  // Select an area: a box around the wall and a second one, moved and deleted together.
+  await page.keyboard.press('w');
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx - 140, cy - 130);
+  await page.mouse.click(cx - 100, cy - 140);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('q');
+  const v1 = await view();
+  const selected = () => page.locator('#overlay .item.selected').count();
+  await page.mouse.move(cx - 165, cy - 160);
+  await page.mouse.down();
+  await page.mouse.move(cx + 80, cy - 40, { steps: 5 });
+  check((await page.locator('#draft .select-box').count()) === 1, 'the Area tool draws a box');
+  await page.mouse.up();
+  const groupN = await selected();
+  check(groupN >= 2 && (await view()) === v1 && (await page.locator('#groupSection').isVisible()), `and selects what is inside (${await page.locator('#groupCount').textContent()})`);
+  if (process.env.AREA_PNG) await page.screenshot({ path: process.env.AREA_PNG });
+  const gb = async () => { const b = await page.locator('#handles .group-box').boundingBox(); return [b.x, b.y]; };
+  const g0 = await gb();
+  const paths = () => page.locator('#overlay .item.selected').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => [r.x, r.y]));
+  const q0 = await paths();
+  await drag([g0[0] + 5, g0[1] + 5], 30, 40);
+  check(shifted([g0], [await gb()], 30, 40) && shifted(q0, await paths(), 30, 40) && (await view()) === v1, 'dragging inside the group box moves all of them');
+  await page.keyboard.press('Control+z');
+  check(shifted(q0, await paths(), 0, 0) && (await selected()) === groupN, 'one undo puts them all back');
+  await page.keyboard.down('Shift');
+  await page.mouse.click(cx - 120, cy - 135);
+  check((await selected()) === groupN - 1, 'Shift+click takes one out');
+  await page.mouse.click(cx - 120, cy - 135);
+  await page.keyboard.up('Shift');
+  check((await selected()) === groupN, 'and adds it again');
+  const nAll = await page.locator('#overlay .item').count();
+  await page.keyboard.press('Delete');
+  check((await page.locator('#overlay .item').count()) === nAll - groupN, 'Delete removes the group');
+  await page.keyboard.press('Control+z'); // the delete
+  await page.keyboard.press('Control+z'); // the second wall
+  await page.keyboard.press('Escape');
+  await page.keyboard.down('Shift');
+  await drag([cx - 165, cy - 160], 245, 120);
+  await page.keyboard.up('Shift');
+  check((await selected()) === groupN - 1, 'Shift+drag with Select draws a box too');
+  await page.keyboard.press('Escape');
+
   // Pan: a drag on empty paper moves the view and adds nothing.
   await page.keyboard.press('w');
   await page.mouse.move(cx + 300, cy + 200);

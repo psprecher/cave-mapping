@@ -134,6 +134,31 @@ try {
   check((await lines()) === nl, 'and undo joins it again');
   await page.waitForTimeout(100);
 
+  // Select area: one finger draws the box, a drag inside moves the group, undo puts it back.
+  await page.locator('[data-tool=area]').tap();
+  await touch('touchStart', [-180, 30]);
+  await touch('touchMove', [0, 90]);
+  await touch('touchMove', [170, 180]);
+  await touch('touchEnd');
+  await page.waitForTimeout(100);
+  const n = await page.locator('#overlay .item.selected').count();
+  check(n > 1, `a finger selects an area (${n} items)`);
+  if (shots) await page.screenshot({ path: `${shots}/phone-area.png` });
+  const gb = () => page.locator('#handles .group-box').boundingBox();
+  const g0 = await gb();
+  const inside = [g0.x + g0.width / 2 - cx, g0.y + g0.height / 2 - cy];
+  await touch('touchStart', inside);
+  for (const k of [15, 30]) await touch('touchMove', [inside[0], inside[1] - k]);
+  await touch('touchEnd');
+  await page.waitForTimeout(100);
+  check(Math.abs((await gb()).y - g0.y + 30) < 2, 'and moves it');
+  await page.locator('#undo').tap();
+  check(Math.abs((await gb()).y - g0.y) < 2, 'undo puts the group back');
+  await page.waitForTimeout(700);
+  await tap(a0[3][0] - a0[1][0] + hx, a0[3][1] - a0[1][1] + hy2); // the end of the wall, clear of the other lines
+  check(/· 4 points/.test(await lineId()), 'a tap inside the group selects one item');
+  await page.waitForTimeout(100);
+
   // A pinch that starts on a point zooms, and leaves the point where it was.
   const zoom = async () => parseFloat(await page.locator('#zoomLevel').textContent());
   // The point in image pixels, whatever the zoom.

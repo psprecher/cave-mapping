@@ -77,7 +77,6 @@ import {
   setDirection,
   splitLine,
   canSplit,
-  moveLine,
   Store,
   touchItem,
 } from './store';
@@ -110,6 +109,7 @@ import {
 import { ToolBar } from './toolGroups';
 import { SurveyView, type LoadedSurvey } from './surveyView';
 import { validateDoc, validateSurvey } from './validate';
+import { type Box, boxAround, idsInside, type Selectable, selectables, shiftItem } from './select';
 import { type Grab, Viewport } from './viewport';
 
 const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
@@ -122,13 +122,15 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'slope' | 'edge' | 'flowstone' | 'pencil' | 'arrow' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north' | 'up' | PointTool;
+type Tool = 'select' | 'area' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'slope' | 'edge' | 'flowstone' | 'pencil' | 'arrow' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north' | 'up' | PointTool;
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 /** The same for a finger. */
 const TOUCH_SNAP = 20;
 /** Screen px around a line that count as on it: half the width of `.hit` in app.css. */
 const LINE_HIT = 5;
+/** Screen px between a group of selected items and the box around them. */
+const GROUP_PAD = 14;
 const snapPx = () => (touch.on ? TOUCH_SNAP : SNAP);
 const joinPx = () => (touch.on ? TOUCH_SNAP : SNAP_RADIUS);
 
@@ -158,9 +160,11 @@ interface State {
   active: string | undefined;
   showBoxes: boolean;
   tool: Tool;
-  /** Selected line, cut, station or point ids. The first one shows its points as handles. */
+  /** Selected line, cut, station or point ids. One alone shows its points as handles; several move together. */
   selected: string[];
   vertex: number | null;
+  /** The selection box being drawn. */
+  box: Box | null;
   draft: Pt[];
   cursor: Pt | null;
   /** The line end the draft started on with Shift, if it joins. */
@@ -177,13 +181,14 @@ const state: State = {
   tool: 'select',
   selected: [],
   vertex: null,
+  box: null,
   draft: [],
   cursor: null,
   draftStart: null,
   snap: null,
 };
 
-const viewport = new Viewport(svg, viewG, () => contentSize(), onViewChange, onCanvasClick, grabLine);
+const viewport = new Viewport(svg, viewG, () => contentSize(), onViewChange, onCanvasClick, grabAt);
 
 /** An open survey file. While there is one, no sketch is open: state.store and state.loaded are null. */
 const surveyView = new SurveyView({
@@ -253,7 +258,7 @@ function redraw() {
     }) +
     (cal ? renderCalibration(cal, s) : '') +
     renderShots(surveyOf(store.doc), image, s, new Set(state.selected)) +
-    renderInfoBox(infoOf(store.doc), image, s, state.selected[0] === INFO_ID);
+    renderInfoBox(infoOf(store.doc), image, s, only() === INFO_ID);
   drawHandles();
   drawDraft();
   drawSnap();
@@ -270,18 +275,21 @@ function drawSnap() {
   snapG.innerHTML = `${glow}<circle class="${t.join ? 'join' : 'touch'}" cx="${round(x)}" cy="${round(y)}" r="9"/>`;
 }
 
+/** The selected item, when it is just one. */
+const only = () => (state.selected.length === 1 ? state.selected[0] : undefined);
+
 function primaryLine(): { scrap: Scrap; line: Line } | null {
-  const id = state.selected[0];
+  const id = only();
   return id && state.store ? state.store.line(id) : null;
 }
 
 function primaryCut(): { scrap: Scrap; cut: Cut } | null {
-  const id = state.selected[0];
+  const id = only();
   return id && state.store ? findCut(state.store, id) : null;
 }
 
 function primaryStation(): { scrap: Scrap; station: Station } | null {
-  const id = state.selected[0];
+  const id = only();
   return id && state.store ? findStation(state.store, id) : null;
 }
 
@@ -307,17 +315,17 @@ function handlePoints(): Pt[] | null {
 
 /** The box of the selected shot or survey info, which can be dragged by its corners. */
 function selectedBox(): [number, number, number, number] | null {
-  if (state.selected[0] === INFO_ID) return (state.store && infoOf(state.store.doc)?.source?.bbox) || null;
+  if (only() === INFO_ID) return (state.store && infoOf(state.store.doc)?.source?.bbox) || null;
   return primaryShot()?.source?.bbox ?? null;
 }
 
 function primaryShot(): Shot | null {
-  const id = state.selected[0];
+  const id = only();
   return id && state.store ? findShot(state.store.doc, id) : null;
 }
 
 function primaryPoint(): { scrap: Scrap; point: Point } | null {
-  const id = state.selected[0];
+  const id = only();
   return id && state.store ? findPoint(state.store, id) : null;
 }
 
@@ -335,6 +343,8 @@ function defaultLabelHandle([x, y]: Pt): Pt {
 }
 
 function drawHandles() {
+  const group = groupBox();
+  if (group) { handlesG.innerHTML = boxSvg(group, 'group-box'); return; }
   const pts = handlePoints();
   if (!pts || state.tool !== 'select') { handlesG.innerHTML = ''; return; }
   const s = viewport.scale;
@@ -350,8 +360,14 @@ function drawHandles() {
     .join('');
 }
 
+function boxSvg([x0, y0, x1, y1]: Box, cls: string): string {
+  const s = viewport.scale;
+  return `<rect class="${cls}" x="${round(x0 * s)}" y="${round(y0 * s)}" width="${round((x1 - x0) * s)}" height="${round((y1 - y0) * s)}"/>`;
+}
+
 function drawDraft() {
   renderActions();
+  if (state.box) { draftG.innerHTML = boxSvg(state.box, 'select-box'); return; }
   if (state.tool === 'select' || state.draft.length === 0) { draftG.innerHTML = ''; return; }
   if (state.tool === 'cut') return drawCutDraft();
   if (state.tool === 'station') return drawStationDraft();
@@ -515,6 +531,7 @@ function refreshUi() {
   if (state.active && !store?.scrap(state.active)) state.active = undefined;
   renderScrapList();
   renderScrapPanel();
+  renderGroupPanel();
   renderLinePanel();
   renderCutPanel();
   renderStationPanel();
@@ -536,7 +553,7 @@ function showSelectedSection() {
   if (id === shownSelection) return;
   shownSelection = id;
   if (!id || !compact.matches) return;
-  const section = ['lineSection', 'cutSection', 'stationSection', 'pointSection', 'shotSection', 'infoSection'].map((s) => $(s)).find((el) => !el.hidden && (el.id !== 'infoSection' || id === INFO_ID));
+  const section = ['groupSection', 'lineSection', 'cutSection', 'stationSection', 'pointSection', 'shotSection', 'infoSection'].map((s) => $(s)).find((el) => !el.hidden && (el.id !== 'infoSection' || id === INFO_ID));
   const panel = document.querySelector<HTMLElement>('.panel')!;
   if (section) panel.scrollTop += section.getBoundingClientRect().top - panel.getBoundingClientRect().top;
 }
@@ -701,6 +718,19 @@ function addScrapOf(projection: 'plan' | 'extended' | 'cross-section') {
 $('addPlan').onclick = () => addScrapOf('plan');
 $('addProfile').onclick = () => addScrapOf('extended');
 $('addSection').onclick = () => addScrapOf('cross-section');
+
+const KIND_NAMES = { lines: ['line', 'lines'], points: ['symbol or label', 'symbols and labels'], stations: ['station', 'stations'], cuts: ['cut', 'cuts'] };
+
+function renderGroupPanel() {
+  const items = selectedItems();
+  $('groupSection').hidden = items.length < 2;
+  $('groupCount').textContent = Object.entries(KIND_NAMES)
+    .map(([kind, [one, many]]) => [items.filter((i) => i.kind === kind).length, one, many] as const)
+    .filter(([n]) => n)
+    .map(([n, one, many]) => `${n} ${n === 1 ? one : many}`)
+    .join(', ');
+}
+$('deleteGroup').onclick = () => deleteSelection();
 
 function renderLinePanel() {
   const sel = primaryLine();
@@ -1164,7 +1194,7 @@ $<HTMLTextAreaElement>('infoTeam').onchange = (e) => {
 };
 $('infoBox').onclick = () => setTool('info');
 $('infoNoBox').onclick = () => {
-  if (state.selected[0] === INFO_ID) state.selected = [];
+  if (only() === INFO_ID) state.selected = [];
   changeInfo((i) => delete i.source);
 };
 $('infoConfirm').onclick = () => changeInfo((i) => (i.meta = { ...(i.meta ?? {}), review: 'confirmed' }));
@@ -1262,7 +1292,9 @@ function showHint() {
 }
 
 function touchHint(): string {
+  if (state.tool === 'area') return 'Drag a box around what to select. Two fingers zoom.';
   if (state.tool === 'select') {
+    if (state.selected.length > 1) return `${state.selected.length} selected. Drag inside the box to move them.`;
     if (touch.addPoint) return 'Tap the line where the point goes.';
     if (primaryLine() && touch.moveLine) return 'Drag the line to move all of it.';
     if (primaryLine()) return touch.join ? 'Drag an end onto another line end to join them.' : 'Drag a point to move it, or tap it to split the line there.';
@@ -1387,6 +1419,10 @@ function showKeyboardHint() {
   const hint = $('hint');
   if (state.tool === 'select') {
     hint.hidden = !state.selected.length;
+    if (state.selected.length > 1) {
+      hint.textContent = `${state.selected.length} selected. Drag inside the dashed box to move them, Delete removes them. Shift+click adds or removes one, Esc clears.`;
+      return;
+    }
     if (primaryPoint()) {
       hint.textContent = 'Drag the point to move it, or the handle beside it to turn it. Edit the rest in the panel.';
       return;
@@ -1399,7 +1435,7 @@ function showKeyboardHint() {
           : 'Drag the dashed handle onto the written number (or press Place label) to record where the label is.';
       return;
     }
-    if (state.selected[0] === INFO_ID) {
+    if (only() === INFO_ID) {
       hint.textContent = 'Drag a corner to move the box. Edit the survey info in the panel.';
       return;
     }
@@ -1420,6 +1456,10 @@ function showKeyboardHint() {
     return;
   }
   hint.hidden = false;
+  if (state.tool === 'area') {
+    hint.textContent = 'Drag a box around what to select: everything completely inside it. Hold Shift to add to the selection.';
+    return;
+  }
   if (state.tool === 'scale') {
     hint.textContent = lengthPending
       ? 'Type the length of the bar, such as 5 m or 10 ft, and press Enter. Esc cancels.'
@@ -1568,6 +1608,7 @@ function onCanvasClick(e: PointerEvent) {
   const store = state.store;
   if (!store) return;
   const p = viewport.toImage(e.clientX, e.clientY);
+  if (state.tool === 'area') return flashHint(touch.on ? 'Drag to draw a box, or pick Select to tap one item.' : 'Drag to draw a box, or press V to click one item.');
   if (state.tool === 'cut') return cutClick(p);
   if (state.tool === 'station') return stationClick(p);
   if (state.tool === 'text') return textClick(p);
@@ -1599,6 +1640,15 @@ function onCanvasClick(e: PointerEvent) {
   if (movingLine(e) && onHandle(e)) return; // pressed to move the line, but not dragged
   const id = itemAt(e.clientX, e.clientY)?.dataset.id;
   const double = isDoubleClick(e);
+  if (e.shiftKey) {
+    // Add an item to the selection, or take it out.
+    const items = selectedItems().map((s) => s.item.id);
+    if (!id || !store.doc.scraps.some((s) => selectables(s).some((i) => i.item.id === id))) return;
+    state.selected = items.includes(id) ? items.filter((i) => i !== id) : [...items, id];
+    state.vertex = null;
+    showHint();
+    return refreshUi();
+  }
   if (id && (findShot(store.doc, id) || id === INFO_ID)) {
     state.selected = [id];
     state.vertex = null;
@@ -1642,17 +1692,27 @@ function onCanvasClick(e: PointerEvent) {
   refreshUi();
 }
 
-/** A drag that starts on the selected line moves the whole line. Other lines have to be selected first, so that a drag on a dense sketch still pans. */
-function grabLine(e: PointerEvent): Grab | null {
-  const sel = state.tool === 'select' && !surveyView.loaded ? primaryLine() : null;
-  if (!sel || !state.visible.has(sel.scrap.id) || touch.addPoint) return null;
-  // A finger covers the line's points too, so it moves the line only when asked to.
-  if (touch.on && !touch.moveLine) return null;
+/**
+ * What a drag moves, if not the view: with the Area tool (or Shift) it draws a selection box, and on the
+ * selection it moves that. Other items have to be selected first, so that a drag on a dense sketch still pans.
+ */
+function grabAt(e: PointerEvent): Grab | null {
+  if (!state.store || surveyView.loaded) return null;
+  if (state.tool === 'area' || (state.tool === 'select' && e.shiftKey)) return grabBox(e);
+  if (state.tool !== 'select' || touch.addPoint) return null;
   const start = viewport.toImage(e.clientX, e.clientY);
+  if (state.selected.length > 1) return inGroupBox(start) ? grabItems(start) : null;
+  const sel = primaryLine();
+  // A finger covers the line's points too, so it moves the line only when asked to.
+  if (!sel || !state.visible.has(sel.scrap.id) || (touch.on && !touch.moveLine)) return null;
   const seg = nearestSegment(sel.line, start);
   if (!onHandle(e) && (!seg || seg.dist * viewport.scale > (touch.on ? TOUCH_SNAP : LINE_HIT))) return null;
-  const { id } = sel.line;
-  const from = sel.line.points.map((p): Pt => [...p]);
+  return grabItems(start);
+}
+
+/** Move the selected items together. */
+function grabItems(start: Pt): Grab {
+  const from = structuredClone(selectedItems());
   let moved = false;
   let still = true;
   const done = (keep: boolean) => {
@@ -1662,22 +1722,76 @@ function grabLine(e: PointerEvent): Grab | null {
   return {
     move(x, y) {
       const store = state.store;
-      const now = store?.line(id);
-      if (!store || !now) return;
+      if (!store) return;
       if (!moved) {
         store.checkpoint();
-        store.touched.add(now.scrap.id);
         moved = true;
       }
       const p = viewport.toImage(x, y);
       const [dx, dy] = [Math.round(p[0] - start[0]), Math.round(p[1] - start[1])];
       still = !dx && !dy;
-      moveLine(now.line, from, dx, dy);
+      for (const old of from) {
+        const now = store.find(old.item.id);
+        if (!now) continue;
+        store.touched.add(now.scrap.id);
+        shiftItem({ kind: now.kind, item: now.item } as Selectable, old, dx, dy);
+      }
       scheduleRedraw();
     },
     end: () => done(!still),
     cancel: () => done(false),
   };
+}
+
+/** Draw a box, and select what is completely inside it. Shift adds to the selection. */
+function grabBox(e: PointerEvent): Grab {
+  const start = viewport.toImage(e.clientX, e.clientY);
+  const add = e.shiftKey;
+  return {
+    move(x, y) {
+      const p = viewport.toImage(x, y);
+      state.box = normBox(start, p) as Box;
+      drawDraft();
+    },
+    end() {
+      const box = state.box;
+      state.box = null;
+      drawDraft();
+      const store = state.store;
+      if (!store || !box) return;
+      const found = idsInside(store.doc, state.visible, box);
+      if (!found.length) return flashHint('Nothing is completely inside the box. Draw it around whole lines and symbols.');
+      state.selected = [...new Set([...(add ? selectedItems().map((s) => s.item.id) : []), ...found])];
+      state.vertex = null;
+      setTool('select');
+      refreshUi();
+    },
+    cancel() {
+      state.box = null;
+      drawDraft();
+    },
+  };
+}
+
+/** The selected lines, symbols, stations and cuts. */
+function selectedItems(): Selectable[] {
+  return state.selected.flatMap((id) => {
+    const f = state.store?.find(id);
+    return f && f.kind !== 'areas' ? [{ kind: f.kind, item: f.item } as Selectable] : [];
+  });
+}
+
+/** The dashed box around several selected items, a little larger than they are. A drag inside it moves them. */
+function groupBox(): Box | null {
+  if (state.tool !== 'select' || state.selected.length < 2) return null;
+  const b = boxAround(selectedItems());
+  const pad = GROUP_PAD / viewport.scale;
+  return b && [b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad];
+}
+
+function inGroupBox([x, y]: Pt): boolean {
+  const b = groupBox();
+  return !!b && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
 }
 
 /** Whether a pointer is over a point of the selected line (e.target is the canvas once it has captured the pointer). */
@@ -2096,7 +2210,7 @@ function handleAt(e: PointerEvent): number | null {
 }
 handlesG.addEventListener('pointerdown', (e) => {
   if (touch.addPoint || pointDrag) return; // a tap for the canvas, or a second finger
-  if (movingLine(e) && primaryLine()) return; // moves the whole line (grabLine)
+  if (movingLine(e) && primaryLine()) return; // moves the whole line (grabAt)
   const index = handleAt(e);
   if (index === null || e.button !== 0 || !state.store) return;
   e.stopPropagation();
@@ -2270,8 +2384,9 @@ svg.addEventListener('pointermove', (e) => {
   const p = viewport.toImage(e.clientX, e.clientY);
   $('coords').textContent = state.store ? cursorText(p) : surveyView.loaded ? surveyView.cursorText(p) : '–';
   lastPointer = { x: e.clientX, y: e.clientY, shift: e.shiftKey, alt: e.altKey };
+  $('stage').classList.toggle('over-group', !surveyView.loaded && inGroupBox(p));
   if (pointDrag) return;
-  if (state.tool !== 'select' && !touch.on) updateDrawSnap(p, e.shiftKey);
+  if (state.tool !== 'select' && state.tool !== 'area' && !touch.on) updateDrawSnap(p, e.shiftKey);
 });
 
 /** The cursor position: in the scrap's own units on a sheet without a scan, else in scan pixels. */
@@ -2297,7 +2412,7 @@ function updateDrawSnap(p: Pt, shift: boolean) {
 // Pressing or releasing Shift updates the snap without moving the mouse.
 for (const type of ['keydown', 'keyup'] as const) {
   window.addEventListener(type, (e) => {
-    if (e.key !== 'Shift' || state.tool === 'select' || !state.store) return;
+    if (e.key !== 'Shift' || state.tool === 'select' || state.tool === 'area' || !state.store) return;
     updateDrawSnap(viewport.toImage(lastPointer.x, lastPointer.y), type === 'keydown');
   });
 }
@@ -2690,7 +2805,7 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
 };
 
 const TOOL_KEYS: Record<string, Tool> = {
-  v: 'select', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling',
+  v: 'select', q: 'area', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling',
   g: 'slope', e: 'edge', f: 'flowstone', k: 'pencil', a: 'arrow',
   x: 'cut', s: 'station', t: 'text', d: 'shot', m: 'scale', n: 'north', u: 'up',
 };
