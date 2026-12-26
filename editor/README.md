@@ -41,7 +41,7 @@ The tool buttons on the left are grouped by type. Each group's button shows the 
 | Tool (icon) | Key | Draws |
 |---|---|---|
 | Select | V | Select a line to edit it. |
-| Select area | Q | Drag a box to select several items (see below). |
+| Area (under Select) | Q | Drag a box to select several items (see below). |
 | Wall | W | `wall`. Close it for a column. |
 | Presumed | P | `wall`, subtype `presumed` (dashed) |
 | Block | B | Closed `rock-border` (breakdown block) |
@@ -81,7 +81,7 @@ Therion's other point types come in with imported sketches (tools/topodroid). Th
 
 ### Several items at once
 
-- Press **Q** (Select area) and drag a box. It selects the lines, symbols, labels, stations and cuts that are completely inside it, in every visible scrap. Shift+drag with the Select tool does the same.
+- Press **Q** (or pick **Area** under Select) and drag a box. It selects the lines, symbols, labels, stations and cuts that are completely inside it, in every visible scrap. Shift+drag with the Select tool does the same.
 - Drag inside the dashed box to move them all; Delete (or **Delete all** in the panel) removes them. Each is one undo step. A cut moves without its cross section.
 - Shift+click an item to add it to the selection or take it out, and Shift+drag to add another box. Esc clears the selection.
 

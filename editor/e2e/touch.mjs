@@ -79,7 +79,7 @@ try {
   check((await lines()) === lines0 + 1 && /· 4 points/.test(await lineId()), 'Join ends continues the wall');
 
   // Edit it: add a point, then drag it.
-  await page.locator('[data-tool=select]').tap();
+  await pickTool(page, 'select');
   await page.locator('#actAdd').tap();
   await tap(-15, 118);
   check(/· 5 points/.test(await lineId()), 'Add point adds one to the selected line');
@@ -135,7 +135,7 @@ try {
   await page.waitForTimeout(100);
 
   // Select area: one finger draws the box, a drag inside moves the group, undo puts it back.
-  await page.locator('[data-tool=area]').tap();
+  await pickTool(page, 'area');
   await touch('touchStart', [-180, 30]);
   await touch('touchMove', [0, 90]);
   await touch('touchMove', [170, 180]);

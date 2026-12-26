@@ -1274,6 +1274,7 @@ function setTool(tool: Tool) {
 }
 
 const toolBar = new ToolBar($('tools'), (tool) => setTool(tool as Tool), () => state.tool);
+toolBar.update(state.tool);
 
 /** How to start the lines that need no more than that. The other line tools have their own hint below. */
 const LINE_HINTS: Partial<Record<Tool, string>> = {

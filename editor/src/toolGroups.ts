@@ -10,7 +10,7 @@ export class ToolBar {
   private groups: { button: HTMLButtonElement; flyout: HTMLElement; tools: string[]; shown: string }[] = [];
 
   constructor(private nav: HTMLElement, private pick: (tool: string) => void, private current: () => string) {
-    // Tools that stand alone, such as Select.
+    // Tools that stand alone, such as Text.
     for (const b of nav.querySelectorAll<HTMLButtonElement>(':scope > button[data-tool]')) {
       b.innerHTML = this.face(b.dataset.tool!, b.dataset.key, b.textContent!);
       b.onclick = () => this.choose(b.dataset.tool!);
