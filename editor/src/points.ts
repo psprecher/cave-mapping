@@ -86,7 +86,7 @@ const written = (label: string, ask: string, parse: (s: string) => string | null
 
 export const POINT_TYPES: Record<string, PointType> = {
   // Floor
-  bedrock: floor('Bedrock', COLORS.bedrock, line('M-5 0h10M0 -5v10')),
+  bedrock: floor('Bedrock', COLORS.bedrock, line('M-7 0H7M-3.5 0V-4M3.5 0V4')),
   sand: floor('Sand', COLORS.sand, dot(-4, 2) + dot(0, -3) + dot(4, 2) + dot(1, 4) + dot(-2, -1)),
   mud: floor('Mud', COLORS.mud, line('M-7 -3h5M1 -3h5M-4 3h5M3 3h4')),
   clay: floor('Clay', COLORS.mud, line('M-6 1C-5 -4 -1.5 -4 0 0S5 4 6 -1')),
