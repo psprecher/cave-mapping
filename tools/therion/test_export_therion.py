@@ -316,8 +316,8 @@ class OptionsTest(unittest.TestCase):
             try: content += zlib.decompress(m.group(1))
             except zlib.error: pass
         dots = re.findall(rb"([\d.-]+) ([\d.-]+) m\s+([\d.-]+) ([\d.-]+) l\s+S", content)
-        self.assertTrue(dots)
-        self.assertFalse([d for d in dots if d[:2] == d[2:]])
+        lengths = [round(float(x2) - float(x1), 2) for x1, y1, x2, y2 in dots if y1 == y2]
+        self.assertEqual(lengths.count(0.05), 3)  # a sand point is three dots
 
     @unittest.skipUnless(shutil.which("therion"), "therion is not installed")
     def test_combined_sheet(self):
