@@ -281,6 +281,18 @@ class OptionsTest(unittest.TestCase):
     def test_title_block_is_below_the_map(self):
         self.assertIn("  map-header 100 -8 ne", ex.export_thconfig("p.th", "p", 200, {"plan"}))
 
+    def test_maps(self):
+        maps = [{"id": "profile", "projection": "extended", "levels": [["p1/upper"], ["p1/lower", "p2/lower"]]}]
+        found = {"p1/upper": "extended", "p1/lower": "extended", "p2/lower": "extended"}
+        self.assertEqual(ex.export_maps(maps, found), [
+            "  map profile -projection extended", "    p1_upper", "    break", "    p1_lower", "    p2_lower", "  endmap"])
+        with self.assertRaises(SystemExit):
+            ex.export_maps(maps, {**found, "p2/lower": "plan"})
+        del found["p2/lower"]
+        with self.assertRaises(SystemExit):
+            ex.export_maps(maps, found)
+        self.assertIn("select profile@S", ex.export_thconfig("p.th", "p", 200, {"extended"}, maps=["profile@S"]))
+
     def test_hide_centreline(self):
         self.assertIn("  symbol-hide line survey", ex.export_thconfig("p.th", "p", 200, {"plan"}, hide_centreline=True))
         self.assertNotIn("symbol-hide", ex.export_thconfig("p.th", "p", 200, {"plan"}))

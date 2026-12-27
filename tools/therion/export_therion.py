@@ -260,7 +260,24 @@ def th_date(d):
     return d.replace("-", ".")
 
 
-def export_th(doc, survey_id, th2_names, warnings):
+def export_maps(maps, scrap_projections):
+    """The survey's maps as Therion maps, with a break between levels. scrap_projections: scrap ref -> projection."""
+    out = []
+    for m in maps:
+        for ref in (ref for level in m["levels"] for ref in level):
+            if ref not in scrap_projections:
+                raise SystemExit(f"map {m['id']}: scrap {ref} not found")
+            if scrap_projections[ref] != m["projection"]:
+                raise SystemExit(f"map {m['id']}: scrap {ref} is {scrap_projections[ref]}, not {m['projection']}")
+        out.append(f"  map {keyword(m['id'])} -projection {m['projection']}" + (f" -title {quote(m['title'])}" if m.get("title") else ""))
+        for i, level in enumerate(m["levels"]):  # from the top down
+            if i: out.append("    break")
+            out += [f"    {keyword(ref.replace('/', '_'))}" for ref in level]
+        out.append("  endmap")
+    return out
+
+
+def export_th(doc, survey_id, th2_names, warnings, map_lines=()):
     info = doc.get("survey_info") or {}
     title = info.get("title") or survey_id
     out = ["encoding utf-8", "# Made by tools/therion/export_therion.py from the cavemap scraps file. Do not edit.", ""]
@@ -309,11 +326,11 @@ def export_th(doc, survey_id, th2_names, warnings):
         out.append("  endcentreline")
     else:
         warnings.append("no survey shots in the scraps file: the scraps cannot be placed")
-    out += [f"  input {name}" for name in th2_names] + ["endsurvey", ""]
+    out += [f"  input {name}" for name in th2_names] + [*map_lines, "endsurvey", ""]
     return "\n".join(out)
 
 
-def export_thconfig(th_name, base, scale, projections, pencil=False, hide_centreline=False, combined=False):
+def export_thconfig(th_name, base, scale, projections, pencil=False, hide_centreline=False, combined=False, maps=()):
     exports = [f"export map -projection {p} -layout cavemap -o {base}{suffix}.pdf"
                for p, suffix in MAPS.items() if p in projections]
     bare = []
@@ -334,6 +351,7 @@ def export_thconfig(th_name, base, scale, projections, pencil=False, hide_centre
         "endlayout",
         "",
         *bare,
+        *[f"select {m}" for m in maps],
         *exports,
         "",
     ])
@@ -385,9 +403,10 @@ def export(scraps_path, out_dir, scale=200, others=(), hide_centreline=False, co
         others = others or scraps_beside(scraps_path, survey_id)
         if not others:
             raise SystemExit(f"{scraps_path}: no scraps file beside it has survey_ref {survey_id!r}")
-        warnings += [f"the {key} of the survey are not exported yet" for key in ("fixed", "lrud", "equates", "joins", "maps") if doc["survey"].get(key)]
+        warnings += [f"the {key} of the survey are not exported yet" for key in ("fixed", "lrud", "equates", "joins") if doc["survey"].get(key)]
     files = {} if is_survey else {f"{base}.th2": export_th2(doc, warnings)}
     projections = {s["projection"] for s in doc["scraps"]}
+    scrap_projections = {}
     for path in others:
         other, name = load(path)
         if survey_of(other) != survey_id:
@@ -396,14 +415,17 @@ def export(scraps_path, out_dir, scale=200, others=(), hide_centreline=False, co
             raise SystemExit(f"{path}: a page named {name} is already in the map")
         files[f"{name}.th2"] = export_th2(other, warnings, prefix=f"{name}_")
         projections |= {s["projection"] for s in other["scraps"]}
+        scrap_projections.update({f"{name}/{s['id']}": s["projection"] for s in other["scraps"]})
     if "elevation" in projections:
         warnings.append("projected profiles (elevation) are written to the .th2 but get no map yet")
     if combined and not projections.issuperset(MAPS):
         raise SystemExit("--combined needs both a plan and an extended profile")
-    files[f"{base}.th"] = export_th(doc, survey_id, list(files), warnings)
+    maps = (doc.get("survey") or {}).get("maps", [])
+    files[f"{base}.th"] = export_th(doc, survey_id, list(files), warnings, export_maps(maps, scrap_projections))
     files["thconfig"] = export_thconfig(f"{base}.th", base, scale, projections,
                                          pencil=any(f"line {PENCIL} " in text for text in files.values()),
-                                         hide_centreline=hide_centreline, combined=combined)
+                                         hide_centreline=hide_centreline, combined=combined,
+                                         maps=[f"{keyword(m['id'])}@{survey_id}" for m in maps])
     for name, text in files.items():
         with open(os.path.join(out_dir, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
