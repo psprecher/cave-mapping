@@ -43,6 +43,10 @@ VALUE_POINTS = ("height", "passage-height", "altitude", "dimensions", "date")  #
 HEADER_GAP = 8  # space between the map and its title block, in % of the map's height (Therion's own is 0)
 SLOPE_M = 1  # how far the lines of a slope run downhill
 PENCIL = "u:pencil"  # cm:pencil, freehand strokes: a line type of our own, drawn by the code below
+# Therion draws dots (sand, for one) as lines with no length. pdf.js, which shows PDFs in Firefox and many web
+# apps, leaves those out, so give them a length too small to see.
+DOT_CODE = ["  code metapost", "    vardef cm_dot(expr p) =", "      if pair p: (p--(p+(.05bp,0))) else: p fi", "    enddef;",
+            "    let cm_thdraw = thdraw;", "    def thdraw expr p = cm_thdraw cm_dot(p) enddef;", "  endcode"]
 PENCIL_CODE = ["  code metapost", "    def l_u_pencil(expr P) =", "      T:=identity;", "      pickup PenD;",
                "      thdraw P;", "    enddef;", '    initsymbol("l_u_pencil");', "  endcode"]
 MAPS = {"plan": "", "extended": "-extended"}  # projection -> what its PDF is called after the page id
@@ -348,6 +352,7 @@ def export_thconfig(th_name, base, scale, projections, pencil=False, hide_centre
         f"  map-header 100 -{HEADER_GAP} ne  # title block at the lower right, below the map",
         *([f"  map-comment {quote(location)}"] if location else []),
         *(["  symbol-hide line survey  # no survey legs"] if hide_centreline else []),
+        *DOT_CODE,
         *(PENCIL_CODE if pencil else []),
         "endlayout",
         "",
