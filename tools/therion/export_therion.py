@@ -40,6 +40,7 @@ ROLES = {  # cavemap role -> Therion team role
 SIZES = {"xs": "xs", "s": "s", "m": "m", "l": "l", "xl": "xl"}
 TEXT_POINTS = ("label", "remark", "continuation", "station-name")  # the point types that take -text
 VALUE_POINTS = ("height", "passage-height", "altitude", "dimensions", "date")  # the ones that take -value
+HEADER_GAP = 8  # space between the map and its title block, in % of the map's height (Therion's own is 0)
 SLOPE_M = 1  # how far the lines of a slope run downhill
 PENCIL = "u:pencil"  # cm:pencil, freehand strokes: a line type of our own, drawn by the code below
 PENCIL_CODE = ["  code metapost", "    def l_u_pencil(expr P) =", "      T:=identity;", "      pickup PenD;",
@@ -327,6 +328,7 @@ def export_thconfig(th_name, base, scale, projections, pencil=False, hide_centre
         "layout cavemap",
         f"  scale 1 {scale}",
         "  color map-fg [85]  # grey passage fill",
+        f"  map-header 100 -{HEADER_GAP} ne  # title block at the lower right, below the map",
         *(["  symbol-hide line survey  # no survey legs"] if hide_centreline else []),
         *(PENCIL_CODE if pencil else []),
         "endlayout",

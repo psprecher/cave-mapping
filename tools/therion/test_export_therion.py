@@ -278,6 +278,9 @@ class TherionRunTest(unittest.TestCase):
 
 
 class OptionsTest(unittest.TestCase):
+    def test_title_block_is_below_the_map(self):
+        self.assertIn("  map-header 100 -8 ne", ex.export_thconfig("p.th", "p", 200, {"plan"}))
+
     def test_hide_centreline(self):
         self.assertIn("  symbol-hide line survey", ex.export_thconfig("p.th", "p", 200, {"plan"}, hide_centreline=True))
         self.assertNotIn("symbol-hide", ex.export_thconfig("p.th", "p", 200, {"plan"}))
