@@ -50,7 +50,6 @@ export class ToolBar {
     flyout.hidden = true;
     flyout.setAttribute('role', 'group');
     flyout.setAttribute('aria-label', el.title);
-    flyout.innerHTML = `<div class="flyout-title">${el.title}</div>`;
     flyout.append(...el.querySelectorAll('button'));
     for (const type of POINT_TOOLS[el.dataset.points ?? ''] ?? []) {
       const t = POINT_TYPES[type];
@@ -67,6 +66,7 @@ export class ToolBar {
       b.innerHTML = this.face(tool, b.dataset.key, b.getAttribute('aria-label')!);
       b.onclick = () => this.choose(tool);
     }
+    flyout.style.setProperty('--columns', String(Math.min(tools.length, 4)));
     const button = document.createElement('button');
     button.className = 'group-button';
     button.setAttribute('aria-expanded', 'false');
