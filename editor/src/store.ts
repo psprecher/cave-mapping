@@ -323,7 +323,7 @@ export const LINE_KINDS: Record<string, LineKind> = {
   arrow: { label: 'Arrow', type: 'arrow', closed: false, prefix: 'a' },
 };
 
-/** Which line kind an existing line is, or null for types this version can't retype. */
+/** Which line kind an existing line is, or null for a type with no tool, such as an imported pit. */
 export function kindOf(line: Line): string | null {
   const found = Object.entries(LINE_KINDS).find(([, k]) => k.type === line.type && (k.subtype ?? '') === (line.subtype ?? ''));
   return found ? found[0] : null;

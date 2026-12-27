@@ -136,6 +136,32 @@ try {
   check(!errors.length, `no page errors ${errors.join('; ')}`);
   await page.close();
 
+  // Imported lines can have a type with no tool, such as pit. The panel can still change it.
+  const imported = await browser.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: shots ? 2 : 1 });
+  await imported.route((u) => u.pathname.endsWith('/book37-page10.scraps.json'), async (route) => {
+    const doc = await (await route.fetch()).json();
+    doc.scraps.find((s) => s.id === 'plan-2').lines.push({ id: 'plan-2-pit', type: 'pit', points: [[2020, 1220], [2120, 1220], [2120, 1280]] });
+    await route.fulfill({ json: doc });
+  });
+  await imported.goto(url);
+  await imported.waitForSelector('#overlay .line[data-type="pit"]', { state: 'attached' });
+  await imported.locator('#scrapList li', { hasText: 'plan-2' }).click();
+  await imported.waitForTimeout(300);
+  const at = await imported.locator('#overlay .line[data-type="pit"]').first().evaluate((g) => {
+    const p = g.querySelector('path');
+    const q = p.getPointAtLength(p.getTotalLength() / 4).matrixTransform(p.getScreenCTM());
+    return [q.x, q.y];
+  });
+  await imported.mouse.click(...at);
+  const kind = imported.locator('#lineKind');
+  check((await kind.locator('option:checked').textContent()) === 'pit' && (await kind.isEnabled()), 'a line type with no tool shows its name and can be changed');
+  await shot(imported, 'pit-type.png');
+  await kind.selectOption('ledge');
+  check((await imported.locator('#overlay .line.selected').getAttribute('data-type')) === 'floor-step', 'a pit becomes a ledge');
+  await imported.keyboard.press('Control+z');
+  check((await imported.locator('#overlay .line[data-type="pit"]').count()) > 0, 'undo makes it a pit again');
+  await imported.close();
+
   // A phone, upright: the tool bar is along the bottom and groups open above it.
   const context = await browser.newContext(devices['Pixel 7']);
   const phone = await context.newPage();
