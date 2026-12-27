@@ -325,6 +325,7 @@ A survey file holds centreline data for one or more surveys, independent of any 
 ```
 
 - `id`, `title`, `date`, `team` and `notes` are the same as in a scraps file's [survey info](#survey-info-optional). Scraps files name the `id` in `survey_ref`; tools look for that survey in the `*.survey.json` files beside them.
+- `location` (optional): where the cave is, in words to print on the map, such as "Example County, TX". It gives away roughly where the cave is, so `archive.py pack --no-locations` leaves it out.
 - Values are in the declared units, as measured: declination is not applied. `declination.value` is what to add to get true north, or `null` when it is not known. North is then magnetic north. `auto: true` asks for it to be worked out from the date and place.
 - `shots` are written as in the scraps file's [survey block](#survey-block-optional), without `source`. Shot flags follow Therion: `splay`, `duplicate`, `surface`, `approximate`.
 - `readings`: a leg measured more than once, as laser instruments do to confirm it. All readings are kept, and the shot's own values are their mean. The mean is taken of the shots as vectors, because averaging angles goes wrong around north and on steep shots.

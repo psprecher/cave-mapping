@@ -126,6 +126,14 @@ class ExportTest(unittest.TestCase):
                            check=True, capture_output=True, text=True)
             self.assertTrue(os.path.exists(os.path.join(tmp, "therion", "p.pdf")))
 
+    def test_slope_length_is_in_metres_when_the_scrap_has_a_scale(self):
+        doc = self.points_doc([])
+        slope = {"id": "sl", "type": "slope", "points": [[0, 0], [2, 0]]}
+        doc["scraps"][0].update(frame={"kind": "local", "unit": "m"}, stations=[], lines=[slope])
+        th2 = ex.export_th2(doc, [])
+        self.assertIn("-scale [100 1 m]", th2)
+        self.assertIn("    l-size 1\n  endline", th2)
+
     def test_cm_types(self):
         self.assertIn("line u:pencil -id p1 -clip off", self.th2)
         doc = {"scraps": [dict(DOC["scraps"][0], cuts=[], lines=[{"id": i, "type": "cm:odd", "points": [[0, 0], [9, 9]]} for i in "ab"])],
@@ -267,6 +275,40 @@ class TherionRunTest(unittest.TestCase):
             self.assertEqual(problems, [])
             for name in maps:
                 self.assertTrue(os.path.getsize(os.path.join(d, f"{name}.pdf")) > 10000)
+
+
+class OptionsTest(unittest.TestCase):
+    def test_title_block_is_below_the_map(self):
+        self.assertIn("  map-header 100 -8 ne", ex.export_thconfig("p.th", "p", 200, {"plan"}))
+
+    def test_maps(self):
+        maps = [{"id": "profile", "projection": "extended", "levels": [["p1/upper"], ["p1/lower", "p2/lower"]]}]
+        found = {"p1/upper": "extended", "p1/lower": "extended", "p2/lower": "extended"}
+        self.assertEqual(ex.export_maps(maps, found), [
+            "  map profile -projection extended", "    p1_upper", "    break", "    p1_lower", "    p2_lower", "  endmap"])
+        with self.assertRaises(SystemExit):
+            ex.export_maps(maps, {**found, "p2/lower": "plan"})
+        del found["p2/lower"]
+        with self.assertRaises(SystemExit):
+            ex.export_maps(maps, found)
+        self.assertIn("select profile@S", ex.export_thconfig("p.th", "p", 200, {"extended"}, maps=["profile@S"]))
+
+    def test_location(self):
+        self.assertIn('  map-comment "Example County, TX"', ex.export_thconfig("p.th", "p", 200, {"plan"}, location="Example County, TX"))
+        self.assertNotIn("map-comment", ex.export_thconfig("p.th", "p", 200, {"plan"}))
+
+    def test_hide_centreline(self):
+        self.assertIn("  symbol-hide line survey", ex.export_thconfig("p.th", "p", 200, {"plan"}, hide_centreline=True))
+        self.assertNotIn("symbol-hide", ex.export_thconfig("p.th", "p", 200, {"plan"}))
+
+    @unittest.skipUnless(shutil.which("therion"), "therion is not installed")
+    def test_combined_sheet(self):
+        archive = os.path.join(os.path.dirname(os.path.abspath(ex.__file__)), "..", "..", "samples", "surveys", "CI124_knee_print")
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, ex.__file__, archive, "-o", tmp, "--run", "--combined", "--hide-centreline"],
+                           check=True, capture_output=True, text=True)
+            pdfs = sorted(f for f in os.listdir(tmp) if f.endswith(".pdf"))
+            self.assertEqual(pdfs, [f"CI124_knee_print{s}.pdf" for s in ("-combined", "-extended", "")])
 
 
 if __name__ == "__main__":

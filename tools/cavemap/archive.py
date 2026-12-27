@@ -8,8 +8,8 @@ Usage:
   python tools/cavemap/archive.py create-cave PARENT_FOLDER ID SURVEY_ARCHIVE [...] [--title TITLE] [--reuse-stations]
 
 An archive is a folder, or a zip of one. `check` validates every file in it and the links between them.
-`pack` checks first and refuses an archive with problems. With --no-locations it leaves out fixed points,
-sources/ and output/; it cannot see a location written in notes or on a scan. `unpack` never overwrites a folder.
+`pack` checks first and refuses an archive with problems. With --no-locations it leaves out fixed
+points, a survey's location, sources/ and output/; it cannot see a location written in notes or on a scan. `unpack` never overwrites a folder.
 `create` makes a survey folder from loose files, copying them and their scans. Without a survey file it
 makes one from the shots and survey info read off the pages.
 `create-cave` copies survey archives into a new cave with strict station names, then lists the equates to add.
@@ -387,11 +387,12 @@ def check(path):
 # ---- Packing, unpacking and creating ----
 
 def without_fixed(path):
-    """A survey file's text without its fixed points, in nested surveys too."""
+    """A survey file's text without its location and fixed points, in nested surveys too."""
     doc = load(path)
 
     def strip(survey):
         survey.pop("fixed", None)
+        survey.pop("location", None)
         for nested in survey.get("surveys", []):
             strip(nested)
     for survey in doc["surveys"]:
@@ -578,7 +579,7 @@ def main(argv=None):
     p.add_argument("folder")
     p.add_argument("-o", "--out", help="zip to write (default: <id>.survey.zip or <id>.cave.zip beside the folder)")
     p.add_argument("--no-locations", action="store_true",
-                   help="leave out fixed points, sources/ and output/ (not locations in notes or on scans)")
+                   help="leave out fixed points, a survey's location, sources/ and output/ (not locations in notes or on scans)")
     p = sub.add_parser("unpack", help="unzip an archive")
     p.add_argument("zip")
     p.add_argument("-o", "--out", help="folder to put the archive's folder in (default: beside the zip)")

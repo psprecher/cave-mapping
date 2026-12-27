@@ -42,7 +42,7 @@ export function allSurveys(doc: SurveyFileDoc): { name: string; survey: SurveyEn
 }
 
 /** The order fields are written in, as in the schema. */
-const ORDER = ['id', 'title', 'date', 'team', 'notes', 'meta', 'units', 'declination', 'stations', 'shots'];
+const ORDER = ['id', 'title', 'location', 'date', 'team', 'notes', 'meta', 'units', 'declination', 'stations', 'shots'];
 
 /** Set a field, or remove it when undefined. A new one goes in its usual place, so that it isn't lost below the shots. */
 export function setField(survey: SurveyEntry, key: string, value: unknown) {

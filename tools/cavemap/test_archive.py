@@ -189,7 +189,8 @@ class ArchiveTest(unittest.TestCase):
     def test_pack_without_locations(self):
         cave = self.cave()
         survey = cave / "surveys" / "A" / "A.survey.json"
-        self.edit(survey, lambda d: d["surveys"][0].update(fixed=[{"station": "1", "longitude": 12.345678, "latitude": 1}]))
+        self.edit(survey, lambda d: d["surveys"][0].update(
+            location="Near 12.345678", fixed=[{"station": "1", "longitude": 12.345678, "latitude": 1}]))
         for name in ("sources", "output"):
             (survey.parent / name).mkdir()
             (survey.parent / name / "x.txt").write_text("12.345678")
