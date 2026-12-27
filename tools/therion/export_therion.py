@@ -60,7 +60,8 @@ COMBINED_TEX = r"""\pdfoutput=1 \pdfcompresslevel=9 \nopagenumbers
 \def\title#1{\hbox to\dimen0{\hskip 28pt\caption #1\hfil}\nointerlineskip}
 \setbox0=\vbox{\offinterlineskip\vskip 24pt
 \title{Extended profile}\hbox to\dimen0{\hfil\box1\hfil}\vskip-12pt % Therion leaves a margin around each map
-\title{Plan}\vskip-8pt\hbox to\dimen0{\hfil\box2\hfil}}
+% The plan has a white background, so it must start below its caption or a wide one covers it.
+\title{Plan}\vskip4pt\hbox to\dimen0{\hfil\box2\hfil}}
 \pdfpagewidth=\wd0 \pdfpageheight=\ht0 \advance\pdfpageheight by\dp0
 \shipout\box0 \end
 """
