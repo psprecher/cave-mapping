@@ -60,6 +60,7 @@ See the conversion notes in [docs/DATA_FORMAT.md](../../docs/DATA_FORMAT.md#conv
 - Stations on a cross section are left out: Therion does not use them.
 - A survey file's `location` is printed in the title block, under the scale bar.
 - A survey file's `maps` become Therion maps, with a `break` between their `levels`: the first level is drawn on top. A projection without a map shows all its scraps, in Therion's own order.
+- Dots, as in sand, get a length of 0.05 pt. Therion draws them as lines with no length, which pdf.js (Firefox, and the PDF preview of many web apps) does not show.
 - `cm:pencil` becomes `u:pencil`, a thin black line defined in the thconfig, not clipped to the walls because notes are often written beside them. Other `cm:` types are not exported yet (warned).
 - `flags` `duplicate`, `surface` and `approximate` are kept. A survey file's `fixed`, `lrud`, `equates` and `joins` are not exported yet (warned).
 - "Scrap outline intersects itself" from Therion means that walls cross, often a wall that runs under another. The map is still made, but the grey fill can have gaps there.

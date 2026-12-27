@@ -2,7 +2,7 @@
 
 The last test runs Therion on the Book 37 sample when `therion` is installed, and is skipped otherwise.
 """
-import json, os, shutil, subprocess, sys, tempfile, unittest
+import json, os, re, shutil, subprocess, sys, tempfile, unittest, zlib
 
 sys.path.insert(0, os.path.dirname(__file__))
 import export_therion as ex
@@ -300,6 +300,24 @@ class OptionsTest(unittest.TestCase):
     def test_hide_centreline(self):
         self.assertIn("  symbol-hide line survey", ex.export_thconfig("p.th", "p", 200, {"plan"}, hide_centreline=True))
         self.assertNotIn("symbol-hide", ex.export_thconfig("p.th", "p", 200, {"plan"}))
+
+    @unittest.skipUnless(shutil.which("therion"), "therion is not installed")
+    def test_dots_have_a_length(self):
+        doc = ExportTest().points_doc([{"type": "sand"}])
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "p.scraps.json")
+            with open(src, "w", encoding="utf-8") as f:
+                json.dump(doc, f)
+            subprocess.run([sys.executable, ex.__file__, src, "--run"], check=True, capture_output=True, text=True)
+            with open(os.path.join(tmp, "therion", "p.pdf"), "rb") as f:
+                pdf = f.read()
+        content = b""
+        for m in re.finditer(rb"stream\r?\n(.*?)endstream", pdf, re.S):
+            try: content += zlib.decompress(m.group(1))
+            except zlib.error: pass
+        dots = re.findall(rb"([\d.-]+) ([\d.-]+) m\s+([\d.-]+) ([\d.-]+) l\s+S", content)
+        self.assertTrue(dots)
+        self.assertFalse([d for d in dots if d[:2] == d[2:]])
 
     @unittest.skipUnless(shutil.which("therion"), "therion is not installed")
     def test_combined_sheet(self):
