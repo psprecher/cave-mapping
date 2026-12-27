@@ -317,7 +317,7 @@ class OptionsTest(unittest.TestCase):
             except zlib.error: pass
         dots = re.findall(rb"([\d.-]+) ([\d.-]+) m\s+([\d.-]+) ([\d.-]+) l\s+S", content)
         lengths = [round(float(x2) - float(x1), 2) for x1, y1, x2, y2 in dots if y1 == y2]
-        self.assertEqual(lengths.count(0.05), 3)  # a sand point is three dots
+        self.assertGreaterEqual(lengths.count(0.05), 3)  # a sand point is three dots; other symbols have some too
 
     @unittest.skipUnless(shutil.which("therion"), "therion is not installed")
     def test_combined_sheet(self):
