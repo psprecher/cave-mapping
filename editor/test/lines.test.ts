@@ -43,6 +43,16 @@ describe('line kinds', () => {
     expect(kindOf({ id: 'a', type: 'wall', subtype: 'clay', points: EAST })).toBeNull();
   });
 
+  it('changes a type with no tool into one that has one', () => {
+    const pit = { id: 'a', type: 'pit', closed: true, points: [[0, 10], [10, 10], [10, 0]] as Pt[] };
+    setLineKind(pit, 'ledge');
+    expect(pit).toMatchObject({ type: 'floor-step', closed: true });
+    const clay = { id: 'b', type: 'wall', subtype: 'clay', points: EAST };
+    setLineKind(clay, 'wall');
+    expect(kindOf(clay)).toBe('wall');
+    expect(clay.subtype).toBeUndefined();
+  });
+
   it('pencil lines and arrows do not stretch the scrap box', () => {
     const store = fresh();
     const scrap = store.scrap('plan-2')!;

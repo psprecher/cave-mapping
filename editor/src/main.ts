@@ -743,9 +743,9 @@ function renderLinePanel() {
   select.innerHTML = Object.entries(LINE_KINDS)
     .map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`)
     .join('');
+  // A type with no tool (pit, chimney, from an import) is listed first, and can be changed to one of ours.
   if (!kind) select.insertAdjacentHTML('afterbegin', `<option value="">${esc(line.type)}${line.subtype ? ':' + esc(line.subtype) : ''}</option>`);
   select.value = kind ?? '';
-  select.disabled = !kind;
   const closed = $<HTMLInputElement>('lineClosed');
   closed.checked = !!line.closed;
   closed.disabled = kind === 'block';
