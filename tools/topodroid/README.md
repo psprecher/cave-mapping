@@ -1,6 +1,6 @@
 # TopoDroid import
 
-[import_topodroid.py](import_topodroid.py) turns a [TopoDroid](https://github.com/marcocorvi/topodroid) survey zip into a cavemap [survey archive](../../docs/ARCHIVE_FORMAT.md). It uses only the Python standard library.
+[import_topodroid.py](import_topodroid.py) turns a [TopoDroid](https://github.com/marcocorvi/topodroid) survey zip into a cavemap [survey archive](../../docs/ARCHIVE_FORMAT.md). It uses only the Python standard library. For the whole way from a zip to a finished map, see [From a TopoDroid survey to a Therion map](../../docs/TOPODROID_TO_THERION.md).
 
 ```
 python tools/topodroid/import_topodroid.py My_Cave.zip
