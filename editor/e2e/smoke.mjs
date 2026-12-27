@@ -36,6 +36,12 @@ try {
   const lines0 = await page.locator('#overlay .line').count();
   check(lines0 > 20, `opens Book 37 with ${lines0} lines drawn`);
 
+  // A hosting page in dark mode sets a dark scheme on the root: text stays dark on our light controls.
+  await page.evaluate(() => (document.documentElement.style.colorScheme = 'dark'));
+  const light = await page.evaluate(() => [...document.querySelectorAll('button:not(#actFinish), input, select, textarea')].filter((el) => /^rgba?\(255, 255, 255/.test(getComputedStyle(el).color)).length);
+  check(light === 0, `no white text on buttons and fields in dark mode (${light})`);
+  await page.evaluate(() => (document.documentElement.style.colorScheme = ''));
+
   // Focus plan-2 and draw a wall: three clicks and Enter.
   await page.locator('#scrapList li', { hasText: 'plan-2' }).click();
   await page.waitForTimeout(300);
