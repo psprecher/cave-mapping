@@ -293,6 +293,10 @@ class OptionsTest(unittest.TestCase):
             ex.export_maps(maps, found)
         self.assertIn("select profile@S", ex.export_thconfig("p.th", "p", 200, {"extended"}, maps=["profile@S"]))
 
+    def test_location(self):
+        self.assertIn('  map-comment "Example County, TX"', ex.export_thconfig("p.th", "p", 200, {"plan"}, location="Example County, TX"))
+        self.assertNotIn("map-comment", ex.export_thconfig("p.th", "p", 200, {"plan"}))
+
     def test_hide_centreline(self):
         self.assertIn("  symbol-hide line survey", ex.export_thconfig("p.th", "p", 200, {"plan"}, hide_centreline=True))
         self.assertNotIn("symbol-hide", ex.export_thconfig("p.th", "p", 200, {"plan"}))

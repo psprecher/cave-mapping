@@ -58,6 +58,7 @@ See the conversion notes in [docs/DATA_FORMAT.md](../../docs/DATA_FORMAT.md#conv
 - The centreline uses the survey file's declination. Without one it uses `declination 0`: sketch north is magnetic north. Vertical shots are written `- down` / `- up`; a shot missing a reading is left out with a comment (Book 37: the "Dive line" splay, which has no inclination).
 - Scraps without a scan are written in cm with `-scale [100 1 m]`, since they are to scale already. A cross section goes at its cut's `section_at`, or just past the end of the cut.
 - Stations on a cross section are left out: Therion does not use them.
+- A survey file's `location` is printed in the title block, under the scale bar.
 - A survey file's `maps` become Therion maps, with a `break` between their `levels`: the first level is drawn on top. A projection without a map shows all its scraps, in Therion's own order.
 - `cm:pencil` becomes `u:pencil`, a thin black line defined in the thconfig, not clipped to the walls because notes are often written beside them. Other `cm:` types are not exported yet (warned).
 - `flags` `duplicate`, `surface` and `approximate` are kept. A survey file's `fixed`, `lrud`, `equates` and `joins` are not exported yet (warned).

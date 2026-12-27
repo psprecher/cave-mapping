@@ -55,8 +55,8 @@ COMBINED_TEX = r"""\pdfoutput=1 \pdfcompresslevel=9 \nopagenumbers
 \dimen0=\wd1 \ifdim\wd2>\dimen0 \dimen0=\wd2 \fi
 \def\title#1{\hbox to\dimen0{\hskip 28pt\caption #1\hfil}\nointerlineskip}
 \setbox0=\vbox{\offinterlineskip\vskip 24pt
-\title{Extended profile}\hbox to\dimen0{\hfil\box1\hfil}\vskip 12pt
-\title{Plan}\hbox to\dimen0{\hfil\box2\hfil}}
+\title{Extended profile}\hbox to\dimen0{\hfil\box1\hfil}\vskip-12pt % Therion leaves a margin around each map
+\title{Plan}\vskip-8pt\hbox to\dimen0{\hfil\box2\hfil}}
 \pdfpagewidth=\wd0 \pdfpageheight=\ht0 \advance\pdfpageheight by\dp0
 \shipout\box0 \end
 """
@@ -330,7 +330,7 @@ def export_th(doc, survey_id, th2_names, warnings, map_lines=()):
     return "\n".join(out)
 
 
-def export_thconfig(th_name, base, scale, projections, pencil=False, hide_centreline=False, combined=False, maps=()):
+def export_thconfig(th_name, base, scale, projections, pencil=False, hide_centreline=False, combined=False, maps=(), location=None):
     exports = [f"export map -projection {p} -layout cavemap -o {base}{suffix}.pdf"
                for p, suffix in MAPS.items() if p in projections]
     bare = []
@@ -346,6 +346,7 @@ def export_thconfig(th_name, base, scale, projections, pencil=False, hide_centre
         f"  scale 1 {scale}",
         "  color map-fg [85]  # grey passage fill",
         f"  map-header 100 -{HEADER_GAP} ne  # title block at the lower right, below the map",
+        *([f"  map-comment {quote(location)}"] if location else []),
         *(["  symbol-hide line survey  # no survey legs"] if hide_centreline else []),
         *(PENCIL_CODE if pencil else []),
         "endlayout",
@@ -425,7 +426,8 @@ def export(scraps_path, out_dir, scale=200, others=(), hide_centreline=False, co
     files["thconfig"] = export_thconfig(f"{base}.th", base, scale, projections,
                                          pencil=any(f"line {PENCIL} " in text for text in files.values()),
                                          hide_centreline=hide_centreline, combined=combined,
-                                         maps=[f"{keyword(m['id'])}@{survey_id}" for m in maps])
+                                         maps=[f"{keyword(m['id'])}@{survey_id}" for m in maps],
+                                         location=info.get("location"))
     for name, text in files.items():
         with open(os.path.join(out_dir, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)

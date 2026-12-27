@@ -238,6 +238,10 @@
           "type": "string",
           "description": "The survey's title as written, e.g. cave and passage."
         },
+        "location": {
+          "type": "string",
+          "description": "Where the cave is, in words to print on the map, e.g. county and state."
+        },
         "date": {
           "type": "string",
           "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$",

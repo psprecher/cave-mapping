@@ -124,7 +124,7 @@ python tools/cavemap/archive.py create out page10.scraps.json page11.scraps.json
 
 `create-cave` copies survey archives, folders or zips, into a new cave and lists the equates that are missing, ready to paste into the cave file. `--reuse-stations` turns strict station names off.
 
-`pack` includes everything, so the zip can give away where a cave is. `pack --no-locations` leaves out fixed points, `sources/` and `output/`. It cannot see a location written in notes, comments or on a scan, so check those before sharing.
+`pack` includes everything, so the zip can give away where a cave is. `pack --no-locations` leaves out fixed points, a survey's `location`, `sources/` and `output/`. It cannot see a location written in notes, comments or on a scan, so check those before sharing.
 
 `create` makes a survey archive from loose files, which stay as they are. Without a survey file it makes one from the shots and survey info read off the pages.
 
