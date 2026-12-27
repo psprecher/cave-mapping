@@ -147,12 +147,15 @@ def export_th2(doc, warnings, prefix=""):
         opts = [f"-projection {proj}"]
         if scrap.get("title"): opts.append(f"-title {quote(scrap['title'])}")
         # A plan or profile on a scan is scaled by its stations. One without a scan is drawn to scale already.
+        # Therion reads the length of a slope in the units that -scale gives, metres, or else in drawing units.
+        slope_size = SLOPE_M * fr.px_per_m if fr.px_per_m else 40
         if proj == "none" or fr.local:
             s = fr.scale_option()
             if s is None:
                 warnings.append(f"{scrap['id']}: no px_per_m in the calibration, so the cross section is unscaled")
             else:
                 opts.append(s)
+                slope_size = SLOPE_M
         out += comment((scrap.get("meta") or {}).get("note", ""))
         out.append(f"scrap {key(scrap['id'])} " + " ".join(opts))
 
@@ -184,8 +187,8 @@ def export_th2(doc, warnings, prefix=""):
             out += ["  " + c for c in comment((line.get("meta") or {}).get("note", ""))]
             out.append("  line " + " ".join(opts))
             out += [f"    {fr.xy(p)}" for p in line["points"]]
-            # Therion stops on a slope with no length. It is in drawing units, set on any point.
-            if typ == "slope": out.append(f"    l-size {num(SLOPE_M * fr.px_per_m) if fr.px_per_m else 40}")
+            # Therion stops on a slope with no length. It can be set on any point.
+            if typ == "slope": out.append(f"    l-size {num(slope_size)}")
             out.append("  endline")
 
         for area in scrap.get("areas", []):

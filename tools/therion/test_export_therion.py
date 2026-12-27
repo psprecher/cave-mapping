@@ -126,6 +126,14 @@ class ExportTest(unittest.TestCase):
                            check=True, capture_output=True, text=True)
             self.assertTrue(os.path.exists(os.path.join(tmp, "therion", "p.pdf")))
 
+    def test_slope_length_is_in_metres_when_the_scrap_has_a_scale(self):
+        doc = self.points_doc([])
+        slope = {"id": "sl", "type": "slope", "points": [[0, 0], [2, 0]]}
+        doc["scraps"][0].update(frame={"kind": "local", "unit": "m"}, stations=[], lines=[slope])
+        th2 = ex.export_th2(doc, [])
+        self.assertIn("-scale [100 1 m]", th2)
+        self.assertIn("    l-size 1\n  endline", th2)
+
     def test_cm_types(self):
         self.assertIn("line u:pencil -id p1 -clip off", self.th2)
         doc = {"scraps": [dict(DOC["scraps"][0], cuts=[], lines=[{"id": i, "type": "cm:odd", "points": [[0, 0], [9, 9]]} for i in "ab"])],
