@@ -10,7 +10,7 @@ export class ToolBar {
   private groups: { button: HTMLButtonElement; flyout: HTMLElement; tools: string[]; shown: string }[] = [];
 
   constructor(private nav: HTMLElement, private pick: (tool: string) => void, private current: () => string) {
-    // Tools that stand alone, such as Select.
+    // Tools that stand alone, such as Text.
     for (const b of nav.querySelectorAll<HTMLButtonElement>(':scope > button[data-tool]')) {
       b.innerHTML = this.face(b.dataset.tool!, b.dataset.key, b.textContent!);
       b.onclick = () => this.choose(b.dataset.tool!);
@@ -50,7 +50,6 @@ export class ToolBar {
     flyout.hidden = true;
     flyout.setAttribute('role', 'group');
     flyout.setAttribute('aria-label', el.title);
-    flyout.innerHTML = `<div class="flyout-title">${el.title}</div>`;
     flyout.append(...el.querySelectorAll('button'));
     for (const type of POINT_TOOLS[el.dataset.points ?? ''] ?? []) {
       const t = POINT_TYPES[type];
@@ -67,6 +66,7 @@ export class ToolBar {
       b.innerHTML = this.face(tool, b.dataset.key, b.getAttribute('aria-label')!);
       b.onclick = () => this.choose(tool);
     }
+    flyout.style.setProperty('--columns', String(Math.min(tools.length, 4)));
     const button = document.createElement('button');
     button.className = 'group-button';
     button.setAttribute('aria-expanded', 'false');

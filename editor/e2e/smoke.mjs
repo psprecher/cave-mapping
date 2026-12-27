@@ -36,6 +36,12 @@ try {
   const lines0 = await page.locator('#overlay .line').count();
   check(lines0 > 20, `opens Book 37 with ${lines0} lines drawn`);
 
+  // A hosting page in dark mode sets a dark scheme on the root: text stays dark on our light controls.
+  await page.evaluate(() => (document.documentElement.style.colorScheme = 'dark'));
+  const light = await page.evaluate(() => [...document.querySelectorAll('button:not(#actFinish), input, select, textarea')].filter((el) => /^rgba?\(255, 255, 255/.test(getComputedStyle(el).color)).length);
+  check(light === 0, `no white text on buttons and fields in dark mode (${light})`);
+  await page.evaluate(() => (document.documentElement.style.colorScheme = ''));
+
   // Focus plan-2 and draw a wall: three clicks and Enter.
   await page.locator('#scrapList li', { hasText: 'plan-2' }).click();
   await page.waitForTimeout(300);
@@ -78,6 +84,98 @@ try {
   await page.keyboard.press('Control+z');
   check(Math.abs((await handles.nth(1).boundingBox()).x - h.x) < 1, 'undo puts the point back');
   await page.keyboard.press('Control+y');
+
+  // Drag the line itself: all of it moves, the view does not.
+  const centers = async () => (await page.locator('#handles circle').evaluateAll((els) => els.map((c) => c.getBoundingClientRect()).map((r) => [r.x + r.width / 2, r.y + r.height / 2])));
+  const view = () => page.locator('#view').getAttribute('transform');
+  const drag = async ([x, y], dx, dy) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForTimeout(50);
+  };
+  const shifted = (a, b, dx, dy) => a.length === b.length && a.every(([x, y], i) => Math.abs(b[i][0] - x - dx) < 2 && Math.abs(b[i][1] - y - dy) < 2);
+  const middle = ([a, b]) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const c0 = await centers(), v0 = await view();
+  await drag(middle(c0), 40, 25);
+  const c1 = await centers();
+  check(shifted(c0, c1, 40, 25) && (await view()) === v0, 'dragging the selected line moves all of it, not the view');
+  await page.keyboard.down('Control');
+  await drag(c1[1], -40, -25);
+  check(shifted(c1, await centers(), -40, -25), 'Ctrl+drag on a point moves the whole line');
+  await page.mouse.click(...c0[1]);
+  await page.keyboard.up('Control');
+  check((await handles.count()) === 3, 'Ctrl+click on a point keeps the line selected');
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  check(shifted(c0, await centers(), 0, 0), 'each move is one undo step');
+
+  // Split it at its middle point with /, then undo.
+  const beforeSplit = await page.locator('#overlay .line').count();
+  await page.mouse.click(...c0[0]);
+  check(await page.locator('#splitLine').isDisabled(), 'an end point can not be split at');
+  await page.mouse.click(...c0[1]);
+  check(/splits the line here/.test(await page.locator('#hint').textContent()), 'selecting a point says how to split');
+  if (process.env.SPLIT_PNG) await page.screenshot({ path: process.env.SPLIT_PNG + '-1.png' });
+  await page.keyboard.press('/');
+  check((await page.locator('#overlay .line').count()) === beforeSplit + 1 && (await handles.count()) === 2, '/ splits the line at the point');
+  if (process.env.SPLIT_PNG) {
+    await drag(middle(await centers()), -30, -50);
+    await page.screenshot({ path: process.env.SPLIT_PNG + '-2.png' });
+    await page.keyboard.press('Control+z');
+  }
+  await page.keyboard.press('Control+z');
+  check((await page.locator('#overlay .line').count()) === beforeSplit && (await handles.count()) === 3, 'undo puts it back together');
+
+  // A line that is not selected stays put: the drag pans.
+  await page.keyboard.press('Escape');
+  await drag(middle(c0), 30, 0);
+  check((await view()) !== v0, 'dragging a line that is not selected pans');
+  await drag([cx + 300, cy + 200], -30, 0);
+
+  // Select an area: a box around the wall and a second one, moved and deleted together.
+  await page.keyboard.press('w');
+  await page.waitForTimeout(600);
+  await page.mouse.click(cx - 140, cy - 130);
+  await page.mouse.click(cx - 100, cy - 140);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('q');
+  const v1 = await view();
+  const selected = () => page.locator('#overlay .item.selected').count();
+  await page.mouse.move(cx - 165, cy - 160);
+  await page.mouse.down();
+  await page.mouse.move(cx + 80, cy - 40, { steps: 5 });
+  check((await page.locator('#draft .select-box').count()) === 1, 'the Area tool draws a box');
+  await page.mouse.up();
+  const groupN = await selected();
+  check(groupN >= 2 && (await view()) === v1 && (await page.locator('#groupSection').isVisible()), `and selects what is inside (${await page.locator('#groupCount').textContent()})`);
+  if (process.env.AREA_PNG) await page.screenshot({ path: process.env.AREA_PNG });
+  const gb = async () => { const b = await page.locator('#handles .group-box').boundingBox(); return [b.x, b.y]; };
+  const g0 = await gb();
+  const paths = () => page.locator('#overlay .item.selected').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => [r.x, r.y]));
+  const q0 = await paths();
+  await drag([g0[0] + 5, g0[1] + 5], 30, 40);
+  check(shifted([g0], [await gb()], 30, 40) && shifted(q0, await paths(), 30, 40) && (await view()) === v1, 'dragging inside the group box moves all of them');
+  await page.keyboard.press('Control+z');
+  check(shifted(q0, await paths(), 0, 0) && (await selected()) === groupN, 'one undo puts them all back');
+  await page.keyboard.down('Shift');
+  await page.mouse.click(cx - 120, cy - 135);
+  check((await selected()) === groupN - 1, 'Shift+click takes one out');
+  await page.mouse.click(cx - 120, cy - 135);
+  await page.keyboard.up('Shift');
+  check((await selected()) === groupN, 'and adds it again');
+  const nAll = await page.locator('#overlay .item').count();
+  await page.keyboard.press('Delete');
+  check((await page.locator('#overlay .item').count()) === nAll - groupN, 'Delete removes the group');
+  await page.keyboard.press('Control+z'); // the delete
+  await page.keyboard.press('Control+z'); // the second wall
+  await page.keyboard.press('Escape');
+  await page.keyboard.down('Shift');
+  await drag([cx - 165, cy - 160], 245, 120);
+  await page.keyboard.up('Shift');
+  check((await selected()) === groupN - 1, 'Shift+drag with Select draws a box too');
+  await page.keyboard.press('Escape');
 
   // Pan: a drag on empty paper moves the view and adds nothing.
   await page.keyboard.press('w');

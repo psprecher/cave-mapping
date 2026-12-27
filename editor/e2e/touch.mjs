@@ -79,7 +79,7 @@ try {
   check((await lines()) === lines0 + 1 && /· 4 points/.test(await lineId()), 'Join ends continues the wall');
 
   // Edit it: add a point, then drag it.
-  await page.locator('[data-tool=select]').tap();
+  await pickTool(page, 'select');
   await page.locator('#actAdd').tap();
   await tap(-15, 118);
   check(/· 5 points/.test(await lineId()), 'Add point adds one to the selected line');
@@ -103,6 +103,61 @@ try {
   await page.waitForTimeout(100);
   const [, hy2] = await handle();
   check(hy2 < hy - 12, 'drags a point with a finger beside it');
+
+  // Move line: a drag on the line, also on its points, moves all of it. Then split at a tapped point.
+  const all = () => page.locator('#handles circle:not(.grab)').evaluateAll((els) => els.map((c) => [Number(c.getAttribute('cx')), Number(c.getAttribute('cy'))]));
+  const same = (a, b, dx, dy) => a.length === b.length && a.every(([x, y], i) => Math.abs(b[i][0] - x - dx) < 2 && Math.abs(b[i][1] - y - dy) < 2);
+  const a0 = await all();
+  await page.locator('#actMove').tap();
+  if (shots) await page.screenshot({ path: `${shots}/phone-move.png` });
+  await touch('touchStart', [hx, hy2]);
+  for (const k of [15, 30, 40]) await touch('touchMove', [hx, hy2 + k]);
+  await touch('touchEnd');
+  await page.waitForTimeout(100);
+  check(same(a0, await all(), 0, 40), 'Move line drags the whole line');
+  // A second finger turns it into a pinch and puts the line back.
+  await page.locator('#undo').tap();
+  await page.waitForTimeout(100);
+  await touch('touchStart', [hx, hy2]);
+  await touch('touchMove', [hx, hy2 + 30]);
+  await touch('touchStart', [hx, hy2 + 30], [hx + 60, hy2 - 60]);
+  await touch('touchEnd');
+  await page.waitForTimeout(100);
+  check(same(a0, await all(), 0, 0), 'a second finger puts the line back');
+  await page.locator('#actMove').tap();
+  await page.waitForTimeout(700);
+  const nl = await lines();
+  await tap(hx, hy2);
+  await page.locator('#actSplit').tap();
+  check((await lines()) === nl + 1, 'Split here splits at the tapped point');
+  await page.locator('#undo').tap();
+  check((await lines()) === nl, 'and undo joins it again');
+  await page.waitForTimeout(100);
+
+  // Select area: one finger draws the box, a drag inside moves the group, undo puts it back.
+  await pickTool(page, 'area');
+  await touch('touchStart', [-180, 30]);
+  await touch('touchMove', [0, 90]);
+  await touch('touchMove', [170, 180]);
+  await touch('touchEnd');
+  await page.waitForTimeout(100);
+  const n = await page.locator('#overlay .item.selected').count();
+  check(n > 1, `a finger selects an area (${n} items)`);
+  if (shots) await page.screenshot({ path: `${shots}/phone-area.png` });
+  const gb = () => page.locator('#handles .group-box').boundingBox();
+  const g0 = await gb();
+  const inside = [g0.x + g0.width / 2 - cx, g0.y + g0.height / 2 - cy];
+  await touch('touchStart', inside);
+  for (const k of [15, 30]) await touch('touchMove', [inside[0], inside[1] - k]);
+  await touch('touchEnd');
+  await page.waitForTimeout(100);
+  check(Math.abs((await gb()).y - g0.y + 30) < 2, 'and moves it');
+  await page.locator('#undo').tap();
+  check(Math.abs((await gb()).y - g0.y) < 2, 'undo puts the group back');
+  await page.waitForTimeout(700);
+  await tap(a0[3][0] - a0[1][0] + hx, a0[3][1] - a0[1][1] + hy2); // the end of the wall, clear of the other lines
+  check(/· 4 points/.test(await lineId()), 'a tap inside the group selects one item');
+  await page.waitForTimeout(100);
 
   // A pinch that starts on a point zooms, and leaves the point where it was.
   const zoom = async () => parseFloat(await page.locator('#zoomLevel').textContent());

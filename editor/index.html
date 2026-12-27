@@ -38,7 +38,10 @@
     <main class="workspace">
       <!-- Each group is one button that opens its tools (toolGroups.ts, which adds the point tools: POINT_TOOLS in points.ts) -->
       <nav class="tools" id="tools">
-        <button data-tool="select" data-key="V" class="on" aria-label="Select" title="Select (V): pick a line to edit it. Drag a point to move it, Alt+click a line to add a point.">Select</button>
+        <div class="tool-group" data-name="Select" title="Select one item, or several with a box">
+          <button data-tool="select" data-key="V" aria-label="Select" title="Select (V): pick a line to edit it. Drag a point to move it, Alt+click a line to add a point.">Select</button>
+          <button data-tool="area" data-key="Q" aria-label="Area" title="Select area (Q): drag a box around several items to move or delete them together. Shift+drag does the same with the Select tool.">Select area</button>
+        </div>
         <div class="tool-group" data-name="Lines" title="Walls, ledges, blocks and other lines">
           <button data-tool="wall" data-key="W" aria-label="Wall" title="Wall (W): click points, Enter or double-click to finish. Hold Shift to snap to a line end and join it, or to the first point to close it (a column).">Wall</button>
           <button data-tool="presumed" data-key="P" aria-label="Presumed wall" title="Presumed wall (P): a dashed wall.">Presumed</button>
@@ -94,6 +97,8 @@
             <button id="actClose">Close shape</button>
             <button id="actBack">Undo point</button>
             <button id="actAdd" aria-pressed="false">Add point</button>
+            <button id="actMove" aria-pressed="false">Move line</button>
+            <button id="actSplit">Split here</button>
             <button id="actSnap" aria-pressed="false">Join ends</button>
             <button id="actGrid" aria-pressed="true">Snap to grid</button>
             <button id="actCancel">Cancel</button>
@@ -172,6 +177,13 @@
             <div class="row"><button id="deleteScrap" class="small">Delete scrap</button></div>
           </div>
         </section>
+        <section id="groupSection" hidden>
+          <h2>Selected items</h2>
+          <div class="form">
+            <div id="groupCount" class="mono"></div>
+            <div class="row wrap"><button id="deleteGroup" class="small" title="Delete all of them (Delete)">Delete all</button></div>
+          </div>
+        </section>
         <section id="lineSection" hidden>
           <h2>Selected line</h2>
           <div class="form">
@@ -181,7 +193,7 @@
             <div id="lineMeta" class="mono sub"></div>
             <div class="row wrap">
               <button id="reverseLine" class="small" title="Reverse the point order (R)">Reverse</button>
-              <button id="splitLine" class="small" title="Split the line at the selected point">Split here</button>
+              <button id="splitLine" class="small" title="Split the line at the selected point (/)">Split here</button>
               <button id="deletePoint" class="small" title="Delete the selected point">Delete point</button>
               <button id="deleteLine" class="small" title="Delete the line (Delete)">Delete line</button>
               <button id="confirmLine" class="small" title="Mark as checked by a person">Confirm</button>

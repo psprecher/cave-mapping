@@ -24,8 +24,12 @@ const SAMPLES: Record<string, Pt[]> = {
 /** The Select tool: the usual pointer arrow. */
 const ARROW = `<path d="M17 4 L17 22 L21.5 17.5 L25 25 L28 23.6 L24.5 16.3 L30.5 16 Z" fill="#222" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>`;
 
+/** The Area tool: a dashed box with the pointer at its corner. */
+const AREA = `<rect x="6" y="4" width="26" height="17" fill="rgba(26,35,126,0.08)" stroke="#1a237e" stroke-width="1.5" stroke-dasharray="4 3"/><g transform="translate(16.5 8.5) scale(0.78)">${ARROW}</g>`;
+
 export function toolIcon(tool: string): string {
   let body = ARROW;
+  if (tool === 'area') body = AREA;
   const kind = LINE_KINDS[tool];
   const type = toolPoint(tool);
   if (type) {

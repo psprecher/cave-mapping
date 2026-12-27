@@ -388,6 +388,13 @@ export function deletePoint(line: Line, index: number): boolean {
   return true;
 }
 
+/** Put a line at `from` (its points before the move) shifted by a whole number of pixels, so its shape stays exact. */
+export function moveLine(line: Line, from: Pt[], dx: number, dy: number) {
+  const [x, y] = [Math.round(dx), Math.round(dy)];
+  line.points = from.map((p) => [p[0] + x, p[1] + y]);
+  touchItem(line);
+}
+
 export function reverseLine(line: Line) {
   line.points.reverse();
   touchItem(line);
@@ -399,6 +406,11 @@ export function setClosed(line: Line, closed: boolean): boolean {
   orientTicksInward(line);
   touchItem(line);
   return true;
+}
+
+/** Whether a line can be split at a point: anywhere on a closed line, but not at the ends of an open one. */
+export function canSplit(line: Line, index: number | null): index is number {
+  return index !== null && (!!line.closed || (index > 0 && index < line.points.length - 1));
 }
 
 /**
@@ -413,7 +425,7 @@ export function splitLine(store: Store, scrap: Scrap, line: Line, index: number)
     touchItem(line);
     return null;
   }
-  if (index <= 0 || index >= pts.length - 1) return null;
+  if (!canSplit(line, index)) return null;
   const prefix = /^(.*?)(\d+)$/.exec(line.id)?.[1] ?? `${line.id}-`;
   const second: Line = JSON.parse(JSON.stringify(line));
   second.id = store.newId(prefix);
@@ -423,6 +435,11 @@ export function splitLine(store: Store, scrap: Scrap, line: Line, index: number)
   touchItem(second);
   const list = scrap.lines!;
   list.splice(list.indexOf(line) + 1, 0, second);
+  // An area bordered by the line is now bordered by both parts.
+  for (const area of scrap.areas ?? []) {
+    const k = area.border.indexOf(line.id);
+    if (k >= 0) area.border.splice(k + 1, 0, second.id);
+  }
   return second;
 }
 
