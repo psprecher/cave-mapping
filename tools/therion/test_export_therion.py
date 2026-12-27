@@ -277,5 +277,20 @@ class TherionRunTest(unittest.TestCase):
                 self.assertTrue(os.path.getsize(os.path.join(d, f"{name}.pdf")) > 10000)
 
 
+class OptionsTest(unittest.TestCase):
+    def test_hide_centreline(self):
+        self.assertIn("  symbol-hide line survey", ex.export_thconfig("p.th", "p", 200, {"plan"}, hide_centreline=True))
+        self.assertNotIn("symbol-hide", ex.export_thconfig("p.th", "p", 200, {"plan"}))
+
+    @unittest.skipUnless(shutil.which("therion"), "therion is not installed")
+    def test_combined_sheet(self):
+        archive = os.path.join(os.path.dirname(os.path.abspath(ex.__file__)), "..", "..", "samples", "surveys", "CI124_knee_print")
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, ex.__file__, archive, "-o", tmp, "--run", "--combined", "--hide-centreline"],
+                           check=True, capture_output=True, text=True)
+            pdfs = sorted(f for f in os.listdir(tmp) if f.endswith(".pdf"))
+            self.assertEqual(pdfs, [f"CI124_knee_print{s}.pdf" for s in ("-combined", "-extended", "")])
+
+
 if __name__ == "__main__":
     unittest.main()

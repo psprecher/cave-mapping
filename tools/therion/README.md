@@ -42,7 +42,7 @@ python tools/therion/export_therion.py My_Cave/My_Cave.survey.json --run --png
 
 A cave archive cannot be exported as a whole yet.
 
-Every run rewrites these files, so the process is repeatable: change the scraps file (or this script), then run the command again. Don't edit the output by hand. `--scale N` sets the map scale (default 1:200), and `-o DIR` writes somewhere else. The script fails if Therion reports an error, and prints any Therion warnings.
+Every run rewrites these files, so the process is repeatable: change the scraps file (or this script), then run the command again. Don't edit the output by hand. `--hide-centreline` leaves the survey legs (the lines at the stations) off the maps, and `--combined` also makes `<id>-combined.pdf`, one sheet with the extended profile above the plan at the same scale. `--scale N` sets the map scale (default 1:200), and `-o DIR` writes somewhere else. The script fails if Therion reports an error, and prints any Therion warnings.
 
 Tests: `python -m unittest discover tools/therion` (the last test runs Therion on Book 37 when it is installed).
 

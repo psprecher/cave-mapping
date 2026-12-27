@@ -19,12 +19,16 @@ names the survey, or only the ones given with --with. A survey archive (docs/ARC
 file and the scraps files in its scraps/ folder.
 All of these are rewritten on every run, so change the scraps file or this script, never the output.
 
+--hide-centreline leaves the survey legs off the maps; the stations stay.
+--combined (with --run) also makes <page>-combined.pdf, one sheet with the extended profile above the plan,
+both at the map scale. Therion cannot put two projections on a map, so pdftex (which it needs anyway) joins them.
+
 --run runs `therion` in the output folder (install it with `sudo apt install therion`) and fails if Therion
 reports an error. --png also writes <page>.png from the PDF with pdftoppm (poppler-utils).
 
 The mapping follows docs/DATA_FORMAT.md, "Conversion notes". Uses only the standard library.
 """
-import argparse, collections, glob, json, math, os, re, shutil, subprocess, sys
+import argparse, collections, glob, json, math, os, re, shutil, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cavemap"))
 from archive import ArchiveError, is_archive, main_file, open_archive
@@ -41,6 +45,20 @@ PENCIL = "u:pencil"  # cm:pencil, freehand strokes: a line type of our own, draw
 PENCIL_CODE = ["  code metapost", "    def l_u_pencil(expr P) =", "      T:=identity;", "      pickup PenD;",
                "      thdraw P;", "    enddef;", '    initsymbol("l_u_pencil");', "  endcode"]
 MAPS = {"plan": "", "extended": "-extended"}  # projection -> what its PDF is called after the page id
+BARE = "-extended-bare"  # the profile without its title block, for the combined sheet, which has the plan's
+COMBINED_TEX = r"""\pdfoutput=1 \pdfcompresslevel=9 \nopagenumbers
+\pdfhorigin=0pt \pdfvorigin=0pt \hoffset=0pt \voffset=0pt \parindent=0pt
+\font\caption=cmss12 scaled 1200
+\pdfximage{profile.pdf}\setbox1=\hbox{\pdfrefximage\pdflastximage}
+\pdfximage{plan.pdf}\setbox2=\hbox{\pdfrefximage\pdflastximage}
+\dimen0=\wd1 \ifdim\wd2>\dimen0 \dimen0=\wd2 \fi
+\def\title#1{\hbox to\dimen0{\hskip 28pt\caption #1\hfil}\nointerlineskip}
+\setbox0=\vbox{\offinterlineskip\vskip 24pt
+\title{Extended profile}\hbox to\dimen0{\hfil\box1\hfil}\vskip 12pt
+\title{Plan}\hbox to\dimen0{\hfil\box2\hfil}}
+\pdfpagewidth=\wd0 \pdfpageheight=\ht0 \advance\pdfpageheight by\dp0
+\shipout\box0 \end
+"""
 LOCAL_UNITS_PER_M = 100  # .th2 coordinates of scraps without a scan are in cm
 MIN_PIECE_M = 0.2  # open wall pieces shorter than this are left out; Therion bridges the gap in the outline
 
@@ -294,9 +312,13 @@ def export_th(doc, survey_id, th2_names, warnings):
     return "\n".join(out)
 
 
-def export_thconfig(th_name, base, scale, projections, pencil=False):
+def export_thconfig(th_name, base, scale, projections, pencil=False, hide_centreline=False, combined=False):
     exports = [f"export map -projection {p} -layout cavemap -o {base}{suffix}.pdf"
                for p, suffix in MAPS.items() if p in projections]
+    bare = []
+    if combined:
+        bare = ["layout cavemap-bare", "  copy cavemap", "  map-header 0 0 off", "endlayout", ""]
+        exports.append(f"export map -projection extended -layout cavemap-bare -o {base}{BARE}.pdf")
     return "\n".join([
         "# Made by tools/therion/export_therion.py. Do not edit: change the script's options instead.",
         "encoding utf-8",
@@ -305,9 +327,11 @@ def export_thconfig(th_name, base, scale, projections, pencil=False):
         "layout cavemap",
         f"  scale 1 {scale}",
         "  color map-fg [85]  # grey passage fill",
+        *(["  symbol-hide line survey  # no survey legs"] if hide_centreline else []),
         *(PENCIL_CODE if pencil else []),
         "endlayout",
         "",
+        *bare,
         *exports,
         "",
     ])
@@ -345,7 +369,7 @@ def map_names(base, projections):
     return [base + suffix for p, suffix in MAPS.items() if p in projections]
 
 
-def export(scraps_path, out_dir, scale=200, others=()):
+def export(scraps_path, out_dir, scale=200, others=(), hide_centreline=False, combined=False):
     """Write the Therion project. Returns the names of the maps it makes, and the warnings."""
     is_survey = scraps_path.endswith(".survey.json")
     doc, base = (load_survey if is_survey else load)(scraps_path)
@@ -372,16 +396,19 @@ def export(scraps_path, out_dir, scale=200, others=()):
         projections |= {s["projection"] for s in other["scraps"]}
     if "elevation" in projections:
         warnings.append("projected profiles (elevation) are written to the .th2 but get no map yet")
+    if combined and not projections.issuperset(MAPS):
+        raise SystemExit("--combined needs both a plan and an extended profile")
     files[f"{base}.th"] = export_th(doc, survey_id, list(files), warnings)
     files["thconfig"] = export_thconfig(f"{base}.th", base, scale, projections,
-                                         pencil=any(f"line {PENCIL} " in text for text in files.values()))
+                                         pencil=any(f"line {PENCIL} " in text for text in files.values()),
+                                         hide_centreline=hide_centreline, combined=combined)
     for name, text in files.items():
         with open(os.path.join(out_dir, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
     return map_names(base, projections), warnings
 
 
-def export_archive(path, out_dir=None, scale=200, others=()):
+def export_archive(path, out_dir=None, scale=200, others=(), **options):
     """export() for a survey archive, a folder or a zip. Also returns the output folder."""
     try:
         with open_archive(path) as folder:
@@ -392,7 +419,7 @@ def export_archive(path, out_dir=None, scale=200, others=()):
                 out_dir = os.path.join(folder, "output", "therion")
             elif not out_dir:
                 out_dir = os.path.join(os.path.dirname(os.path.abspath(path)), f"{folder.name}-therion")
-            return (out_dir, *export(str(survey_file), out_dir, scale, others))
+            return (out_dir, *export(str(survey_file), out_dir, scale, others, **options))
     except ArchiveError as e:
         raise SystemExit(str(e))
 
@@ -409,6 +436,24 @@ def run_therion(out_dir):
     return problems
 
 
+def combine_maps(out_dir, base):
+    """Put the profile (without its title block) above the plan on one sheet, and remove the bare profile."""
+    if not shutil.which("pdftex"):
+        raise SystemExit("pdftex is not installed (it comes with therion: sudo apt install therion)")
+    name, bare = f"{base}-combined", os.path.join(out_dir, f"{base}{BARE}.pdf")
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copy(bare, os.path.join(tmp, "profile.pdf"))
+        shutil.copy(os.path.join(out_dir, f"{base}.pdf"), os.path.join(tmp, "plan.pdf"))
+        with open(os.path.join(tmp, "sheet.tex"), "w", encoding="utf-8") as f:
+            f.write(COMBINED_TEX)
+        r = subprocess.run(["pdftex", "-interaction=nonstopmode", "-halt-on-error", "sheet.tex"], cwd=tmp, capture_output=True, text=True)
+        if r.returncode != 0:
+            raise SystemExit("pdftex failed:\n" + r.stdout[-2000:])
+        shutil.copy(os.path.join(tmp, "sheet.pdf"), os.path.join(out_dir, f"{name}.pdf"))
+    os.remove(bare)
+    return name
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("scraps", help="survey archive (folder or zip), survey file (*.survey.json) or scraps file")
@@ -416,19 +461,26 @@ def main():
     ap.add_argument("--with", dest="others", metavar="SCRAPS", nargs="+", default=[],
                     help="scraps files of other pages of this survey (their survey_ref names it)")
     ap.add_argument("--scale", type=int, default=200, help="map scale 1:N (default 200)")
+    ap.add_argument("--hide-centreline", action="store_true", help="leave the survey legs off the maps")
+    ap.add_argument("--combined", action="store_true", help="with --run, also make one sheet with the extended profile and the plan")
     ap.add_argument("--run", action="store_true", help="run therion to make the PDF")
     ap.add_argument("--png", action="store_true", help="with --run, also make a PNG preview (pdftoppm)")
     a = ap.parse_args()
+    if a.combined and not a.run:
+        ap.error("--combined needs --run")
+    options = {"hide_centreline": a.hide_centreline, "combined": a.combined}
     if is_archive(a.scraps):
-        out, maps, warnings = export_archive(a.scraps, a.out, a.scale, a.others)
+        out, maps, warnings = export_archive(a.scraps, a.out, a.scale, a.others, **options)
     else:
         out = a.out or os.path.join(os.path.dirname(os.path.abspath(a.scraps)), "therion")
-        maps, warnings = export(a.scraps, out, a.scale, a.others)
+        maps, warnings = export(a.scraps, out, a.scale, a.others, **options)
     print(f"{out}: Therion files for {', '.join(maps)}")
     for w in warnings:
         print("export warning:", w)
     if a.run:
         problems = run_therion(out)
+        if a.combined:
+            maps.append(combine_maps(out, maps[0]))
         for name in maps:
             print(f"{out}/{name}.pdf")
         for p in problems:
