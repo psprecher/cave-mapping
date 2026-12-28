@@ -47,6 +47,7 @@ describe('placing points', () => {
   it('counts symbols in the scrap box, but not text', () => {
     const store = new Store(parseScraps(book37));
     const plan = store.scrap('plan-3')!;
+    plan.points = [];
     const before = computeBbox(plan);
     plan.points = [{ id: 'h', type: 'height', at: [0, 0], text: '5' }];
     expect(computeBbox(plan)).toEqual(before);

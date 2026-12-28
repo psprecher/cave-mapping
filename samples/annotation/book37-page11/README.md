@@ -16,6 +16,7 @@ How it is annotated:
 - **Up** follows the page grid, as measured beside each profile. The scan is slightly turned, and each page has its own tilt: 0.7° for drawing 1 (left page) and 0.2° for drawing 3 (right page). Drawing 2 crosses from one page to the other, so it gets the middle, 0.4°.
 - **Scale** is page 10's, 37.6 px/m: it is the same notebook grid, and the shots fit within 4%.
 - **Stations.** 24 marks, 22 stations (CV58 and 141 are drawn twice). Checked in [book37-page11-stations.jpg](book37-page11-stations.jpg): blue cross = where the shots put it, red ring = the mark used. All are within 0.8 m.
+- **Text.** None: the only writing is the station labels and the page number ([text.spec.json](text.spec.json)).
 - **Shot directions.** 124 to 123 is vertical, 124 to CV58 runs right, and everything after CV58 runs left. These are stored with the shots, in page 10's [survey.json](../book37-page10/survey.json).
 
 Readings, confirmed by Peter (2026-12-21):
