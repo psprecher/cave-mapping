@@ -106,6 +106,8 @@ try {
     const doc = await (await route.fetch()).json();
     const s = doc.scraps.find((x) => x.id === 'plan-2');
     const [x, y] = [Math.round((s.bbox[0] + s.bbox[2]) / 2), Math.round((s.bbox[1] + s.bbox[3]) / 2)];
+    // Walls only, so that the click below can't land on a ledge.
+    s.lines = s.lines.filter((l) => l.type === 'wall');
     s.lines.push({ id: 'e1', type: 'wall', points: [[x - 60, y - 60], [x + 60, y - 60]] }, { id: 'e2', type: 'wall', points: [[x + 60, y + 60], [x - 60, y + 60]] });
     s.areas = [{ id: 'mid', type: 'water', border: ['e1', 'e2'] }];
     await route.fulfill({ json: doc });
@@ -127,6 +129,12 @@ try {
   // A phone: tap around, Finish.
   const context = await browser.newContext(devices['Pixel 7']);
   const phone = await context.newPage();
+  // Walls only here too: a tap takes a ledge near it first.
+  await phone.route((u) => u.pathname.endsWith('/book37-page10.scraps.json'), async (route) => {
+    const doc = await (await route.fetch()).json();
+    for (const x of doc.scraps) x.lines = x.lines?.filter((l) => l.type === 'wall');
+    await route.fulfill({ json: doc });
+  });
   await phone.goto(url);
   await phone.waitForSelector('#overlay .line');
   await phone.locator('#scrapList li', { hasText: 'plan-2' }).tap();
