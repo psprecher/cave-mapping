@@ -48,8 +48,7 @@ Imports made before survey archives have all their files in one folder. This tur
 | Symbol names | The same Therion type. `wall:presumed` is type `wall`, subtype `presumed`. Others become `cm:` types. |
 | `user` line (no symbol chosen) | `cm:pencil` |
 | Reversed line | Its points in reverse order, so the ticks stay on the left |
-| `ceiling-step` line | Its points in reverse order (not when it is reversed): TopoDroid draws these ticks on the right, so they stay where they were drawn. They should point to the lower ceiling. |
-| `chimney` line | As drawn. TopoDroid has its ticks on the right, inside a loop drawn clockwise. Changed to `ceiling-step`, the ticks point the other way, out of the loop to the lower ceiling. |
+| `ceiling-step` or `chimney` line | Its points in reverse order (not when it is reversed): TopoDroid draws these ticks on the right, so they stay where they were drawn. They should point to the lower ceiling, so out of a dome. |
 | Bezier curve | Short straight pieces |
 | Area | An area and its closed `border` line |
 
