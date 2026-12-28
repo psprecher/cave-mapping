@@ -47,6 +47,18 @@ layout cavemap
     enddef;
     initsymbol("p_clay_UIS");
   endcode
+  code metapost
+    def p_flowstone_UIS(expr pos,theta,sc,al) =
+      U:=(.36u,.29u);
+      T:=identity aligned al rotated theta scaled sc shifted pos;
+      pickup PenC;
+      for d = (-.05u,-.14u), (.05u,.14u):
+        thdraw ((-.3u,0)..controls (-.25u,.14u) and (-.14u,.14u)..(-.1u,0)
+          ..controls (-.05u,-.14u) and (.05u,-.14u)..(.1u,0)
+          ..controls (.14u,.14u) and (.25u,.14u)..(.3u,0)) shifted d;
+      endfor;
+    enddef;
+  endcode
 endlayout
 
 export map -projection plan -layout cavemap -o CI124_knee_print.pdf

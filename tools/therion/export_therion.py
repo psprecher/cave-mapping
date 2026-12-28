@@ -83,6 +83,21 @@ MUD_CODE = """\
     enddef;
     initsymbol("p_clay_UIS");
   endcode""".split("\n")
+# A flowstone point is two scalloped rows, as in our editor. Therion's is short level dashes, too much like clay.
+# Therion has this symbol, so it is only defined again: a second initsymbol is an error.
+FLOWSTONE_CODE = """\
+  code metapost
+    def p_flowstone_UIS(expr pos,theta,sc,al) =
+      U:=(.36u,.29u);
+      T:=identity aligned al rotated theta scaled sc shifted pos;
+      pickup PenC;
+      for d = (-.05u,-.14u), (.05u,.14u):
+        thdraw ((-.3u,0)..controls (-.25u,.14u) and (-.14u,.14u)..(-.1u,0)
+          ..controls (-.05u,-.14u) and (.05u,-.14u)..(.1u,0)
+          ..controls (.14u,.14u) and (.25u,.14u)..(.3u,0)) shifted d;
+      endfor;
+    enddef;
+  endcode""".split("\n")
 PENCIL_CODE = ["  code metapost", "    def l_u_pencil(expr P) =", "      T:=identity;", "      pickup PenD;",
                "      thdraw P;", "    enddef;", '    initsymbol("l_u_pencil");', "  endcode"]
 MAPS = {"plan": "", "extended": "-extended"}  # projection -> what its PDF is called after the page id
@@ -396,6 +411,7 @@ def export_thconfig(th_name, base, scale, projections, pencil=False, show_centre
         *(["  symbol-hide line survey  # no survey legs"] if not show_centreline else []),
         *DOT_CODE,
         *MUD_CODE,
+        *FLOWSTONE_CODE,
         *(PENCIL_CODE if pencil else []),
         "endlayout",
         "",

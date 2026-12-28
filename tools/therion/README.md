@@ -64,6 +64,7 @@ See the conversion notes in [docs/DATA_FORMAT.md](../../docs/DATA_FORMAT.md#conv
 - `cm:pencil` becomes `u:pencil`, a thin black line defined in the thconfig, not clipped to the walls because notes are often written beside them. Other `cm:` types are not exported yet (warned).
 - The maps use Therion's UIS symbols. Its default symbols have the ticks of a `ceiling-step` on the other side of the line than TopoDroid and our editor.
 - Mud (`clay`) areas are drawn with rows of level brown dashes, as on [Derek Bristol's symbol sheet](https://static1.squarespace.com/static/5d2f9f3650b8c90001ec831c/t/5e03d7ed3c0d2457768679e4/1577310190577/Cave+Sketch+Symbol+Sheet.pdf) and in the editor, in place of Therion's `~` marks. A `clay` point is three of the same dashes, one above two, and a `mud` point in an older file is exported as `clay`.
+- A `flowstone` point is two scalloped rows, as in the editor. Therion's own symbol is short level dashes, easily taken for clay.
 - In a scrap without walls no line is clipped. Therion otherwise crops the map to the stations and symbols, and cuts off lines beyond them.
 - `flags` `duplicate`, `surface` and `approximate` are kept. A survey file's `fixed`, `lrud`, `equates` and `joins` are not exported yet (warned).
 - "Scrap outline intersects itself" from Therion means that walls cross, often a wall that runs under another. The map is still made, but the grey fill can have gaps there.
