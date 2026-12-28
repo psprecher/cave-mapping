@@ -5,6 +5,7 @@ import { AREA_TYPES, areaColor, areaPattern } from './areas';
 import { arrowHead, bboxOf, lookDirection, pathD, round, scalePts, scallopsAlong, ticksAlong } from './geometry';
 import { isRejected, isUncertain, type Area, type Cut, type Line, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
 import { placementOf, renderSheet } from './local';
+import { insidePath } from './outline';
 import { isWritten, POINT_TYPES } from './points';
 import { directionOf, outlineOf } from './store';
 import { COLORS, CUT_STYLE, UNCERTAIN_COLOR, UP_COLOR, lineStyle } from './styles';
@@ -57,9 +58,13 @@ export function renderScrap(scrap: Scrap, opts: RenderOptions, faded = false): s
 
   if (opts.showBoxes) out.push(renderBox(scrap, s));
   if (opts.showBoxes) out.push(renderDirection(scrap, s));
+  // Areas are cut off at the walls, as on the map.
+  const inside = scrap.areas?.length ? insidePath(scrap, s) : null;
+  const clip = inside ? `inside-${esc(scrap.id)}` : undefined;
+  if (inside) out.push(`<clipPath id="${clip}"><path d="${inside}"/></clipPath>`);
   for (const a of scrap.areas ?? []) if (!isRejected(a)) {
     const outline = outlineOf(scrap, a);
-    out.push(renderArea(a, byId, s, opts.selected?.has(a.id) || (!!outline && opts.selected?.has(outline.id))));
+    out.push(renderArea(a, byId, s, opts.selected?.has(a.id) || (!!outline && opts.selected?.has(outline.id)), clip));
   }
   for (const l of lines) out.push(renderLine(l, s, opts.selected?.has(l.id)));
   for (const c of scrap.cuts ?? []) if (!isRejected(c) && !(faded && c.section === opts.active)) out.push(renderCut(c, s, opts.selected?.has(c.id)));
@@ -154,7 +159,7 @@ export function renderLine(line: Line, s: number, selected = false): string {
   );
 }
 
-export function renderArea(area: Area, lines: Map<string, Line>, s: number, selected = false): string {
+export function renderArea(area: Area, lines: Map<string, Line>, s: number, selected = false, clip?: string): string {
   // Border lines are joined in the order listed. Good enough for a tint; Therion does the same.
   const pts: Pt[] = [];
   for (const id of area.border) {
@@ -166,9 +171,11 @@ export function renderArea(area: Area, lines: Map<string, Line>, s: number, sele
   const pattern = areaPattern(area.type);
   return (
     `<g class="item area${selected ? ' selected' : ''}" data-id="${esc(area.id)}" data-type="${esc(area.type)}"><title>${esc(AREA_TYPES[area.type]?.label ?? area.type)}</title>` +
-    `<path d="${d}" fill="${areaColor(area.type)}" fill-opacity="${AREA_TYPES[area.type]?.tint ?? 0.2}"/>` +
+    // Selected, the whole shape shows, also outside the walls.
+    (selected ? `<path class="edge" d="${d}"/>` : '') +
+    `<g${clip ? ` clip-path="url(#${clip})"` : ''}><path d="${d}" fill="${areaColor(area.type)}" fill-opacity="${AREA_TYPES[area.type]?.tint ?? 0.2}"/>` +
     (pattern ? `<path d="${d}" fill="${pattern}"/>` : '') +
-    `</g>`
+    `</g></g>`
   );
 }
 

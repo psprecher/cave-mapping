@@ -1590,7 +1590,7 @@ function showKeyboardHint() {
   }
   const area = toolArea(state.tool);
   if (area) {
-    hint.textContent = `${AREA_TYPES[area].label}: click around its edge. It can go over the walls: the map cuts it off there. Enter, a double-click or a click on the first point closes it. Backspace removes the last point, Esc cancels.`;
+    hint.textContent = `${AREA_TYPES[area].label}: click around its edge. It can go over the walls: it is cut off there. Enter, a double-click or a click on the first point closes it. Backspace removes the last point, Esc cancels.`;
     return;
   }
   const closed = LINE_KINDS[state.tool].closed;

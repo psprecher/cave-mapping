@@ -55,6 +55,10 @@ class ExportTest(unittest.TestCase):
         self.assertIn("line wall -id c1 -close on -outline in", self.th2)
         self.assertIn("line wall -id w3 -subtype invisible", self.th2)
 
+    def test_closed_line_ends_where_it_starts(self):
+        # Therion puts the last point on the first one, which would cut off a corner.
+        self.assertIn("-close on -outline in\n    200 710\n    210 710\n    205 701\n    200 710\n  endline", self.th2)
+
     def test_short_wall_piece_left_out(self):
         self.assertIn("# w2 left out", self.th2)
         self.assertNotIn("-id w2", self.th2)

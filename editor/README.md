@@ -75,7 +75,7 @@ Therion's other point types come in with imported sketches (tools/topodroid). Th
 
 The **Areas** group fills a patch of the drawing: water, sand, clay (also for mud, which Therion has no area for), pebbles, debris or bedrock. To change the list, edit `AREA_TOOLS` in `src/areas.ts`.
 
-- Click around the edge. Enter, a double-click or a click on the first point closes it. It can go over the walls: Therion cuts it off at the passage outline.
+- Click around the edge. Enter, a double-click or a click on the first point closes it. It can go over the walls: it is cut off there, by the same rules as Therion's (`src/outline.ts`), and columns are left out if their lines have `outline` set to `in`. The dashed outline still shows the whole shape. With walls missing, the cut can look odd until they are drawn; with no walls at all, nothing is cut.
 - With Select, click inside an area to select it. Drag it to move it, or a point to change its shape (Alt+click the edge adds one). The panel changes its type, and Delete removes it.
 - An area is saved with a closed `border` line of subtype `invisible`, which only gives its shape. Areas from other sources can lie between walls instead: those can be selected, retyped and deleted, and follow their walls.
 

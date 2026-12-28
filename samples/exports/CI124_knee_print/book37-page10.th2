@@ -780,6 +780,7 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1679 377
     1687 393
     1697 403
+    1710 403
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
   line wall -id book37-page10_plan-3-w22 -subtype invisible -outline in
@@ -887,6 +888,7 @@ scrap book37-page10_xs-1 -projection none -title "Cross section 1" -scale [37.6 
     1909 1336
     1920 1342
     1924 1354
+    1925 1365
   endline
 endscrap
 
@@ -903,6 +905,7 @@ scrap book37-page10_xs-2 -projection none -title "Cross section 2" -scale [37.6 
     1827 1217
     1831 1222
     1831 1233
+    1829 1240
   endline
   line wall -id book37-page10_xs-2-w2 -close on
     1889 1243
@@ -917,6 +920,7 @@ scrap book37-page10_xs-2 -projection none -title "Cross section 2" -scale [37.6 
     1863 1220
     1882 1231
     1890 1239
+    1889 1243
   endline
 endscrap
 
@@ -942,6 +946,7 @@ scrap book37-page10_xs-3 -projection none -title "Cross section 3" -scale [37.6 
     2277 1306
     2234 1308
     2227 1306
+    2225 1303
   endline
 endscrap
 
@@ -977,6 +982,7 @@ scrap book37-page10_xs-4 -projection none -title "Cross section 4" -scale [37.6 
     2621 978
     2622 984
     2614 991
+    2603 1009
   endline
 endscrap
 
@@ -1004,6 +1010,7 @@ scrap book37-page10_xs-5 -projection none -title "Cross section 5" -scale [37.6 
     2633 1617
     2628 1623
     2615 1630
+    2612 1628
   endline
 endscrap
 
@@ -1049,6 +1056,7 @@ scrap book37-page10_xs-6 -projection none -title "Cross section 6" -scale [37.6 
     2287 1533
     2281 1519
     2268 1504
+    2260 1486
   endline
 endscrap
 
@@ -1067,6 +1075,7 @@ scrap book37-page10_xs-7 -projection none -title "Cross section 7" -scale [37.6 
     1989 627
     1984 622
     1978 612
+    1978 609
   endline
 endscrap
 
@@ -1085,5 +1094,6 @@ scrap book37-page10_xs-8 -projection none -title "Cross section 8" -scale [37.6 
     2332 607
     2347 607
     2352 609
+    2352 614
   endline
 endscrap

@@ -209,7 +209,9 @@ def export_th2(doc, warnings, prefix=""):
             if line.get("outline"): opts.append(f"-outline {line['outline']}")
             out += ["  " + c for c in comment((line.get("meta") or {}).get("note", ""))]
             out.append("  line " + " ".join(opts))
-            out += [f"    {fr.xy(p)}" for p in line["points"]]
+            # Therion moves the last point of a closed line onto the first, so end on the first one again to lose none.
+            pts = line["points"] + ([line["points"][0]] if line.get("closed") else [])
+            out += [f"    {fr.xy(p)}" for p in pts]
             # Therion stops on a slope with no length. It can be set on any point.
             if typ == "slope": out.append(f"    l-size {num(slope_size)}")
             out.append("  endline")

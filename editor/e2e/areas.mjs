@@ -67,6 +67,9 @@ try {
   await page.mouse.click(cx - 40, cy - 15);
   check((await page.locator('#lineHeading').textContent()) === 'Selected area' && (await page.locator('#lineKind').inputValue()) === 'water', 'a click inside selects the area');
   check((await page.locator('#handles circle').count()) === 4, 'its points can be dragged');
+  // Its top left corner is outside the passage: not filled there, but the edge of the selected area shows.
+  const filled = (x, y) => page.evaluate(([px, py]) => !!document.elementFromPoint(px, py)?.closest('#overlay .area'), [x, y]);
+  check((await filled(cx - 40, cy - 15)) && !(await filled(cx - 80, cy - 36)) && (await page.locator('#overlay .area .edge').count()) === 1, 'it is cut off at the wall');
   await page.locator('#lineKind').selectOption('clay');
   check((await page.locator('#overlay .area.selected').getAttribute('data-type')) === 'clay', 'the panel changes its type');
   await shot(page, 'areas-selected.png');

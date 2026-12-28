@@ -5,6 +5,14 @@ source CI124_knee_print.th
 layout cavemap
   scale 1 200
   color map-fg [85]  # grey passage fill
+  map-header 100 -8 ne  # title block at the lower right, below the map
+  code metapost
+    vardef cm_dot(expr p) =
+      if pair p: (p--(p+(.05bp,0))) else: p fi
+    enddef;
+    let cm_thdraw = thdraw;
+    def thdraw expr p = cm_thdraw cm_dot(p) enddef;
+  endcode
 endlayout
 
 export map -projection plan -layout cavemap -o CI124_knee_print.pdf
