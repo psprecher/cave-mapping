@@ -1319,7 +1319,7 @@ function touchHint(): string {
     case 'station': return stationPending ? 'Type the label as written.' : 'Tap the station mark.';
     case 'cut': return ['Tap one side of the passage.', 'Tap the other side.', 'Tap the side the section looks towards.'][Math.min(n, 2)];
     case 'ledge': return 'Tap along the ledge, low side on your left.';
-    case 'ceiling': return 'Tap along the step, higher ceiling on your left.';
+    case 'ceiling': return 'Tap along the step, lower ceiling on your left.';
     case 'block': return 'Tap around the outline.';
     case 'slope': return 'Tap along the top, downhill on your left.';
     case 'edge': return 'Tap along the edge of the block.';
@@ -1525,7 +1525,7 @@ function showKeyboardHint() {
   const closed = LINE_KINDS[state.tool].closed;
   if (state.tool === 'ceiling') {
     hint.textContent =
-      'Click along the ceiling step with the higher ceiling on your left, so the ticks point up the step. R flips a finished one. Close it (Shift on the first point) for a dome: its ticks turn inward.';
+      'Click along the ceiling step with the lower ceiling on your left, so the ticks point to it. R flips a finished one. Close it (Shift on the first point) for a dome: its ticks turn outward.';
     return;
   }
   if (state.tool === 'ledge') {

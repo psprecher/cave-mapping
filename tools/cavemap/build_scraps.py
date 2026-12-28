@@ -15,7 +15,8 @@ If <sample dir>/page.json exists (the notebook page number, read by hand), its "
 "number_on_second_page" go on the page, and its "survey_ref" (the survey the stations belong to, when the shots
 are on another page) goes on the file. If <sample dir>/calibration.json exists (scale bar and north arrow, read by hand), its entries become
 page.calibration. If <sample dir>/stations.spec.json exists (stations read by hand, see
-tools/stations), each station goes into its scrap. If <sample dir>/survey.json exists (the shots and survey info written on the page, read
+tools/stations), each station goes into its scrap. If <sample dir>/ledges.json exists (tools/ledges), each floor
+and ceiling ledge becomes a line of its scrap, numbered as on the ledge image. If <sample dir>/survey.json exists (the shots and survey info written on the page, read
 by hand), its "survey" block becomes the file's survey block and its "survey_info" the file's survey_info.
 
 The default output is <sample dir>/<page id>.scraps.json, where the page id is the scan's file name without
@@ -35,6 +36,8 @@ WALL_TYPES = {  # plan_sections wall piece type -> (cavemap type, subtype, origi
     "dashed_wall": ("wall", "presumed", "manual"),
     "closure": ("wall", "invisible", "manual"),
 }
+
+LEDGE_PREFIX = {"floor-step": "l", "ceiling-step": "c"}  # as in the annotator
 
 
 def column_pieces(walls):
@@ -145,6 +148,20 @@ def build(sample_dir, out_dir=None):
         plans.append({"id": sid, "title": s["name"], "projection": view, "frame": frame,
                       **{k: s[k] for k in ("north_deg", "up_deg") if k in s}, "bbox": s["box"], "lines": lines, "cuts": []})
 
+    # floor and ceiling ledges, already turned so that their ticks are on the left
+    ledge_path = os.path.join(sample_dir, "ledges.json")
+    if os.path.exists(ledge_path):
+        ledges = json.load(open(ledge_path))
+        if ledges["image"] != image:
+            sys.exit("plan-sections.json and ledges.json are for different scans")
+        by_id = {p["id"]: p for p in plans}
+        for g in ledges["ledges"]:
+            note = f"Uncertain: {g['note']}" if g["uncertain"] else g["note"]
+            by_id[g["scrap"]]["lines"].append({
+                "id": f"{g['scrap']}-{LEDGE_PREFIX[g['type']]}{g['id']}", "type": g["type"], "closed": g["closed"],
+                "points": g["points"],
+                "meta": meta("manual", "tools/ledges", "unreviewed", note, confidence=0.3 if g["uncertain"] else None)})
+
     # stations, read by hand into stations.spec.json
     st_path = os.path.join(sample_dir, "stations.spec.json")
     if os.path.exists(st_path):
@@ -182,7 +199,8 @@ def build(sample_dir, out_dir=None):
         "meta": {"tool": "tools/cavemap/build_scraps.py",
                  "note": "Built from plan-sections.json (walls)" + (" and cross-sections.json (outlines and cuts). " if sections else ". ")
                          + ("Stations from stations.spec.json. " if os.path.exists(st_path) else "Stations are not added yet. ")
-                         + "Ledges, floor symbols and notes are not added yet."
+                         + ("Ledges from ledges.json. Floor" if os.path.exists(ledge_path) else "Ledges, floor")
+                         + " symbols and notes are not added yet."
                          + ("" if "calibration" in page else " Calibration is not added yet.")
                          + (" Survey shots and info from survey.json." if survey else "")},
     }

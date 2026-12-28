@@ -335,7 +335,7 @@ export function addLine(store: Store, scrap: Scrap, kindKey: string, points: Pt[
   if (kind.subtype) line.subtype = kind.subtype;
   line.closed = closed;
   line.points = points.map(([x, y]) => [Math.round(x), Math.round(y)]);
-  orientTicksInward(line);
+  orientTicks(line);
   line.meta = newMeta();
   (scrap.lines ??= []).push(line);
   store.touched.add(scrap.id);
@@ -403,7 +403,7 @@ export function reverseLine(line: Line) {
 export function setClosed(line: Line, closed: boolean): boolean {
   if (closed && line.points.length < 3) return false;
   line.closed = closed;
-  orientTicksInward(line);
+  orientTicks(line);
   touchItem(line);
   return true;
 }
@@ -505,7 +505,7 @@ export function closeAtEnds(line: Line) {
   const [a, b] = [pts[0], pts[pts.length - 1]];
   if (pts.length > 3 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1) pts.pop();
   line.closed = pts.length >= 3;
-  orientTicksInward(line);
+  orientTicks(line);
   touchItem(line);
 }
 
@@ -513,10 +513,11 @@ export function closeAtEnds(line: Line) {
 const TICKED = new Set(['floor-step', 'pit', 'ceiling-step']);
 
 /**
- * A closed ticked line is a pit (floor step) or a dome (ceiling step): its ticks point inside. Ticks sit on the left of the
- * direction of travel, so on a y-down page the loop must run counter-clockwise; reverse it if not.
+ * Turn a line that was just closed so its ticks point the usual way: into a pit (floor step), and out of a dome (ceiling
+ * step), whose ticks point to the lower ceiling around it. Ticks sit on the left of the direction of travel, so on a y-down
+ * page a pit runs counter-clockwise and a dome clockwise.
  */
-export function orientTicksInward(line: Line) {
+export function orientTicks(line: Line) {
   if (!line.closed || !TICKED.has(line.type) || line.points.length < 3) return;
   let area2 = 0;
   const pts = line.points;
@@ -526,7 +527,8 @@ export function orientTicksInward(line: Line) {
     area2 += x0 * y1 - x1 * y0;
   }
   // Positive on a y-down page means clockwise as seen.
-  if (area2 > 0) pts.reverse();
+  const clockwise = line.type === 'ceiling-step';
+  if (clockwise ? area2 < 0 : area2 > 0) pts.reverse();
 }
 
 // ---- Cross-section cuts ----

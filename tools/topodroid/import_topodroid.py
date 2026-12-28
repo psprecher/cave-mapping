@@ -455,7 +455,8 @@ def build_scrap(scrap_id, title, projection, items, sections, known, report):
                                       | {"border": [line["id"]]})
             else:
                 finish(line, it, "line")
-                if it["reversed"]: pts.reverse()  # keeps the ticks on the left
+                # Our ticks are on the left. So are TopoDroid's, but on the right for a ceiling step, and "reversed" swaps them.
+                if it["reversed"] != (line["type"] == "ceiling-step"): pts.reverse()
                 outline = {1: "out", 0: "none", -1: "in"}.get(it["outline"])
                 if outline and outline != ("out" if line["type"] == "wall" else "none"): line["outline"] = outline
             if closed: line["closed"] = True

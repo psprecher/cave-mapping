@@ -184,26 +184,37 @@ scrap book37-page10_plan-1 -projection plan -title "Sump to 130 (stations 123-13
     2492 1714
     2481 1736
     2467 1782
-    2458 1800
-    2468 1813
-    2469 1827
-    2459 1836
-    2454 1838
-    2447 1837
-    2438 1831
-    2430 1829
-    2425 1830
-    2420 1836
-    2420 1857
+    2459 1797
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
   line wall -id book37-page10_plan-1-w6 -subtype invisible
-    2420 1857
-    2383 1871
-    2379 1871
-    2371 1860
+    2459 1797
+    2460 1803
+    2464 1807
+    2469 1816
+    2468 1829
+    2459 1836
+    2454 1838
+    2445 1836
+    2438 1831
+    2430 1829
   endline
   line wall -id book37-page10_plan-1-w7
+    2430 1829
+    2425 1830
+    2420 1836
+    2420 1855
+  endline
+  # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
+  line wall -id book37-page10_plan-1-w8 -subtype invisible
+    2420 1855
+    2419 1858
+    2383 1871
+    2379 1871
+    2377 1868
+  endline
+  line wall -id book37-page10_plan-1-w9
+    2377 1868
     2371 1860
     2370 1856
     2365 1851
@@ -236,11 +247,163 @@ scrap book37-page10_plan-1 -projection plan -title "Sump to 130 (stations 123-13
     2104 2002
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id book37-page10_plan-1-w8 -subtype invisible
+  line wall -id book37-page10_plan-1-w10 -subtype invisible
     2104 2002
     2102 2004
     2054 2007
     2053 1997
+  endline
+  # Drop into the sump, north of the 123/124 pit.
+  line floor-step -id book37-page10_plan-1-l1
+    2070 1918
+    2070 1928
+    2073 1932
+    2073 1937
+    2081 1949
+    2081 1953
+    2094 1965
+    2098 1966
+    2101 1969
+    2116 1969
+    2125 1965
+  endline
+  # Pit at 123/124 (the 4.85 m vertical shot).
+  line floor-step -id book37-page10_plan-1-l2 -close on
+    2106 1924
+    2106 1912
+    2108 1909
+    2108 1904
+    2112 1899
+    2112 1895
+    2114 1893
+    2116 1887
+    2119 1882
+    2127 1874
+    2135 1872
+    2141 1872
+    2149 1880
+    2151 1884
+    2151 1895
+    2149 1903
+    2143 1914
+    2142 1919
+    2130 1930
+    2113 1930
+    2106 1924
+  endline
+  # Rim of the hollow at 125, open to the west.
+  line floor-step -id book37-page10_plan-1-l3
+    2257 1742
+    2272 1731
+    2278 1729
+    2281 1726
+    2284 1725
+    2290 1719
+    2294 1719
+    2302 1713
+    2314 1708
+    2324 1707
+    2334 1709
+    2350 1717
+    2355 1723
+    2358 1735
+    2357 1753
+    2353 1764
+    2350 1768
+    2349 1777
+    2316 1811
+    2304 1820
+  endline
+  # Edge of the small bedrock shelf above the 125 hollow.
+  line floor-step -id book37-page10_plan-1-l4
+    2324 1802
+    2309 1788
+    2296 1788
+    2292 1792
+    2285 1794
+    2282 1799
+    2275 1806
+    2275 1808
+  endline
+  # Four dashes with ticks across the passage west of 125.
+  line ceiling-step -id book37-page10_plan-1-c5
+    2234 1714
+    2240 1727
+    2249 1747
+    2256 1760
+    2262 1774
+    2264 1780
+    2270 1800
+    2275 1808
+  endline
+  # Across the passage at CV58, wall to wall.
+  line floor-step -id book37-page10_plan-1-l6
+    2407 1694
+    2411 1698
+    2415 1705
+    2425 1728
+    2426 1740
+    2428 1743
+    2428 1749
+    2430 1755
+    2429 1765
+    2426 1770
+    2426 1773
+    2421 1786
+    2415 1793
+    2415 1796
+    2403 1813
+    2403 1816
+    2395 1825
+    2385 1829
+    2373 1839
+    2371 1839
+    2364 1846
+    2364 1848
+    2361 1852
+  endline
+  # Round side of the 'GOES UP' alcove. A floor ledge, not a wall (Peter confirmed).
+  line floor-step -id book37-page10_plan-1-l7
+    2458 1800
+    2469 1811
+    2470 1825
+    2469 1828
+    2464 1833
+    2456 1838
+    2446 1837
+    2441 1833
+    2433 1831
+  endline
+  # Mouth of the 'GOES UP' alcove: dashes, ticks pointing out to the lower ceiling of the passage.
+  line ceiling-step -id book37-page10_plan-1-c8
+    2459 1798
+    2451 1802
+    2447 1804
+    2437 1815
+    2434 1818
+    2431 1830
+  endline
+  # Upper of the two ledges west of 128.
+  line floor-step -id book37-page10_plan-1-l9
+    2644 1507
+    2633 1510
+    2628 1513
+    2623 1513
+    2611 1523
+    2611 1531
+    2609 1535
+    2609 1547
+  endline
+  # Lower ledge west of 128, below the flowstone.
+  line floor-step -id book37-page10_plan-1-l10
+    2599 1440
+    2598 1441
+    2598 1460
+    2599 1461
+    2599 1468
+    2610 1493
+    2624 1510
+    2624 1512
   endline
   line section -direction both
     2520 1619
@@ -264,6 +427,7 @@ scrap book37-page10_plan-2 -projection plan -title "130 to 137"
   point 2340 999 station -name CI136
   point 2518 1138 station -name CI137
   line wall -id book37-page10_plan-2-w1
+    1622 1256
     1622 1243
     1628 1232
     1639 1222
@@ -366,9 +530,10 @@ scrap book37-page10_plan-2 -projection plan -title "130 to 137"
     2516 1137
     2512 1140
     2494 1165
-    2482 1159
+    2490 1164
   endline
   line wall -id book37-page10_plan-2-w5
+    2490 1164
     2482 1159
     2469 1155
     2465 1152
@@ -449,18 +614,263 @@ scrap book37-page10_plan-2 -projection plan -title "130 to 137"
     1750 1248
     1749 1270
     1744 1280
-    1737 1288
+    1740 1284
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
   line wall -id book37-page10_plan-2-w6 -subtype invisible
+    1740 1284
     1737 1288
     1727 1293
     1711 1307
     1707 1309
     1701 1309
     1626 1263
-    1622 1258
-    1622 1243
+    1622 1256
+  endline
+  # Across the passage at 131.
+  line floor-step -id book37-page10_plan-2-l11
+    1712 1115
+    1722 1124
+    1726 1125
+    1735 1133
+    1737 1133
+    1743 1137
+    1755 1150
+    1755 1153
+  endline
+  # Beside ledge 11: three separate dashes with ticks.
+  line ceiling-step -id book37-page10_plan-2-c12
+    1699 1125
+    1710 1132
+    1727 1141
+    1730 1143
+    1744 1155
+    1746 1158
+  endline
+  # Trench by 132, open to the west.
+  line floor-step -id book37-page10_plan-2-l13
+    1816 1070
+    1831 1071
+    1842 1067
+    1846 1064
+    1851 1063
+    1853 1061
+    1861 1058
+    1865 1054
+    1893 1039
+    1895 1039
+    1903 1048
+    1905 1052
+    1900 1056
+    1874 1068
+    1868 1074
+    1862 1076
+    1858 1080
+    1852 1083
+    1850 1087
+    1843 1094
+    1840 1102
+  endline
+  # Across the passage between 132 and 133, wall to wall.
+  line floor-step -id book37-page10_plan-2-l14
+    1931 1005
+    1936 1030
+    1935 1063
+    1932 1073
+    1929 1077
+    1927 1085
+    1917 1094
+    1906 1115
+  endline
+  # Small pit at 133 (Peter confirmed it is a pit).
+  line floor-step -id book37-page10_plan-2-l15 -close on
+    1937 1125
+    1946 1126
+    1951 1132
+    1954 1138
+    1950 1142
+    1945 1139
+    1942 1139
+    1935 1132
+    1934 1128
+    1937 1125
+  endline
+  # East of 133, wall to wall. Only two of its ticks are clear.
+  line floor-step -id book37-page10_plan-2-l16
+    2004 1099
+    2000 1103
+    2000 1112
+    2006 1120
+    2013 1124
+    2006 1131
+    2005 1134
+    1999 1135
+    1994 1140
+    1988 1151
+    1978 1159
+  endline
+  # Trench at 134, spilling west over ledge 16.
+  line floor-step -id book37-page10_plan-2-l17
+    2013 1124
+    2021 1125
+    2029 1131
+    2038 1132
+    2044 1135
+    2047 1135
+    2051 1138
+    2070 1138
+    2071 1137
+    2076 1137
+    2079 1134
+    2092 1133
+    2102 1137
+    2118 1137
+    2124 1139
+    2129 1139
+    2137 1144
+    2140 1144
+    2145 1147
+    2150 1148
+    2152 1150
+    2155 1150
+    2159 1154
+    2161 1158
+    2160 1170
+    2155 1180
+    2147 1185
+    2142 1185
+    2127 1182
+    2120 1179
+    2114 1179
+    2111 1177
+    2108 1177
+    2106 1175
+    2091 1170
+    2086 1170
+    2084 1168
+    2064 1168
+    2058 1162
+    2057 1159
+    2052 1153
+    2044 1148
+    2040 1147
+    2038 1145
+    2030 1144
+    2023 1139
+    2010 1137
+    2006 1134
+  endline
+  # East of 134, wall to wall.
+  line floor-step -id book37-page10_plan-2-l18
+    2151 1109
+    2154 1114
+    2154 1117
+    2160 1123
+    2162 1127
+    2164 1136
+    2172 1145
+    2174 1151
+    2179 1156
+    2179 1160
+    2184 1166
+    2188 1174
+    2188 1177
+    2191 1181
+    2192 1188
+    2194 1191
+    2197 1202
+    2202 1211
+    2205 1222
+    2209 1228
+  endline
+  # North side of the floor between 134 and 135, from ledge 18 to the wall.
+  line floor-step -id book37-page10_plan-2-l19
+    2277 1151
+    2275 1149
+    2239 1148
+    2235 1145
+    2226 1143
+    2223 1145
+    2214 1147
+    2202 1147
+    2201 1148
+    2189 1149
+    2179 1156
+  endline
+  # North rim of the trench from 135 to 137. The pencil is faint in the middle.
+  line floor-step -id book37-page10_plan-2-l20
+    2497 1152
+    2479 1137
+    2468 1133
+    2461 1128
+    2458 1128
+    2450 1124
+    2438 1124
+    2435 1122
+    2430 1121
+    2423 1114
+    2420 1108
+    2398 1088
+    2394 1088
+    2385 1080
+    2382 1079
+    2379 1076
+    2375 1076
+    2371 1072
+    2360 1065
+    2358 1065
+    2354 1069
+    2353 1078
+    2351 1080
+    2349 1087
+    2343 1096
+  endline
+  # South rim of the trench from 136 to 137.
+  line floor-step -id book37-page10_plan-2-l21
+    2323 996
+    2336 1004
+    2341 1009
+    2356 1015
+    2358 1017
+    2358 1021
+    2362 1028
+    2376 1043
+    2388 1047
+    2406 1062
+    2411 1064
+    2422 1074
+    2431 1084
+    2431 1086
+    2435 1087
+    2439 1091
+    2445 1094
+    2446 1097
+    2456 1107
+    2459 1108
+    2474 1119
+    2484 1123
+    2489 1129
+    2499 1137
+  endline
+  # Short step from the wall to ledge 20.
+  line floor-step -id book37-page10_plan-2-l22
+    2414 1102
+    2409 1106
+    2401 1116
+  endline
+  # Step across the floor of the trench.
+  line floor-step -id book37-page10_plan-2-l23
+    2455 1106
+    2449 1120
+    2447 1122
+    2447 1124
+  endline
+  # Short step from ledge 21 to the south wall.
+  line floor-step -id book37-page10_plan-2-l24
+    2445 1063
+    2438 1071
+    2431 1082
+    2431 1085
   endline
   line section -direction both
     1592 1219
@@ -493,6 +903,7 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
   point 2130 476 station -name CI142
   point 2456 443 station -name CI143
   line wall -id book37-page10_plan-3-w1
+    1625 274
     1632 278
     1648 295
     1652 305
@@ -501,8 +912,7 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1674 313
     1684 316
     1700 324
-    1727 347
-    1730 348
+    1738 355
     1758 375
     1764 388
     1768 391
@@ -535,10 +945,10 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1881 359
     1919 359
     1940 357
-    1987 358
+    1980 358
   endline
   line wall -id book37-page10_plan-3-w5
-    1987 358
+    1980 358
     1994 359
     2009 365
     2020 376
@@ -594,17 +1004,18 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     2602 368
     2610 377
     2610 380
-    2598 391
+    2608 381
   endline
   line wall -id book37-page10_plan-3-w7
+    2608 381
     2598 391
     2590 406
     2582 412
-    2564 432
+    2565 431
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
   line wall -id book37-page10_plan-3-w8 -subtype invisible
-    2564 432
+    2565 431
     2562 432
     2552 422
     2552 419
@@ -711,13 +1122,11 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1738 547
     1735 547
     1729 552
-    1725 552
-    1717 548
-    1708 548
+    1713 548
   endline
   # Dashed wall on the sketch, traced by hand.
   line wall -id book37-page10_plan-3-w14 -subtype presumed
-    1708 548
+    1713 548
     1690 549
     1681 559
   endline
@@ -740,9 +1149,13 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1693 490
     1679 477
     1674 468
-    1674 458
+    1674 461
   endline
-  # plan-3-w17 left out: shorter than 0.2 m (Therion closes the gap)
+  line wall -id book37-page10_plan-3-w17
+    1674 461
+    1674 458
+    1668 456
+  endline
   # Dashed wall on the sketch, traced by hand.
   line wall -id book37-page10_plan-3-w18 -subtype presumed
     1668 456
@@ -758,14 +1171,14 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1631 356
     1620 332
     1602 311
-    1592 306
+    1593 306
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
   line wall -id book37-page10_plan-3-w20 -subtype invisible
-    1592 306
+    1593 306
     1592 303
     1621 273
-    1632 278
+    1625 274
   endline
   # Column outline.
   line wall -id book37-page10_plan-3-w21 -close on -outline in
@@ -780,10 +1193,11 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1679 377
     1687 393
     1697 403
+    1710 403
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
   line wall -id book37-page10_plan-3-w22 -subtype invisible -outline in
-    1686 465
+    1680 459
     1701 484
     1702 489
     1704 491
@@ -800,9 +1214,9 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1699 454
     1694 452
     1686 452
+    1681 454
     1679 456
-    1679 458
-    1686 465
+    1680 459
   endline
   # Dashed wall on the sketch, traced by hand.
   line wall -id book37-page10_plan-3-w24 -subtype presumed -outline in
@@ -847,6 +1261,95 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1953 380
     1945 380
   endline
+  # West rim of the narrow trench at the junction, then round to the west wall.
+  line floor-step -id book37-page10_plan-3-l25
+    1826 587
+    1821 582
+    1821 580
+    1810 569
+    1809 566
+    1792 550
+    1785 538
+    1785 536
+    1782 533
+    1782 529
+    1777 520
+    1777 517
+    1773 511
+    1770 509
+    1756 508
+    1752 509
+    1744 517
+    1744 521
+    1741 530
+    1741 541
+    1739 547
+  endline
+  # East rim of the same trench, then on to the rock wedge.
+  line floor-step -id book37-page10_plan-3-l26
+    1829 458
+    1823 457
+    1819 459
+    1802 472
+    1795 475
+    1788 482
+    1782 492
+    1781 503
+    1784 508
+    1784 512
+    1787 517
+    1788 522
+    1793 530
+    1794 535
+    1799 541
+    1800 545
+    1805 550
+    1805 552
+    1826 572
+    1836 584
+  endline
+  # East of 138, from the column to the south wall.
+  line floor-step -id book37-page10_plan-3-l27
+    1779 391
+    1749 428
+    1746 436
+    1731 458
+    1728 466
+    1718 477
+  endline
+  # At the way in to 'Pinches'.
+  line floor-step -id book37-page10_plan-3-l28
+    1785 388
+    1793 395
+    1798 397
+    1808 406
+    1816 409
+    1825 415
+  endline
+  # At the start of 'Too low'.
+  line floor-step -id book37-page10_plan-3-l29
+    1861 360
+    1858 363
+    1854 373
+    1851 377
+    1850 382
+    1845 388
+    1845 397
+    1844 398
+  endline
+  # End of the trench at 137, the same one as ledges 20 and 21 in the drawing above.
+  line floor-step -id book37-page10_plan-3-l30
+    1612 288
+    1614 288
+    1640 312
+    1647 324
+    1647 326
+    1641 332
+    1638 332
+    1632 327
+    1627 319
+    1609 300
+  endline
   line section -direction both
     1905 536
     1842 478
@@ -887,6 +1390,7 @@ scrap book37-page10_xs-1 -projection none -title "Cross section 1" -scale [37.6 
     1909 1336
     1920 1342
     1924 1354
+    1925 1365
   endline
 endscrap
 
@@ -903,6 +1407,7 @@ scrap book37-page10_xs-2 -projection none -title "Cross section 2" -scale [37.6 
     1827 1217
     1831 1222
     1831 1233
+    1829 1240
   endline
   line wall -id book37-page10_xs-2-w2 -close on
     1889 1243
@@ -917,6 +1422,7 @@ scrap book37-page10_xs-2 -projection none -title "Cross section 2" -scale [37.6 
     1863 1220
     1882 1231
     1890 1239
+    1889 1243
   endline
 endscrap
 
@@ -942,6 +1448,7 @@ scrap book37-page10_xs-3 -projection none -title "Cross section 3" -scale [37.6 
     2277 1306
     2234 1308
     2227 1306
+    2225 1303
   endline
 endscrap
 
@@ -977,6 +1484,7 @@ scrap book37-page10_xs-4 -projection none -title "Cross section 4" -scale [37.6 
     2621 978
     2622 984
     2614 991
+    2603 1009
   endline
 endscrap
 
@@ -1004,6 +1512,7 @@ scrap book37-page10_xs-5 -projection none -title "Cross section 5" -scale [37.6 
     2633 1617
     2628 1623
     2615 1630
+    2612 1628
   endline
 endscrap
 
@@ -1049,6 +1558,7 @@ scrap book37-page10_xs-6 -projection none -title "Cross section 6" -scale [37.6 
     2287 1533
     2281 1519
     2268 1504
+    2260 1486
   endline
 endscrap
 
@@ -1067,6 +1577,7 @@ scrap book37-page10_xs-7 -projection none -title "Cross section 7" -scale [37.6 
     1989 627
     1984 622
     1978 612
+    1978 609
   endline
 endscrap
 
@@ -1085,5 +1596,6 @@ scrap book37-page10_xs-8 -projection none -title "Cross section 8" -scale [37.6 
     2332 607
     2347 607
     2352 609
+    2352 614
   endline
 endscrap

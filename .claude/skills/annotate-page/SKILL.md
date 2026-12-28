@@ -1,6 +1,6 @@
 ---
 name: annotate-page
-description: Fully annotate one scanned cave sketch page end to end (plan sections, extended profiles, cross sections, scale bar, north arrow, page number, survey info, survey shots, stations and shot directions) and build its scraps file. Use for a new scan or to redo one.
+description: Fully annotate one scanned cave sketch page end to end (plan sections, extended profiles, cross sections, floor and ceiling ledges, scale bar, north arrow, page number, survey info, survey shots, stations and shot directions) and build its scraps file. Use for a new scan or to redo one.
 ---
 
 # Annotate a scanned sketch page end to end
@@ -12,9 +12,9 @@ annotator (`editor/`). Each step below can be rerun on its own. `samples/annotat
 The finished survey goes in `samples/surveys/<id>/` ([docs/ARCHIVE_FORMAT.md](../../../docs/ARCHIVE_FORMAT.md)), which is
 the master copy from then on.
 
-This skill grows step by step. It covers, so far: plan sections, extended profiles, cross sections, the scale bar, the north arrow,
+This skill grows step by step. It covers, so far: plan sections, extended profiles, cross sections, ledges, the scale bar, the north arrow,
 the page number, the survey info and shots written on the page, and the survey stations on the sketch.
-Ledges, floor symbols and notes are not part of it yet.
+Floor symbols and notes are not part of it yet.
 
 ## Setup
 
@@ -31,6 +31,7 @@ Ledges, floor symbols and notes are not part of it yet.
 1. **Plan sections and profiles.** Decide the view of each drawing first (see "Plan or profile" below), then follow
    the `annotate-plan-sections` skill for both. Output: `plan-sections.json` (boxes, fill and wall lines).
 2. **Cross sections.** Follow the `annotate-cross-sections` skill; skip it when the page has none. Output: `cross-sections.json` (outlines and cuts).
+   **Ledges**, plans only. See below. Output: `ledges.json`.
 3. **Scale bar and north arrow.** See below. Output: `calibration.json`.
    **Page number.** See below. Output: `page.json`.
 4. **Survey info and shots.** See below. Output: `survey.json`.
@@ -128,6 +129,30 @@ python tools/cavemap/build_scraps.py samples/annotation/<shots page>
 
 Shots that no profile shows are left unmarked. The Therion map then also has the
 extended profile; check it against the sketch.
+
+## Ledges
+
+A ledge is a line inside a plan with short ticks on one side:
+
+- **Floor ledge** (`floor-step`): a solid line, ticks pointing down the drop. A closed loop with ticks inside is a pit.
+- **Ceiling ledge** (`ceiling-step`): a line of separate dashes, each with its own tick, like a row of T shapes. Easy to
+  take for floor symbols, so look for them beside floor ledges and at alcoves that go up. The ticks point to the
+  lower ceiling.
+
+A ticked line at the edge of the drawing can be a ledge where the passage goes on up, not a wall (Book 37's "GOES UP"
+alcove). Then put a closure over it in `plan-sections.spec.json`, so that it is not stored as a wall as well.
+
+1. Go over each plan in zoomed crops (`crop_grid.py`, 6x or more). A line without ticks is not a ledge: it may be
+   flowstone, a slope or a pencil line. A bedrock `+` or mud dash touching a line is not a tick. List lines that could be
+   taken for ledges under `left_out`.
+2. Write `samples/annotation/<page>/ledges.spec.json`: for each ledge a few `guide` points and its `ticks`, in either
+   direction (format in `tools/ledges/annotate_ledges.py`). Two rims joined at the end of a trench are one line. Mark a
+   ledge `uncertain` when its type or extent is in doubt.
+3. Trace them onto the pencil:
+   `python tools/ledges/annotate_ledges.py samples/annotation/<page>/ledges.spec.json samples/annotation/<page>/<page>-ledges.jpg samples/annotation/<page>/ledges.json`.
+   It turns each line so that its ticks are on the left, stops when one line has ticks on both sides, and reports a floor
+   ledge that strays from the pencil (fine where the pencil is faint).
+4. Check the image at zoom: every line on its pencil, every tick on the drawn one, no ledge missed.
 
 ## Scale bar and north arrow
 
