@@ -13,7 +13,7 @@ const allowed: string[] = schema.$defs.point.properties.type.anyOf[0].enum;
 describe('point types', () => {
   it('offers a tool only for types it can draw', () => {
     const tools = Object.values(POINT_TOOLS).flat();
-    expect(tools).toHaveLength(16);
+    expect(tools).toHaveLength(15);
     expect(tools.filter((t) => !POINT_TYPES[t]?.glyph)).toEqual([]);
   });
 
