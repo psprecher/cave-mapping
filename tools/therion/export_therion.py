@@ -52,19 +52,20 @@ DOT_CODE = ["  code metapost", "    vardef cm_dot(expr p) =", "      if pair p: 
 # A mud point is a few of the same dashes: Therion takes that point but has no symbol for it, and draws a brown blot.
 MUD_CODE = """\
   code metapost
-    def cm_dash(expr at) = thdraw ((-.24u,0)--(.24u,0)) shifted at withcolor (.45,.33,.18); enddef;
+    def cm_mud_pen = pencircle scaled (.03u) enddef;
+    def cm_dash(expr at) = thdraw ((-.2u,0)--(.2u,0)) shifted at withcolor (.45,.33,.18); enddef;
     def a_clay_UIS(expr p) =
       T:=identity;
-      pickup PenC;
+      pickup cm_mud_pen;
       begingroup
-        save q, rows, x, row, skip; path q; picture rows; numeric x, row, skip[];
+        save q, rows, row, skip; path q; picture rows; numeric row, skip[];
         skip0 := 0; skip1 := .55; skip2 := .2; skip3 := .8; skip4 := .4;
         q := bbox p;
         rows := image(
-          for j = floor(ypart llcorner q/.34u) upto ceiling(ypart urcorner q/.34u):
+          for j = floor(ypart llcorner q/.5u) upto ceiling(ypart urcorner q/.5u):
             row := j mod 5;
-            for i = floor(xpart llcorner q/1.15u) - 1 upto ceiling(xpart urcorner q/1.15u):
-              cm_dash(((i + skip[row])*1.15u, j*.34u));
+            for i = floor(xpart llcorner q/1.6u) - 1 upto ceiling(xpart urcorner q/1.6u):
+              cm_dash(((i + skip[row])*1.6u, j*.5u));
             endfor;
           endfor;
         );
@@ -77,8 +78,8 @@ MUD_CODE = """\
     def p_mud_UIS(expr pos,theta,sc,al) =
       U:=(.5u,.35u);
       T:=identity aligned al rotated theta scaled sc shifted pos;
-      pickup PenC;
-      cm_dash((-.22u,.25u)); cm_dash((.2u,0)); cm_dash((-.15u,-.25u));
+      pickup cm_mud_pen;
+      cm_dash((-.2u,.25u)); cm_dash((.2u,0)); cm_dash((-.15u,-.25u));
     enddef;
     initsymbol("p_mud_UIS");
   endcode""".split("\n")
