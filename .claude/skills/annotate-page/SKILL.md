@@ -171,7 +171,8 @@ flowstone. A small outline with a mark inside is a breakdown block.
    ticks, station dots, question marks and dashed walls are not floor marks.
 2. Write `samples/annotation/<page>/floor.spec.json` (format in `tools/floor/annotate_floor.py`). List every mark seen in
    an area under `marks`. Follow ledges by name, and run over the walls elsewhere, since an area stops at them.
-3. Mark a guess `uncertain`, with a note that asks the question. List marks you can't read at all under `left_out`.
+3. Mark a guess `uncertain`, with a note that asks the question. When the person has answered, set `confirmed`
+   in its place and reword the note, or delete the item. List marks you can't read at all under `left_out`.
 4. Run `python tools/floor/annotate_floor.py samples/annotation/<page>/floor.spec.json samples/annotation/<page>/<page>-floor.jpg samples/annotation/<page>/floor.json`.
    It stops when a mark is outside its area or passage, or when two areas overlap.
 5. Check the image at zoom: no mark missed, every area edge where it should be. Give the person the red items to check.

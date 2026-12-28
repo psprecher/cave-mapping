@@ -173,7 +173,7 @@ def build(sample_dir, out_dir=None):
         by_id = {p["id"]: p for p in plans}
 
         def floor_meta(g):
-            return meta("manual", "tools/floor", "unreviewed", f"Uncertain: {g['note']}" if g["uncertain"] else g["note"],
+            return meta("manual", "tools/floor", "confirmed" if g.get("confirmed") else "unreviewed", f"Uncertain: {g['note']}" if g["uncertain"] else g["note"],
                         confidence=0.3 if g["uncertain"] else None)
 
         for g in floor["lines"]:

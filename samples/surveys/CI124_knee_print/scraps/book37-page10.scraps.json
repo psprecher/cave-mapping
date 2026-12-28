@@ -445,9 +445,8 @@
           "meta": {
             "origin": "manual",
             "tool": "tools/floor",
-            "confidence": 0.3,
-            "review": "unreviewed",
-            "note": "Uncertain: Flowstone? Curls like those of F1 and F2, inside a closed outline by 128."
+            "review": "confirmed",
+            "note": "Curls like those of F1 and F2, inside a closed outline by 128."
           }
         }
       ],
@@ -669,18 +668,6 @@
           }
         },
         {
-          "id": "plan-2-l15",
-          "type": "floor-step",
-          "closed": true,
-          "points": [[1937, 1131], [1946, 1130], [1951, 1124], [1954, 1118], [1950, 1114], [1945, 1117], [1942, 1117], [1935, 1124], [1934, 1128]],
-          "meta": {
-            "origin": "manual",
-            "tool": "tools/ledges",
-            "review": "unreviewed",
-            "note": "Small pit at 133 (Peter confirmed it is a pit)."
-          }
-        },
-        {
           "id": "plan-2-l16",
           "type": "floor-step",
           "closed": false,
@@ -786,6 +773,30 @@
             "tool": "tools/ledges",
             "review": "unreviewed",
             "note": "Short step from ledge 21 to the south wall."
+          }
+        },
+        {
+          "id": "plan-2-f3",
+          "type": "flowstone",
+          "closed": true,
+          "points": [[1934, 1128], [1935, 1124], [1942, 1117], [1945, 1117], [1950, 1114], [1954, 1118], [1951, 1124], [1946, 1130], [1937, 1131]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/floor",
+            "review": "confirmed",
+            "note": "Flowstone mound at 133: a small ring of scallops, not a pit."
+          }
+        },
+        {
+          "id": "plan-2-f4",
+          "type": "flowstone",
+          "closed": true,
+          "points": [[2136, 1092], [2140, 1085], [2146, 1084], [2152, 1091], [2152, 1097], [2147, 1099], [2141, 1100], [2137, 1096]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/floor",
+            "review": "confirmed",
+            "note": "Flowstone mound at 134: a small ring of scallops touching the station dot."
           }
         },
         {
@@ -959,9 +970,8 @@
           "meta": {
             "origin": "manual",
             "tool": "tools/floor",
-            "confidence": 0.3,
-            "review": "unreviewed",
-            "note": "Uncertain: Sand? Three small marks at the open end of the trench by 132, on their own among bedrock marks."
+            "review": "confirmed",
+            "note": "Three small marks at the open end of the trench by 132."
           }
         },
         {
@@ -1002,30 +1012,6 @@
             "origin": "manual",
             "tool": "tools/floor",
             "review": "unreviewed"
-          }
-        },
-        {
-          "id": "plan-2-p10",
-          "type": "clay",
-          "at": [1948, 1230],
-          "meta": {
-            "origin": "manual",
-            "tool": "tools/floor",
-            "confidence": 0.3,
-            "review": "unreviewed",
-            "note": "Uncertain: Mud dash? One short faint stroke near 132."
-          }
-        },
-        {
-          "id": "plan-2-p11",
-          "type": "clay",
-          "at": [1980, 1108],
-          "meta": {
-            "origin": "manual",
-            "tool": "tools/floor",
-            "confidence": 0.3,
-            "review": "unreviewed",
-            "note": "Uncertain: Mud dash? One faint smudge between the pit at 133 and ledge 16."
           }
         },
         {
@@ -1079,18 +1065,6 @@
           }
         },
         {
-          "id": "plan-2-p17",
-          "type": "blocks",
-          "at": [2146, 1092],
-          "meta": {
-            "origin": "manual",
-            "tool": "tools/floor",
-            "confidence": 0.3,
-            "review": "unreviewed",
-            "note": "Uncertain: A rock? A small rounded doodle touching the 134 dot. Could also be a crossed-out station mark."
-          }
-        },
-        {
           "id": "plan-2-p18",
           "type": "bedrock",
           "at": [2222, 1076],
@@ -1107,9 +1081,8 @@
           "meta": {
             "origin": "manual",
             "tool": "tools/floor",
-            "confidence": 0.3,
-            "review": "unreviewed",
-            "note": "Uncertain: Some sand here? Six marks in mud area A6 (such as this one) are dots, not dashes."
+            "review": "confirmed",
+            "note": "Some sand: six marks in mud area A6 (such as this one) are dots, not dashes."
           }
         },
         {
@@ -1674,9 +1647,8 @@
           "meta": {
             "origin": "manual",
             "tool": "tools/floor",
-            "confidence": 0.3,
-            "review": "unreviewed",
-            "note": "Uncertain: Sand or mud? From 140 past 141 the marks are short dashes: longer than the dots east of 142, about half as long as the mud dashes elsewhere. Read as sand."
+            "review": "confirmed",
+            "note": "From 140 past 141. The marks are longer than the dots east of 142, about half as long as the mud dashes elsewhere."
           }
         },
         {

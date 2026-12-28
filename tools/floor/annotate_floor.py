@@ -15,7 +15,8 @@ own, or among marks of other kinds, is a point. The spec has:
     bulge to the left of the points' direction.
   - "left_out": [{"at": [x, y], "note": "..."}], marks that can't be read, for a person to look at.
 A point or left-out mark can have "label_at": [x, y], where its label goes on the image, when the default spot is crowded.
-Any item can have a "note", and "uncertain": true with a note saying what is in doubt.
+Any item can have a "note", and "uncertain": true with a note saying what is in doubt, or "confirmed": true once a
+person has checked it.
 The spec also has "image" (the scan, relative to the spec) and "title".
 
 It is an error when a mark or point is outside its passage, off the pencil, or when a mark is outside its area. Clay
@@ -226,7 +227,8 @@ def main(spec_path, out_img, out_json):
             errors.append(f"{name}: {at} is {off[y, x]:.0f} px from the pencil")
 
     def item(g, **extra):
-        return {"id": g["id"], "scrap": g["scrap"], "type": g["type"], **extra, "uncertain": g.get("uncertain", False), "note": g.get("note", "")}
+        return {"id": g["id"], "scrap": g["scrap"], "type": g["type"], **extra, "uncertain": g.get("uncertain", False),
+                **({"confirmed": True} if g.get("confirmed") else {}), "note": g.get("note", "")}
 
     areas, points = [], []
     for g in spec["areas"]:
@@ -259,6 +261,7 @@ def main(spec_path, out_img, out_json):
         if len(set(keys)) < len(keys):
             errors.append(f"two {kind}s have the same id")
         errors += [f"{kind} {g['id']}: uncertain, but no note says why" for g in items if g["uncertain"] and not g["note"]]
+        errors += [f"{kind} {g['id']}: both uncertain and confirmed" for g in items if g["uncertain"] and g.get("confirmed")]
     if errors:
         sys.exit("\n".join(errors))
 
