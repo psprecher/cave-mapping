@@ -2,7 +2,7 @@
 
 A web app for tracing scanned cave sketches by hand and saving them as [scraps files](../docs/DATA_FORMAT.md). The plan is in [docs/ANNOTATOR.md](../docs/ANNOTATOR.md).
 
-Status: build steps 1, 2, 4 and 5, and text labels from step 3, plus the scale bar and north arrow. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns), breakdown blocks, ledges, ceiling steps, cross-section cuts, survey stations, text labels, the scale bar and the north arrow, slopes, flowstone, pencil lines, arrows and point symbols, and save.
+Status: build steps 1, 2, 4 and 5, and text labels from step 3, plus the scale bar and north arrow. It opens a scan or a scraps file, draws every item, and lets you draw and edit walls (closed ones for columns), breakdown blocks, ledges, ceiling steps, cross-section cuts, survey stations, text labels, the scale bar and the north arrow, slopes, flowstone, pencil lines, arrows, point symbols and areas, and save.
 
 ## Use it online
 
@@ -70,6 +70,16 @@ The point tools are Therion types, in four groups: **Floor** (bedrock, sand, mud
 - With Select, drag a point to move it, or the handle beside it to turn it. The panel changes its type, kind (permanent, intermittent or paleo water; winter or summer air), angle and size, and the text of a lead.
 
 Therion's other point types come in with imported sketches (tools/topodroid). They are drawn with their own symbols and can be moved, turned, resized or changed into a type that has a tool. The text of a height, altitude or date is checked, so that Therion can read it.
+
+### Areas
+
+The **Areas** group fills a patch of the drawing: water, sand, clay (also for mud, which Therion has no area for), pebbles, debris or bedrock. To change the list, edit `AREA_TOOLS` in `src/areas.ts`.
+
+- Click around the edge. Enter, a double-click or a click on the first point closes it. It can go over the walls: Therion cuts it off at the passage outline.
+- With Select, click inside an area to select it. Drag it to move it, or a point to change its shape (Alt+click the edge adds one). The panel changes its type, and Delete removes it.
+- An area is saved with a closed `border` line of subtype `invisible`, which only gives its shape. Areas from other sources can lie between walls instead: those can be selected, retyped and deleted, and follow their walls.
+
+Therion's other area types come in with imported sketches and are drawn with their own patterns. Therion's standard symbols have no pattern for bedrock, so on the map it is a plain patch.
 
 ### Lines
 

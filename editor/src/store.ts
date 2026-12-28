@@ -2,7 +2,7 @@
 
 import { bboxOf, lookDirection } from './geometry';
 import { placeScrap } from './local';
-import type { Cut, Line, Meta, Point, Pt, Scrap, ScrapsDoc, Station } from './model';
+import type { Area, Cut, Line, Meta, Point, Pt, Scrap, ScrapsDoc, Station } from './model';
 import { isWritten, POINT_TYPES } from './points';
 
 export const EDITOR_TOOL = 'editor/0.1';
@@ -202,8 +202,17 @@ export function removeItem(scrap: Scrap, kind: ItemKind, id: string) {
     item.meta.review = 'rejected';
   } else {
     list.splice(k, 1);
+    if (kind === 'lines') dropBorder(scrap, id);
     if (list.length === 0) delete scrap[kind];
   }
+}
+
+/** Take a deleted line out of the borders of areas. An area with no border left goes too. */
+function dropBorder(scrap: Scrap, lineId: string) {
+  if (!scrap.areas) return;
+  for (const a of scrap.areas) a.border = a.border.filter((b) => b !== lineId);
+  scrap.areas = scrap.areas.filter((a) => a.border.length);
+  if (!scrap.areas.length) delete scrap.areas;
 }
 
 export function confirmItem(item: { meta?: Meta }) {
@@ -270,11 +279,11 @@ export function renameScrap(doc: ScrapsDoc, ids: Set<string>, oldId: string, new
 
 /**
  * Bounding box of a scrap's drawing: lines (rejected ones too), stations and symbols.
- * Text, pencil lines, arrows and cuts are left out, as the format asks for the drawn passage only.
+ * Text, pencil lines, arrows, cuts and the outlines of areas are left out, as the format asks for the drawn passage only.
  */
 export function computeBbox(scrap: Scrap): [number, number, number, number] | null {
   const pts: Pt[] = [];
-  for (const l of scrap.lines ?? []) if (l.type !== 'cm:pencil' && l.type !== 'arrow') pts.push(...l.points);
+  for (const l of scrap.lines ?? []) if (l.type !== 'cm:pencil' && l.type !== 'arrow' && !isHiddenBorder(l)) pts.push(...l.points);
   for (const p of scrap.points ?? []) if (!isWritten(p.type)) pts.push(p.at);
   for (const st of scrap.stations ?? []) pts.push(st.at);
   const b = bboxOf(pts);
@@ -463,6 +472,10 @@ export function joinLines(scrap: Scrap, a: Line, b: Line) {
   a.points = best.apts === a.points ? joined : joined.reverse();
   a.closed = false;
   touchItem(a);
+  // An area bordered by the line that goes is now bordered by the joined one.
+  for (const area of scrap.areas ?? []) {
+    if (area.border.includes(b.id)) area.border = [...new Set(area.border.map((id) => (id === b.id ? a.id : id)))];
+  }
   removeItem(scrap, 'lines', b.id);
 }
 
@@ -527,6 +540,42 @@ export function orientTicksInward(line: Line) {
   }
   // Positive on a y-down page means clockwise as seen.
   if (area2 > 0) pts.reverse();
+}
+
+// ---- Areas ----
+
+/** The line kind of an area's own outline: it only bounds the area, and is not drawn on the map. */
+export const AREA_OUTLINE = { type: 'border', subtype: 'invisible', closed: true } as const;
+
+const isHiddenBorder = (l: Line) => l.type === AREA_OUTLINE.type && l.subtype === AREA_OUTLINE.subtype;
+
+/** An area drawn on its own, with a closed outline around it. Selecting that line edits the area's shape. */
+export function addArea(store: Store, scrap: Scrap, type: string, points: Pt[]): { area: Area; outline: Line } {
+  const area: Area = { id: store.newId(`${scrap.id}-area`), type, border: [], meta: newMeta() };
+  const outline: Line = { id: store.newId(`${scrap.id}-border`), ...AREA_OUTLINE, points: points.map(roundPt), meta: newMeta() };
+  area.border.push(outline.id);
+  (scrap.lines ??= []).push(outline);
+  (scrap.areas ??= []).push(area);
+  store.touched.add(scrap.id);
+  return { area, outline };
+}
+
+/** The outline of an area that has one of its own, or null if it lies between walls or other lines. */
+export function outlineOf(scrap: Scrap, area: Area): Line | null {
+  if (area.border.length !== 1) return null;
+  const l = scrap.lines?.find((x) => x.id === area.border[0]);
+  return l?.type === AREA_OUTLINE.type ? l : null;
+}
+
+/** The area that a line is the outline of, or null. */
+export function areaOf(scrap: Scrap, line: Line): Area | null {
+  return scrap.areas?.find((a) => outlineOf(scrap, a) === line) ?? null;
+}
+
+export function setAreaType(area: Area, type: string) {
+  area.type = type;
+  delete area.subtype;
+  touchItem(area);
 }
 
 // ---- Cross-section cuts ----

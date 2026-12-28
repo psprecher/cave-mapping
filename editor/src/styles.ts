@@ -86,14 +86,6 @@ export function lineStyle(type: string, subtype: string | undefined, closed: boo
   }
 }
 
-export const AREA_FILLS: Record<string, string> = {
-  water: 'rgba(42, 127, 212, 0.25)',
-  sump: 'rgba(42, 127, 212, 0.4)',
-  sand: 'rgba(199, 154, 0, 0.18)',
-  clay: 'rgba(141, 90, 43, 0.18)',
-  blocks: 'rgba(230, 126, 0, 0.15)',
-};
-
 export const CUT_STYLE = { stroke: COLORS.cut, width: 1.5, dash: [5, 10] };
 
 /** The up arrow of a profile scrap: the same family as the scale bar and north arrow. */

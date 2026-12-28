@@ -1,10 +1,11 @@
 // Tool buttons drawn as samples of what they make, using the same styles as the drawing.
 
+import { toolArea } from './areas';
 import { renderCalibration, renderScaleBar } from './calibration';
 import type { Line, Pt } from './model';
-import { renderCut, renderLine, renderPoint, renderStation, directionArrow } from './render';
+import { renderArea, renderCut, renderLine, renderPoint, renderStation, directionArrow } from './render';
 import { toolPoint } from './points';
-import { LINE_KINDS } from './store';
+import { AREA_OUTLINE, LINE_KINDS } from './store';
 import { SHOT_COLOR } from './survey';
 
 const W = 44;
@@ -14,6 +15,9 @@ const H = 28;
 const SAMPLE_OPEN: Pt[] = [[4, 19], [12, 12], [21, 15], [30, 8], [40, 11]];
 /** A small closed outline, like a breakdown block. */
 const SAMPLE_CLOSED: Pt[] = [[11, 7], [27, 4], [35, 14], [26, 23], [12, 21], [7, 14]];
+
+/** A patch that fills the button, to show the pattern of an area. */
+const SAMPLE_AREA: Pt[] = [[3, 7], [12, 2], [30, 3], [41, 8], [40, 21], [29, 26], [11, 25], [3, 19]];
 
 /** Straighter strokes for lines whose marks run into each other at a sharp bend. */
 const SAMPLES: Record<string, Pt[]> = {
@@ -32,11 +36,15 @@ export function toolIcon(tool: string): string {
   if (tool === 'area') body = AREA;
   const kind = LINE_KINDS[tool];
   const type = toolPoint(tool);
+  const area = toolArea(tool);
   if (type) {
     const at: Pt = [W / 2, H / 2];
     body = renderPoint({ id: '', type, at }, 1)
       .replace(/<circle class="hit"[^>]*\/>/, '')
       .replace(/<title>[^<]*<\/title>/, '');
+  } else if (area) {
+    const outline: Line = { id: 'sample', ...AREA_OUTLINE, points: SAMPLE_AREA };
+    body = renderArea({ id: '', type: area, border: ['sample'] }, new Map([['sample', outline]]), 1).replace(/<title>[^<]*<\/title>/, '');
   } else if (tool === 'scale') {
     body = renderScaleBar({ from: [8, 18], to: [36, 18], length: 5, unit: 'm' }, 1).replace(/<text[^>]*>[^<]*<\/text>/, '');
   } else if (tool === 'north') {

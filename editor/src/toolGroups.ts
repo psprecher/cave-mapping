@@ -1,6 +1,7 @@
 // The tool bar: one button per group of tools. A group's button shows the tool last used in it. Pressing it
 // picks that tool and opens the group, to pick another one.
 
+import { AREA_TOOLS, AREA_TYPES, areaTool } from './areas';
 import { POINT_TOOLS, POINT_TYPES, pointTool } from './points';
 import { toolIcon } from './toolIcons';
 
@@ -51,14 +52,15 @@ export class ToolBar {
     flyout.setAttribute('role', 'group');
     flyout.setAttribute('aria-label', el.title);
     flyout.append(...el.querySelectorAll('button'));
-    for (const type of POINT_TOOLS[el.dataset.points ?? ''] ?? []) {
-      const t = POINT_TYPES[type];
+    const add = (tool: string, type: string, label: string) => {
       const b = document.createElement('button');
-      b.dataset.tool = pointTool(type);
-      b.setAttribute('aria-label', t.label);
-      b.title = `${t.label} (Therion: ${type})`;
+      b.dataset.tool = tool;
+      b.setAttribute('aria-label', label);
+      b.title = `${label} (Therion: ${type})`;
       flyout.append(b);
-    }
+    };
+    for (const type of POINT_TOOLS[el.dataset.points ?? ''] ?? []) add(pointTool(type), type, POINT_TYPES[type].label);
+    if ('areas' in el.dataset) for (const type of AREA_TOOLS) add(areaTool(type), type, AREA_TYPES[type].label);
     const tools: string[] = [];
     for (const b of flyout.querySelectorAll<HTMLButtonElement>('button')) {
       const tool = b.dataset.tool!;

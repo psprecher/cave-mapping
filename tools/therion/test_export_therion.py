@@ -126,6 +126,25 @@ class ExportTest(unittest.TestCase):
                            check=True, capture_output=True, text=True)
             self.assertTrue(os.path.exists(os.path.join(tmp, "therion", "p.pdf")))
 
+    def test_editor_areas_compile(self):
+        doc = self.points_doc([])
+        scrap = doc["scraps"][0]
+        scrap["areas"] = []
+        for i, t in enumerate(("water", "sand", "clay", "pebbles", "debris", "bedrock")):
+            x = 110 + 30 * i
+            scrap.setdefault("lines", []).append({"id": f"b{i}", "type": "border", "subtype": "invisible", "closed": True,
+                                                  "points": [[x, 60], [x + 25, 60], [x + 25, 90], [x, 90]]})
+            scrap["areas"].append({"id": f"a{i}", "type": t, "border": [f"b{i}"]})
+        self.assertIn("  area water\n    b0\n  endarea", ex.export_th2(doc, []))
+        if not shutil.which("therion"):
+            self.skipTest("therion is not installed")
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "p.scraps.json")
+            with open(src, "w", encoding="utf-8") as f:
+                json.dump(doc, f)
+            subprocess.run([sys.executable, ex.__file__, src, "--run"], check=True, capture_output=True, text=True)
+            self.assertTrue(os.path.exists(os.path.join(tmp, "therion", "p.pdf")))
+
     def test_slope_length_is_in_metres_when_the_scrap_has_a_scale(self):
         doc = self.points_doc([])
         slope = {"id": "sl", "type": "slope", "points": [[0, 0], [2, 0]]}
