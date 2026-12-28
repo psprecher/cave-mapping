@@ -238,7 +238,7 @@ Types use Therion's names. The schema lists every Therion point, line and area t
 | Breakdown / boulders | point or area | `blocks` | |
 | Ledge or small drop (ticks pointing down) | line | `floor-step` | Ticks on the left of the line direction. |
 | Pit or larger drop | line | `floor-step`, `closed: true` | Peter (2026-12-19): a pit is a closed ledge loop, drawn counter-clockwise on the page so the ticks point in. Therion's `pit` type stays valid for imports. |
-| Ceiling step / ceiling ledge | line | `ceiling-step` | |
+| Ceiling step / ceiling ledge (dashes, each with a tick) | line | `ceiling-step` | Ticks on the left of the line direction, on the side where the sketch has them. On Book 37, as on Derek Bristol's sheet, they point to the lower ceiling, so out of a dome. |
 | Slope | line | `slope` | The top edge; downhill on the left of the line direction. |
 | Edge inside a breakdown block | line | `rock-edge` | |
 | Arrow, such as from a note to its spot | line | `arrow` | Points at the last point. |

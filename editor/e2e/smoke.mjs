@@ -290,7 +290,7 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('#scrapList li', { hasText: 'plan-2' }).click();
   await page.waitForTimeout(400);
-  check((await page.locator('#overlay .station.uncertain').count()) === 0 && (await page.locator('#uncertainNext').isHidden()), 'no station is flagged uncertain');
+  check((await page.locator('#overlay .station.uncertain').count()) === 0 && /\b1 uncertain/.test(await page.locator('#uncertainNext').textContent()), 'no station is flagged uncertain, only the ledge around the GOES UP alcove');
   await page.locator('#scrapList li', { hasText: 'plan-2' }).click();
   await page.waitForTimeout(400);
   const st0 = await page.locator('#overlay .station').count();

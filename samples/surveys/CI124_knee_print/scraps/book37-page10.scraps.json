@@ -141,6 +141,127 @@
             "tool": "tools/plan_sections",
             "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
           }
+        },
+        {
+          "id": "plan-1-l1",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2070, 338], [2070, 328], [2073, 324], [2073, 319], [2081, 307], [2081, 303], [2094, 291], [2098, 290], [2101, 287], [2116, 287], [2125, 291]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Drop into the sump, north of the 123/124 pit."
+          }
+        },
+        {
+          "id": "plan-1-l2",
+          "type": "floor-step",
+          "closed": true,
+          "points": [[2106, 332], [2106, 344], [2108, 347], [2108, 352], [2112, 357], [2112, 361], [2114, 363], [2116, 369], [2119, 374], [2127, 382], [2135, 384], [2141, 384], [2149, 376], [2151, 372], [2151, 361], [2149, 353], [2143, 342], [2142, 337], [2130, 326], [2113, 326]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Pit at 123/124 (the 4.85 m vertical shot)."
+          }
+        },
+        {
+          "id": "plan-1-l3",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2257, 514], [2272, 525], [2278, 527], [2281, 530], [2284, 531], [2290, 537], [2294, 537], [2302, 543], [2314, 548], [2324, 549], [2334, 547], [2350, 539], [2355, 533], [2358, 521], [2357, 503], [2353, 492], [2350, 488], [2349, 479], [2316, 445], [2304, 436]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Rim of the hollow at 125, open to the west."
+          }
+        },
+        {
+          "id": "plan-1-l4",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2324, 454], [2309, 468], [2296, 468], [2292, 464], [2285, 462], [2282, 457], [2275, 450], [2275, 448]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Edge of the small bedrock shelf above the 125 hollow."
+          }
+        },
+        {
+          "id": "plan-1-c5",
+          "type": "ceiling-step",
+          "closed": false,
+          "points": [[2234, 542], [2240, 529], [2249, 509], [2256, 496], [2262, 482], [2264, 476], [2270, 456], [2275, 448]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Four dashes with ticks across the passage west of 125."
+          }
+        },
+        {
+          "id": "plan-1-l6",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2407, 562], [2411, 558], [2415, 551], [2425, 528], [2426, 516], [2428, 513], [2428, 507], [2430, 501], [2429, 491], [2426, 486], [2426, 483], [2421, 470], [2415, 463], [2415, 460], [2403, 443], [2403, 440], [2395, 431], [2385, 427], [2373, 417], [2371, 417], [2364, 410], [2364, 408], [2361, 404]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Across the passage at CV58, wall to wall."
+          }
+        },
+        {
+          "id": "plan-1-l7",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2458, 456], [2469, 445], [2470, 431], [2469, 428], [2464, 423], [2456, 418], [2446, 419], [2441, 423], [2433, 425]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "confidence": 0.3,
+            "review": "unreviewed",
+            "note": "Uncertain: Round side of the 'GOES UP' alcove. It has ledge ticks but is also the passage wall, so the line is stored as both."
+          }
+        },
+        {
+          "id": "plan-1-c8",
+          "type": "ceiling-step",
+          "closed": false,
+          "points": [[2459, 458], [2451, 454], [2447, 452], [2437, 441], [2434, 438], [2431, 426]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Mouth of the 'GOES UP' alcove: dashes, ticks pointing out to the lower ceiling of the passage."
+          }
+        },
+        {
+          "id": "plan-1-l9",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2644, 749], [2633, 746], [2628, 743], [2623, 743], [2611, 733], [2611, 725], [2609, 721], [2609, 709]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Upper of the two ledges west of 128."
+          }
+        },
+        {
+          "id": "plan-1-l10",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2599, 816], [2598, 815], [2598, 796], [2599, 795], [2599, 788], [2610, 763], [2624, 746], [2624, 744]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Lower ledge west of 128, below the flowstone."
+          }
         }
       ],
       "cuts": [
@@ -338,6 +459,174 @@
             "origin": "manual",
             "tool": "tools/plan_sections",
             "note": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."
+          }
+        },
+        {
+          "id": "plan-2-l11",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[1712, 1141], [1722, 1132], [1726, 1131], [1735, 1123], [1737, 1123], [1743, 1119], [1755, 1106], [1755, 1103]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Across the passage at 131."
+          }
+        },
+        {
+          "id": "plan-2-c12",
+          "type": "ceiling-step",
+          "closed": false,
+          "points": [[1699, 1131], [1710, 1124], [1727, 1115], [1730, 1113], [1744, 1101], [1746, 1098]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Beside ledge 11: three separate dashes with ticks."
+          }
+        },
+        {
+          "id": "plan-2-l13",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[1816, 1186], [1831, 1185], [1842, 1189], [1846, 1192], [1851, 1193], [1853, 1195], [1861, 1198], [1865, 1202], [1893, 1217], [1895, 1217], [1903, 1208], [1905, 1204], [1900, 1200], [1874, 1188], [1868, 1182], [1862, 1180], [1858, 1176], [1852, 1173], [1850, 1169], [1843, 1162], [1840, 1154]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Trench by 132, open to the west."
+          }
+        },
+        {
+          "id": "plan-2-l14",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[1931, 1251], [1936, 1226], [1935, 1193], [1932, 1183], [1929, 1179], [1927, 1171], [1917, 1162], [1906, 1141]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Across the passage between 132 and 133, wall to wall."
+          }
+        },
+        {
+          "id": "plan-2-l15",
+          "type": "floor-step",
+          "closed": true,
+          "points": [[1937, 1131], [1946, 1130], [1951, 1124], [1954, 1118], [1950, 1114], [1945, 1117], [1942, 1117], [1935, 1124], [1934, 1128]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Small pit at 133 (Peter confirmed it is a pit)."
+          }
+        },
+        {
+          "id": "plan-2-l16",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2004, 1157], [2000, 1153], [2000, 1144], [2006, 1136], [2013, 1132], [2006, 1125], [2005, 1122], [1999, 1121], [1994, 1116], [1988, 1105], [1978, 1097]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "East of 133, wall to wall. Only two of its ticks are clear."
+          }
+        },
+        {
+          "id": "plan-2-l17",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2013, 1132], [2021, 1131], [2029, 1125], [2038, 1124], [2044, 1121], [2047, 1121], [2051, 1118], [2070, 1118], [2071, 1119], [2076, 1119], [2079, 1122], [2092, 1123], [2102, 1119], [2118, 1119], [2124, 1117], [2129, 1117], [2137, 1112], [2140, 1112], [2145, 1109], [2150, 1108], [2152, 1106], [2155, 1106], [2159, 1102], [2161, 1098], [2160, 1086], [2155, 1076], [2147, 1071], [2142, 1071], [2127, 1074], [2120, 1077], [2114, 1077], [2111, 1079], [2108, 1079], [2106, 1081], [2091, 1086], [2086, 1086], [2084, 1088], [2064, 1088], [2058, 1094], [2057, 1097], [2052, 1103], [2044, 1108], [2040, 1109], [2038, 1111], [2030, 1112], [2023, 1117], [2010, 1119], [2006, 1122]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Trench at 134, spilling west over ledge 16."
+          }
+        },
+        {
+          "id": "plan-2-l18",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2151, 1147], [2154, 1142], [2154, 1139], [2160, 1133], [2162, 1129], [2164, 1120], [2172, 1111], [2174, 1105], [2179, 1100], [2179, 1096], [2184, 1090], [2188, 1082], [2188, 1079], [2191, 1075], [2192, 1068], [2194, 1065], [2197, 1054], [2202, 1045], [2205, 1034], [2209, 1028]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "East of 134, wall to wall."
+          }
+        },
+        {
+          "id": "plan-2-l19",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2277, 1105], [2275, 1107], [2239, 1108], [2235, 1111], [2226, 1113], [2223, 1111], [2214, 1109], [2202, 1109], [2201, 1108], [2189, 1107], [2179, 1100]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "North side of the floor between 134 and 135, from ledge 18 to the wall."
+          }
+        },
+        {
+          "id": "plan-2-l20",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2497, 1104], [2479, 1119], [2468, 1123], [2461, 1128], [2458, 1128], [2450, 1132], [2438, 1132], [2435, 1134], [2430, 1135], [2423, 1142], [2420, 1148], [2398, 1168], [2394, 1168], [2385, 1176], [2382, 1177], [2379, 1180], [2375, 1180], [2371, 1184], [2360, 1191], [2358, 1191], [2354, 1187], [2353, 1178], [2351, 1176], [2349, 1169], [2343, 1160]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "North rim of the trench from 135 to 137. The pencil is faint in the middle."
+          }
+        },
+        {
+          "id": "plan-2-l21",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2323, 1260], [2336, 1252], [2341, 1247], [2356, 1241], [2358, 1239], [2358, 1235], [2362, 1228], [2376, 1213], [2388, 1209], [2406, 1194], [2411, 1192], [2422, 1182], [2431, 1172], [2431, 1170], [2435, 1169], [2439, 1165], [2445, 1162], [2446, 1159], [2456, 1149], [2459, 1148], [2474, 1137], [2484, 1133], [2489, 1127], [2499, 1119]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "South rim of the trench from 136 to 137."
+          }
+        },
+        {
+          "id": "plan-2-l22",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2414, 1154], [2409, 1150], [2401, 1140]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Short step from the wall to ledge 20."
+          }
+        },
+        {
+          "id": "plan-2-l23",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2455, 1150], [2449, 1136], [2447, 1134], [2447, 1132]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Step across the floor of the trench."
+          }
+        },
+        {
+          "id": "plan-2-l24",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[2445, 1193], [2438, 1185], [2431, 1174], [2431, 1171]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "Short step from ledge 21 to the south wall."
           }
         }
       ],
@@ -779,6 +1068,78 @@
             "tool": "tools/plan_sections",
             "review": "confirmed",
             "note": "Column outline."
+          }
+        },
+        {
+          "id": "plan-3-l25",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[1826, 1669], [1821, 1674], [1821, 1676], [1810, 1687], [1809, 1690], [1792, 1706], [1785, 1718], [1785, 1720], [1782, 1723], [1782, 1727], [1777, 1736], [1777, 1739], [1773, 1745], [1770, 1747], [1756, 1748], [1752, 1747], [1744, 1739], [1744, 1735], [1741, 1726], [1741, 1715], [1739, 1709]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "West rim of the narrow trench at the junction, then round to the west wall."
+          }
+        },
+        {
+          "id": "plan-3-l26",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[1829, 1798], [1823, 1799], [1819, 1797], [1802, 1784], [1795, 1781], [1788, 1774], [1782, 1764], [1781, 1753], [1784, 1748], [1784, 1744], [1787, 1739], [1788, 1734], [1793, 1726], [1794, 1721], [1799, 1715], [1800, 1711], [1805, 1706], [1805, 1704], [1826, 1684], [1836, 1672]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "East rim of the same trench, then on to the rock wedge."
+          }
+        },
+        {
+          "id": "plan-3-l27",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[1779, 1865], [1749, 1828], [1746, 1820], [1731, 1798], [1728, 1790], [1718, 1779]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "East of 138, from the column to the south wall."
+          }
+        },
+        {
+          "id": "plan-3-l28",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[1785, 1868], [1793, 1861], [1798, 1859], [1808, 1850], [1816, 1847], [1825, 1841]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "At the way in to 'Pinches'."
+          }
+        },
+        {
+          "id": "plan-3-l29",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[1861, 1896], [1858, 1893], [1854, 1883], [1851, 1879], [1850, 1874], [1845, 1868], [1845, 1859], [1844, 1858]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "At the start of 'Too low'."
+          }
+        },
+        {
+          "id": "plan-3-l30",
+          "type": "floor-step",
+          "closed": false,
+          "points": [[1612, 1968], [1614, 1968], [1640, 1944], [1647, 1932], [1647, 1930], [1641, 1924], [1638, 1924], [1632, 1929], [1627, 1937], [1609, 1956]],
+          "meta": {
+            "origin": "manual",
+            "tool": "tools/ledges",
+            "review": "unreviewed",
+            "note": "End of the trench at 137, the same one as ledges 20 and 21 in the drawing above."
           }
         }
       ],
@@ -1557,6 +1918,6 @@
   },
   "meta": {
     "tool": "tools/cavemap/build_scraps.py",
-    "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts). Stations from stations.spec.json. Ledges, floor symbols and notes are not added yet. Survey shots and info from survey.json."
+    "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts). Stations from stations.spec.json. Ledges from ledges.json. Floor symbols and notes are not added yet. Survey shots and info from survey.json."
   }
 }
