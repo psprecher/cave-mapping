@@ -20,6 +20,44 @@
         "closures": [
           [
             [
+              2458,
+              456
+            ],
+            [
+              2469,
+              445
+            ],
+            [
+              2470,
+              431
+            ],
+            [
+              2469,
+              428
+            ],
+            [
+              2464,
+              423
+            ],
+            [
+              2456,
+              418
+            ],
+            [
+              2446,
+              419
+            ],
+            [
+              2441,
+              423
+            ],
+            [
+              2438,
+              425
+            ]
+          ],
+          [
+            [
               2050,
               248
             ],
@@ -60,7 +98,7 @@
           ]
         ],
         "columns": [],
-        "note": "Closed by hand: the sump's open top, the '?' lead at CV58 and the open end by 130, and a small gap in the wall by 128. The small outline by 125 is a breakdown block (a mud mark inside it), so it is shaded as passage. The ledge hatching packed against the wall by 128 is left out of the walls (exclude polygon), so the wall line follows the pencil.",
+        "note": "Closed by hand: the sump's open top, the '?' lead at CV58, the round side of the 'GOES UP' alcove (a floor ledge, not a wall: Peter, 2026-12-27) and the open end by 130, and a small gap in the wall by 128. The small outline by 125 is a breakdown block (a mud mark inside it), so it is shaded as passage. The ledge hatching packed against the wall by 128 is left out of the walls (exclude polygon), so the wall line follows the pencil.",
         "exclude_polys": [
           [
             [

@@ -130,7 +130,7 @@ Two optional keys record the writing itself: `label_at`, the middle of the writt
 - `closed`: `true` for a loop, such as a column outline.
 - `outline`: the line's part in the scrap outline, as Therion's `-outline`. `out` (the default for walls) bounds the passage, `in` cuts a hole in it, such as a column, and `none` (the default for other lines) is not part of it. Therion chains the `out` walls end to end into the passage outline and the `in` walls into holes, closing each chain with a straight line, so every piece of a column, solid or dashed, needs `in`.
 - `points`: a polyline with at least two points. Curves are not supported in v0.1.
-- Direction matters for lines with ticks (`pit`, `floor-step`, `ceiling-step` and others): the ticks sit on the **left** as seen on the page when following the points in order. This matches Therion's rendering (ticks drawn at 90° counter-clockwise from the line direction in its y-up map), so converters do not need to reverse lines.
+- Direction matters for lines with ticks (`pit`, `floor-step`, `ceiling-step` and others): the ticks sit on the **left** as seen on the page when following the points in order. This matches Therion's rendering (ticks drawn at 90° counter-clockwise from the line direction in its y-up map), so converters do not need to reverse lines. The exception is `ceiling-step`, which Therion's symbol sets draw in two ways: SKBB (the default) has the ticks on the left like ours, and UIS, AUT and NZSS on the right. The Therion export always asks for SKBB's.
 
 ### Areas
 
@@ -238,7 +238,7 @@ Types use Therion's names. The schema lists every Therion point, line and area t
 | Breakdown / boulders | point or area | `blocks` | |
 | Ledge or small drop (ticks pointing down) | line | `floor-step` | Ticks on the left of the line direction. |
 | Pit or larger drop | line | `floor-step`, `closed: true` | Peter (2026-12-19): a pit is a closed ledge loop, drawn counter-clockwise on the page so the ticks point in. Therion's `pit` type stays valid for imports. |
-| Ceiling step / ceiling ledge (dashes, each with a tick) | line | `ceiling-step` | Ticks on the left of the line direction, on the side where the sketch has them. On Book 37, as on Derek Bristol's sheet, they point to the lower ceiling, so out of a dome. |
+| Ceiling step / ceiling ledge (dashes, each with a tick) | line | `ceiling-step` | The lower ceiling is on the left of the line direction, and the ticks point to it, so out of a dome (Peter, 2026-12-27; Derek Bristol's sheet draws domes this way too). A closed one that runs clockwise on the page is a dome. |
 | Slope | line | `slope` | The top edge; downhill on the left of the line direction. |
 | Edge inside a breakdown block | line | `rock-edge` | |
 | Arrow, such as from a note to its spot | line | `arrow` | Points at the last point. |

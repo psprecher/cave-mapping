@@ -164,7 +164,7 @@ Points, lines and areas of types the app doesn't support, `x-` keys, `survey` an
 | `wall` closed (column) | Red `#d7261e` | Solid loop with a faint red fill |
 | `rock-border` (breakdown block) | Orange `#e67e00` | Closed outline of straight segments |
 | `floor-step` (ledge, pit) | Violet `#8e3fbf` | Line with a tick every 15 px on the left, 8 px long (as TopoDroid) |
-| `ceiling-step` (ceiling ledge, dome) | Violet `#8e3fbf` | Dashed with the same ticks: one 11 px dash per tick, with the 4 px gaps halfway between ticks, as ceiling ledges are drawn on the sketches |
+| `ceiling-step` (ceiling ledge, dome) | Violet `#8e3fbf` | Dashed with the same ticks: one 11 px dash per tick, with the 4 px gaps halfway between ticks, as ceiling ledges are drawn on the sketches. The ticks point to the lower ceiling, so out of a dome |
 | `slope` | Violet `#8e3fbf`, width 1.25 | Lines on the left every 6 px, 14 and 7 px long in turn, with no line along the top |
 | `rock-edge` | Orange `#e67e00`, width 1 | Thin solid line |
 | `flowstone` | Brown `#5d4037` | Arcs about 10 px wide, bulging left |
@@ -215,7 +215,7 @@ Chosen (2026-12): GitHub Pages, at <https://psprecher.github.io/cave-mapping/>. 
 ## Build order
 
 1. **Viewer** (done, 2026-12-19): open an image or a scraps file, pan and zoom, draw every item in the file by type, toggle scraps. Check: the Book 37 excerpt shows up over the scan.
-2. **Walls and saving** (done, 2026-12-19): wall (closed for a column), breakdown block ledge (closed for a pit) and ceiling step (closed for a dome) tools, closed ones with ticks turned inward, point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
+2. **Walls and saving** (done, 2026-12-19): wall (closed for a column), breakdown block ledge (closed for a pit) and ceiling step (closed for a dome) tools, closed ones with ticks turned inward (since 2026-12-27, outward for domes), point editing, undo and redo, save with validation. Check: opening and saving the excerpt without edits gives the same JSON, and the saved file passes `validate.py`.
 3. **Features and text**: ledge, pit, pencil, point features, labels, side panel, provenance rules.
 4. **Cross sections** (done, 2026-12-19): cut tool, linked cross-section scraps, jumping between them. A new cut and its section share a number (`cut-9`, `xs-9`), and the app goes straight on to the outline with the Wall tool. Clicking a cut selects it (ends, look, linked section); a double-click jumps to the section.
 5. **Stations** (done, 2026-12-19): click the mark and type the label. The label position is optional and set afterwards: select the station and drag its dashed label handle onto the written number, or press Place label and click it (Peter, 2026-12-19). The next number is suggested, and a bare number takes the letters of the last station (`132` after `CI131` is `CI132`). `label_at` is the middle of the label.

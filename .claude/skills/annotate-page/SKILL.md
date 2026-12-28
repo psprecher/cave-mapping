@@ -136,8 +136,11 @@ A ledge is a line inside a plan with short ticks on one side:
 
 - **Floor ledge** (`floor-step`): a solid line, ticks pointing down the drop. A closed loop with ticks inside is a pit.
 - **Ceiling ledge** (`ceiling-step`): a line of separate dashes, each with its own tick, like a row of T shapes. Easy to
-  take for floor symbols, so look for them beside floor ledges and at alcoves that go up. On Book 37 the ticks point
-  to the lower ceiling. Record them as drawn.
+  take for floor symbols, so look for them beside floor ledges and at alcoves that go up. The ticks point to the
+  lower ceiling.
+
+A ticked line at the edge of the drawing can be a ledge where the passage goes on up, not a wall (Book 37's "GOES UP"
+alcove). Then put a closure over it in `plan-sections.spec.json`, so that it is not stored as a wall as well.
 
 1. Go over each plan in zoomed crops (`crop_grid.py`, 6x or more). A line without ticks is not a ledge: it may be
    flowstone, a slope or a pencil line. A bedrock `+` or mud dash touching a line is not a tick. List lines that could be

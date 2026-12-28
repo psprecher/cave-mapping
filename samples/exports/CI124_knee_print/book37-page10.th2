@@ -184,26 +184,37 @@ scrap book37-page10_plan-1 -projection plan -title "Sump to 130 (stations 123-13
     2492 1714
     2481 1736
     2467 1782
-    2458 1800
-    2468 1813
-    2469 1827
-    2459 1836
-    2454 1838
-    2447 1837
-    2438 1831
-    2430 1829
-    2425 1830
-    2420 1836
-    2420 1857
+    2459 1797
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
   line wall -id book37-page10_plan-1-w6 -subtype invisible
-    2420 1857
-    2383 1871
-    2379 1871
-    2371 1860
+    2459 1797
+    2460 1803
+    2464 1807
+    2469 1816
+    2468 1829
+    2459 1836
+    2454 1838
+    2445 1836
+    2438 1831
+    2430 1829
   endline
   line wall -id book37-page10_plan-1-w7
+    2430 1829
+    2425 1830
+    2420 1836
+    2420 1855
+  endline
+  # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
+  line wall -id book37-page10_plan-1-w8 -subtype invisible
+    2420 1855
+    2419 1858
+    2383 1871
+    2379 1871
+    2377 1868
+  endline
+  line wall -id book37-page10_plan-1-w9
+    2377 1868
     2371 1860
     2370 1856
     2365 1851
@@ -236,7 +247,7 @@ scrap book37-page10_plan-1 -projection plan -title "Sump to 130 (stations 123-13
     2104 2002
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
-  line wall -id book37-page10_plan-1-w8 -subtype invisible
+  line wall -id book37-page10_plan-1-w10 -subtype invisible
     2104 2002
     2102 2004
     2054 2007
@@ -278,6 +289,7 @@ scrap book37-page10_plan-1 -projection plan -title "Sump to 130 (stations 123-13
     2142 1919
     2130 1930
     2113 1930
+    2106 1924
   endline
   # Rim of the hollow at 125, open to the west.
   line floor-step -id book37-page10_plan-1-l3
@@ -350,7 +362,7 @@ scrap book37-page10_plan-1 -projection plan -title "Sump to 130 (stations 123-13
     2364 1848
     2361 1852
   endline
-  # Uncertain: Round side of the 'GOES UP' alcove. It has ledge ticks but is also the passage wall, so the line is stored as both.
+  # Round side of the 'GOES UP' alcove. A floor ledge, not a wall (Peter confirmed).
   line floor-step -id book37-page10_plan-1-l7
     2458 1800
     2469 1811
@@ -415,6 +427,7 @@ scrap book37-page10_plan-2 -projection plan -title "130 to 137"
   point 2340 999 station -name CI136
   point 2518 1138 station -name CI137
   line wall -id book37-page10_plan-2-w1
+    1622 1256
     1622 1243
     1628 1232
     1639 1222
@@ -517,9 +530,10 @@ scrap book37-page10_plan-2 -projection plan -title "130 to 137"
     2516 1137
     2512 1140
     2494 1165
-    2482 1159
+    2490 1164
   endline
   line wall -id book37-page10_plan-2-w5
+    2490 1164
     2482 1159
     2469 1155
     2465 1152
@@ -600,18 +614,18 @@ scrap book37-page10_plan-2 -projection plan -title "130 to 137"
     1750 1248
     1749 1270
     1744 1280
-    1737 1288
+    1740 1284
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
   line wall -id book37-page10_plan-2-w6 -subtype invisible
+    1740 1284
     1737 1288
     1727 1293
     1711 1307
     1707 1309
     1701 1309
     1626 1263
-    1622 1258
-    1622 1243
+    1622 1256
   endline
   # Across the passage at 131.
   line floor-step -id book37-page10_plan-2-l11
@@ -679,6 +693,7 @@ scrap book37-page10_plan-2 -projection plan -title "130 to 137"
     1942 1139
     1935 1132
     1934 1128
+    1937 1125
   endline
   # East of 133, wall to wall. Only two of its ticks are clear.
   line floor-step -id book37-page10_plan-2-l16
@@ -888,6 +903,7 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
   point 2130 476 station -name CI142
   point 2456 443 station -name CI143
   line wall -id book37-page10_plan-3-w1
+    1625 274
     1632 278
     1648 295
     1652 305
@@ -896,8 +912,7 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1674 313
     1684 316
     1700 324
-    1727 347
-    1730 348
+    1738 355
     1758 375
     1764 388
     1768 391
@@ -930,10 +945,10 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1881 359
     1919 359
     1940 357
-    1987 358
+    1980 358
   endline
   line wall -id book37-page10_plan-3-w5
-    1987 358
+    1980 358
     1994 359
     2009 365
     2020 376
@@ -989,17 +1004,18 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     2602 368
     2610 377
     2610 380
-    2598 391
+    2608 381
   endline
   line wall -id book37-page10_plan-3-w7
+    2608 381
     2598 391
     2590 406
     2582 412
-    2564 432
+    2565 431
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
   line wall -id book37-page10_plan-3-w8 -subtype invisible
-    2564 432
+    2565 431
     2562 432
     2552 422
     2552 419
@@ -1106,13 +1122,11 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1738 547
     1735 547
     1729 552
-    1725 552
-    1717 548
-    1708 548
+    1713 548
   endline
   # Dashed wall on the sketch, traced by hand.
   line wall -id book37-page10_plan-3-w14 -subtype presumed
-    1708 548
+    1713 548
     1690 549
     1681 559
   endline
@@ -1135,9 +1149,13 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1693 490
     1679 477
     1674 468
-    1674 458
+    1674 461
   endline
-  # plan-3-w17 left out: shorter than 0.2 m (Therion closes the gap)
+  line wall -id book37-page10_plan-3-w17
+    1674 461
+    1674 458
+    1668 456
+  endline
   # Dashed wall on the sketch, traced by hand.
   line wall -id book37-page10_plan-3-w18 -subtype presumed
     1668 456
@@ -1153,14 +1171,14 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1631 356
     1620 332
     1602 311
-    1592 306
+    1593 306
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
   line wall -id book37-page10_plan-3-w20 -subtype invisible
-    1592 306
+    1593 306
     1592 303
     1621 273
-    1632 278
+    1625 274
   endline
   # Column outline.
   line wall -id book37-page10_plan-3-w21 -close on -outline in
@@ -1175,10 +1193,11 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1679 377
     1687 393
     1697 403
+    1710 403
   endline
   # Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn.
   line wall -id book37-page10_plan-3-w22 -subtype invisible -outline in
-    1686 465
+    1680 459
     1701 484
     1702 489
     1704 491
@@ -1195,9 +1214,9 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
     1699 454
     1694 452
     1686 452
+    1681 454
     1679 456
-    1679 458
-    1686 465
+    1680 459
   endline
   # Dashed wall on the sketch, traced by hand.
   line wall -id book37-page10_plan-3-w24 -subtype presumed -outline in
@@ -1371,6 +1390,7 @@ scrap book37-page10_xs-1 -projection none -title "Cross section 1" -scale [37.6 
     1909 1336
     1920 1342
     1924 1354
+    1925 1365
   endline
 endscrap
 
@@ -1387,6 +1407,7 @@ scrap book37-page10_xs-2 -projection none -title "Cross section 2" -scale [37.6 
     1827 1217
     1831 1222
     1831 1233
+    1829 1240
   endline
   line wall -id book37-page10_xs-2-w2 -close on
     1889 1243
@@ -1401,6 +1422,7 @@ scrap book37-page10_xs-2 -projection none -title "Cross section 2" -scale [37.6 
     1863 1220
     1882 1231
     1890 1239
+    1889 1243
   endline
 endscrap
 
@@ -1426,6 +1448,7 @@ scrap book37-page10_xs-3 -projection none -title "Cross section 3" -scale [37.6 
     2277 1306
     2234 1308
     2227 1306
+    2225 1303
   endline
 endscrap
 
@@ -1461,6 +1484,7 @@ scrap book37-page10_xs-4 -projection none -title "Cross section 4" -scale [37.6 
     2621 978
     2622 984
     2614 991
+    2603 1009
   endline
 endscrap
 
@@ -1488,6 +1512,7 @@ scrap book37-page10_xs-5 -projection none -title "Cross section 5" -scale [37.6 
     2633 1617
     2628 1623
     2615 1630
+    2612 1628
   endline
 endscrap
 
@@ -1533,6 +1558,7 @@ scrap book37-page10_xs-6 -projection none -title "Cross section 6" -scale [37.6 
     2287 1533
     2281 1519
     2268 1504
+    2260 1486
   endline
 endscrap
 
@@ -1551,6 +1577,7 @@ scrap book37-page10_xs-7 -projection none -title "Cross section 7" -scale [37.6 
     1989 627
     1984 622
     1978 612
+    1978 609
   endline
 endscrap
 
@@ -1569,5 +1596,6 @@ scrap book37-page10_xs-8 -projection none -title "Cross section 8" -scale [37.6 
     2332 607
     2347 607
     2352 609
+    2352 614
   endline
 endscrap

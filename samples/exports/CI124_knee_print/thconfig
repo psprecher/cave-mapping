@@ -6,6 +6,7 @@ layout cavemap
   scale 1 200
   color map-fg [85]  # grey passage fill
   map-header 100 -8 ne  # title block at the lower right, below the map
+  symbol-assign line ceiling-step SKBB  # ticks on the left, to the lower ceiling
   code metapost
     vardef cm_dot(expr p) =
       if pair p: (p--(p+(.05bp,0))) else: p fi

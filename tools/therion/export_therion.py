@@ -210,6 +210,8 @@ def export_th2(doc, warnings, prefix=""):
             out += ["  " + c for c in comment((line.get("meta") or {}).get("note", ""))]
             out.append("  line " + " ".join(opts))
             out += [f"    {fr.xy(p)}" for p in line["points"]]
+            # On a closed line Therion takes the last point as the first one again, and moves it there.
+            if line.get("closed") and line["points"][0] != line["points"][-1]: out.append(f"    {fr.xy(line['points'][0])}")
             # Therion stops on a slope with no length. It can be set on any point.
             if typ == "slope": out.append(f"    l-size {num(slope_size)}")
             out.append("  endline")
@@ -351,6 +353,8 @@ def export_thconfig(th_name, base, scale, projections, pencil=False, hide_centre
         "  color map-fg [85]  # grey passage fill",
         f"  map-header 100 -{HEADER_GAP} ne  # title block at the lower right, below the map",
         *([f"  map-comment {quote(location)}"] if location else []),
+        # The UIS, AUT and NZSS sets draw the ticks on the right of the line, to the higher ceiling.
+        "  symbol-assign line ceiling-step SKBB  # ticks on the left, to the lower ceiling",
         *(["  symbol-hide line survey  # no survey legs"] if hide_centreline else []),
         *DOT_CODE,
         *(PENCIL_CODE if pencil else []),

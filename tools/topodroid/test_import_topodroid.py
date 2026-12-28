@@ -192,6 +192,17 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(curve["points"][4], [0.5, 0.75])
         self.assertIn("Main-plan: 1 line(s) with too few points left out", self.report)
 
+    def test_ceiling_step_keeps_its_ticks_where_they_were_drawn(self):
+        a, b = (0, 0), (1, 0)
+        ends = {}
+        for name, reverse in (("ceiling-step", 0), ("ceiling-step", 1), ("floor-step", 0), ("chimney", 0)):
+            scrap, = self.plan([line(name, [a, b], reverse=reverse)])
+            ends[name, reverse] = [ln["points"] for ln in scrap["lines"] if ln["type"] == name][0]
+        drawn = ends["floor-step", 0]
+        self.assertEqual(ends["ceiling-step", 0], drawn[::-1])  # TopoDroid draws these ticks on the right
+        self.assertEqual(ends["ceiling-step", 1], drawn)
+        self.assertEqual(ends["chimney", 0], drawn)
+
     def test_areas_and_points(self):
         scrap, = self.plan([area("water", [(0, 0), (1, 0), (1, 1)]), point("stalactite", 1, 2, 90, 1), label("Root", 3, 4)])
         self.assertEqual(scrap["areas"], [{"id": "Main-plan-a1", "type": "water", "border": ["Main-plan-l1"]}])

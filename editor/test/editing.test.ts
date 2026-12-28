@@ -204,7 +204,7 @@ describe('line edits', () => {
     expect(scrap.lines!.map((x) => x.id)).toEqual(['plan-2-w1']);
   });
 
-  it('a closed ledge (a pit) is turned so its ticks point inward', () => {
+  it('closed, a pit is turned so its ticks point inward, and a dome outward, to the lower ceiling', () => {
     const store = new Store(parseScraps(files.excerpt));
     const scrap = store.scrap('plan-2')!;
     // Clockwise as seen on the page: ticks (on the left) would point out, so it gets reversed.
@@ -215,7 +215,10 @@ describe('line edits', () => {
     expect(open.points).toEqual(cw);
     expect(kindOf(open)).toBe('ledge');
     const dome = addLine(store, scrap, 'ceiling', cw, true);
-    expect(dome).toMatchObject({ id: 'plan-2-c1', type: 'ceiling-step', points: [[0, 10], [10, 10], [10, 0], [0, 0]] });
+    expect(dome).toMatchObject({ id: 'plan-2-c1', type: 'ceiling-step', points: cw });
+    const ccw = [...cw].reverse();
+    expect(addLine(store, scrap, 'ceiling', ccw, true).points).toEqual(cw);
+    expect(addLine(store, scrap, 'ceiling', ccw, false).points).toEqual(ccw);
     expect(kindOf(dome)).toBe('ceiling');
   });
 

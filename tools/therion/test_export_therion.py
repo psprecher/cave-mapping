@@ -55,6 +55,14 @@ class ExportTest(unittest.TestCase):
         self.assertIn("line wall -id c1 -close on -outline in", self.th2)
         self.assertIn("line wall -id w3 -subtype invisible", self.th2)
 
+    def test_closed_line_ends_on_its_first_point(self):
+        """Or Therion drops its last corner."""
+        th2 = self.th2.splitlines()
+        i = next(k for k, ln in enumerate(th2) if "line wall -id c1 -close on" in ln)
+        pts = th2[i + 1:th2.index("  endline", i)]
+        self.assertEqual(pts[0], pts[-1])
+        self.assertEqual(len(pts), len(next(ln for ln in DOC["scraps"][0]["lines"] if ln["id"] == "c1")["points"]) + 1)
+
     def test_short_wall_piece_left_out(self):
         self.assertIn("# w2 left out", self.th2)
         self.assertNotIn("-id w2", self.th2)
@@ -125,6 +133,9 @@ class ExportTest(unittest.TestCase):
             subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(ex.__file__)), "export_therion.py"), src, "--run"],
                            check=True, capture_output=True, text=True)
             self.assertTrue(os.path.exists(os.path.join(tmp, "therion", "p.pdf")))
+
+    def test_ceiling_step_ticks_are_on_the_left_in_any_symbol_set(self):
+        self.assertIn("  symbol-assign line ceiling-step SKBB", ex.export_thconfig("a.th", "a", 100, ["plan"]))
 
     def test_slope_length_is_in_metres_when_the_scrap_has_a_scale(self):
         doc = self.points_doc([])
