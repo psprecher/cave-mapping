@@ -522,13 +522,12 @@ export function closeAtEnds(line: Line) {
   touchItem(line);
 }
 
-/** Line types drawn with ticks on the left of their direction. */
-const TICKED = new Set(['floor-step', 'pit', 'ceiling-step']);
+/** Line types drawn with ticks: on the left of their direction, or on the right for a ceiling step. */
+const TICKED = new Set(['floor-step', 'pit', 'ceiling-step', 'chimney']);
 
 /**
  * Turn a line that was just closed so its ticks point the usual way: into a pit (floor step), and out of a dome (ceiling
- * step), whose ticks point to the lower ceiling around it. Ticks sit on the left of the direction of travel, so on a y-down
- * page a pit runs counter-clockwise and a dome clockwise.
+ * step), to the lower ceiling around it. Their ticks sit on opposite sides, so both run counter-clockwise on the page.
  */
 export function orientTicks(line: Line) {
   if (!line.closed || !TICKED.has(line.type) || line.points.length < 3) return;
@@ -540,8 +539,7 @@ export function orientTicks(line: Line) {
     area2 += x0 * y1 - x1 * y0;
   }
   // Positive on a y-down page means clockwise as seen.
-  const clockwise = line.type === 'ceiling-step';
-  if (clockwise ? area2 < 0 : area2 > 0) pts.reverse();
+  if (area2 > 0) pts.reverse();
 }
 
 // ---- Areas ----

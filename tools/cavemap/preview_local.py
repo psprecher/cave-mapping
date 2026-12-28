@@ -15,11 +15,11 @@ STYLES = {  # line type: colour, width in px
     "chimney": ("#6a1b9a", 1.6), "ceiling-step": ("#6a1b9a", 1.6), "border": ("#ef6c00", 1.6),
 }
 OTHER = ("#00838f", 1.6)
-TICKED = {"pit", "floor-step", "chimney", "ceiling-step"}
+TICKED = {"pit": 0.12, "floor-step": 0.12, "chimney": -0.12, "ceiling-step": -0.12}  # size; below 0 on the right
 
 
-def ticks(points, every=0.35, size=0.12):
-    """Short marks on the left of the line, in a y-up frame."""
+def ticks(points, size, every=0.35):
+    """Short marks on the left of the line, or on the right if size is negative, in a y-up frame."""
     out, left = [], every / 2
     for (x0, y0), (x1, y1) in zip(points, points[1:]):
         d = math.dist((x0, y0), (x1, y1))
@@ -63,7 +63,7 @@ def draw_scrap(scrap, shots, declination):
         points = ln["points"] + ([ln["points"][0]] if ln.get("closed") else [])
         dash = ' stroke-dasharray="6 4"' if ln.get("subtype") in ("presumed", "invisible") else ""
         out.append(path(points, colour, w, dash))
-        if ln["type"] in TICKED: out += [path(t, colour, 1.2) for t in ticks(points)]
+        if ln["type"] in TICKED: out += [path(t, colour, 1.2) for t in ticks(points, TICKED[ln["type"]])]
     for c in scrap.get("cuts", []):
         (x0_, y0_), (x1_, y1_) = c["from"], c["to"]
         d = (math.dist(c["from"], c["to"]) or 1) * (1 if c["look"] == "left" else -1)

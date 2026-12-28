@@ -19,7 +19,7 @@ names the survey, or only the ones given with --with. A survey archive (docs/ARC
 file and the scraps files in its scraps/ folder.
 All of these are rewritten on every run, so change the scraps file or this script, never the output.
 
---hide-centreline leaves the survey legs off the maps; the stations stay.
+--show-centreline draws the survey legs on the maps. Without it only the stations show.
 --combined (with --run) also makes <page>-combined.pdf, one sheet with the extended profile above the plan,
 both at the map scale. Therion cannot put two projections on a map, so pdftex (which it needs anyway) joins them.
 
@@ -187,6 +187,7 @@ def export_th2(doc, warnings, prefix=""):
             out.append(f"  point {fr.xy(st['at'])} station -name {st['name']}")
 
         line_ids = {}
+        has_walls = any(ln["type"] == "wall" for ln in scrap.get("lines", []))
         for line in scrap.get("lines", []):
             typ = line["type"]
             if typ == "cm:pencil":
@@ -205,7 +206,8 @@ def export_th2(doc, warnings, prefix=""):
             opts = [typ, f"-id {lid}"]
             if line.get("subtype"): opts.append(f"-subtype {line['subtype']}")
             if line.get("closed"): opts.append("-close on")
-            if typ in (PENCIL, "arrow"): opts.append("-clip off")  # notes are often written outside the walls
+            # Notes are often written outside the walls. Without walls, Therion crops the map to the stations and symbols.
+            if typ in (PENCIL, "arrow") or not has_walls: opts.append("-clip off")
             if line.get("outline"): opts.append(f"-outline {line['outline']}")
             out += ["  " + c for c in comment((line.get("meta") or {}).get("note", ""))]
             out.append("  line " + " ".join(opts))
@@ -336,7 +338,7 @@ def export_th(doc, survey_id, th2_names, warnings, map_lines=()):
     return "\n".join(out)
 
 
-def export_thconfig(th_name, base, scale, projections, pencil=False, hide_centreline=False, combined=False, maps=(), location=None):
+def export_thconfig(th_name, base, scale, projections, pencil=False, show_centreline=False, combined=False, maps=(), location=None):
     exports = [f"export map -projection {p} -layout cavemap -o {base}{suffix}.pdf"
                for p, suffix in MAPS.items() if p in projections]
     bare = []
@@ -353,9 +355,9 @@ def export_thconfig(th_name, base, scale, projections, pencil=False, hide_centre
         "  color map-fg [85]  # grey passage fill",
         f"  map-header 100 -{HEADER_GAP} ne  # title block at the lower right, below the map",
         *([f"  map-comment {quote(location)}"] if location else []),
-        # The UIS, AUT and NZSS sets draw the ticks on the right of the line, to the higher ceiling.
-        "  symbol-assign line ceiling-step SKBB  # ticks on the left, to the lower ceiling",
-        *(["  symbol-hide line survey  # no survey legs"] if hide_centreline else []),
+        # Therion's default draws ceiling-step ticks on the left. UIS has them on the right, as TopoDroid and our editor do.
+        "  symbol-set UIS",
+        *(["  symbol-hide line survey  # no survey legs"] if not show_centreline else []),
         *DOT_CODE,
         *(PENCIL_CODE if pencil else []),
         "endlayout",
@@ -399,7 +401,7 @@ def map_names(base, projections):
     return [base + suffix for p, suffix in MAPS.items() if p in projections]
 
 
-def export(scraps_path, out_dir, scale=200, others=(), hide_centreline=False, combined=False):
+def export(scraps_path, out_dir, scale=200, others=(), show_centreline=False, combined=False):
     """Write the Therion project. Returns the names of the maps it makes, and the warnings."""
     is_survey = scraps_path.endswith(".survey.json")
     doc, base = (load_survey if is_survey else load)(scraps_path)
@@ -434,7 +436,7 @@ def export(scraps_path, out_dir, scale=200, others=(), hide_centreline=False, co
     files[f"{base}.th"] = export_th(doc, survey_id, list(files), warnings, export_maps(maps, scrap_projections))
     files["thconfig"] = export_thconfig(f"{base}.th", base, scale, projections,
                                          pencil=any(f"line {PENCIL} " in text for text in files.values()),
-                                         hide_centreline=hide_centreline, combined=combined,
+                                         show_centreline=show_centreline, combined=combined,
                                          maps=[f"{keyword(m['id'])}@{survey_id}" for m in maps],
                                          location=info.get("location"))
     for name, text in files.items():
@@ -496,14 +498,14 @@ def main():
     ap.add_argument("--with", dest="others", metavar="SCRAPS", nargs="+", default=[],
                     help="scraps files of other pages of this survey (their survey_ref names it)")
     ap.add_argument("--scale", type=int, default=200, help="map scale 1:N (default 200)")
-    ap.add_argument("--hide-centreline", action="store_true", help="leave the survey legs off the maps")
+    ap.add_argument("--show-centreline", action="store_true", help="draw the survey legs on the maps")
     ap.add_argument("--combined", action="store_true", help="with --run, also make one sheet with the extended profile and the plan")
     ap.add_argument("--run", action="store_true", help="run therion to make the PDF")
     ap.add_argument("--png", action="store_true", help="with --run, also make a PNG preview (pdftoppm)")
     a = ap.parse_args()
     if a.combined and not a.run:
         ap.error("--combined needs --run")
-    options = {"hide_centreline": a.hide_centreline, "combined": a.combined}
+    options = {"show_centreline": a.show_centreline, "combined": a.combined}
     if is_archive(a.scraps):
         out, maps, warnings = export_archive(a.scraps, a.out, a.scale, a.others, **options)
     else:

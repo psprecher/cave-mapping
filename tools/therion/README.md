@@ -42,7 +42,7 @@ python tools/therion/export_therion.py My_Cave/My_Cave.survey.json --run --png
 
 A cave archive cannot be exported as a whole yet.
 
-Every run rewrites these files, so the process is repeatable: change the scraps file (or this script), then run the command again. Don't edit the output by hand. `--hide-centreline` leaves the survey legs (the lines at the stations) off the maps, and `--combined` also makes `<id>-combined.pdf`, one sheet with the extended profile above the plan at the same scale. `--scale N` sets the map scale (default 1:200), and `-o DIR` writes somewhere else. The script fails if Therion reports an error, and prints any Therion warnings.
+Every run rewrites these files, so the process is repeatable: change the scraps file (or this script), then run the command again. Don't edit the output by hand. The maps show the stations but not the survey legs between them; `--show-centreline` draws those too. `--combined` also makes `<id>-combined.pdf`, one sheet with the extended profile above the plan at the same scale. `--scale N` sets the map scale (default 1:200), and `-o DIR` writes somewhere else. The script fails if Therion reports an error, and prints any Therion warnings.
 
 Tests: `python -m unittest discover tools/therion` (the last test runs Therion on Book 37 when it is installed).
 
@@ -62,6 +62,8 @@ See the conversion notes in [docs/DATA_FORMAT.md](../../docs/DATA_FORMAT.md#conv
 - A survey file's `maps` become Therion maps, with a `break` between their `levels`: the first level is drawn on top. A projection without a map shows all its scraps, in Therion's own order.
 - Dots, as in sand, get a length of 0.05 pt. Therion draws them as lines with no length, which pdf.js (Firefox, and the PDF preview of many web apps) does not show.
 - `cm:pencil` becomes `u:pencil`, a thin black line defined in the thconfig, not clipped to the walls because notes are often written beside them. Other `cm:` types are not exported yet (warned).
+- The maps use Therion's UIS symbols. Its default symbols have the ticks of a `ceiling-step` on the other side of the line than TopoDroid and our editor.
+- In a scrap without walls no line is clipped. Therion otherwise crops the map to the stations and symbols, and cuts off lines beyond them.
 - `flags` `duplicate`, `surface` and `approximate` are kept. A survey file's `fixed`, `lrud`, `equates` and `joins` are not exported yet (warned).
 - "Scrap outline intersects itself" from Therion means that walls cross, often a wall that runs under another. The map is still made, but the grey fill can have gaps there.
 

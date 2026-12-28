@@ -46,7 +46,7 @@ The tool buttons on the left are grouped by type. Each group's button shows the 
 | Presumed | P | `wall`, subtype `presumed` (dashed) |
 | Block | B | Closed `rock-border` (breakdown block) |
 | Ledge | L | `floor-step`. Ticks go on the left of the drawing direction (R flips them). Close it for a pit: the loop is turned so the ticks point inward. |
-| Ceiling | C | `ceiling-step`, dashed with ticks that point to the lower ceiling: draw with the lower ceiling on your left (R flips it). Close it for a dome: the loop is turned so the ticks point outward. |
+| Ceiling | C | `ceiling-step`, dashed with ticks that point to the lower ceiling: draw with the lower ceiling on your right (R flips it), as in TopoDroid. Close it for a dome: the loop is turned so the ticks point outward. |
 | Edge | E | `rock-edge`, an edge inside a block |
 | Slope | G | `slope`: the top edge, with lines running downhill on the left of the drawing direction (R flips them) |
 | Flowstone | F | `flowstone`: a scalloped edge that bulges to the left (R flips it) |

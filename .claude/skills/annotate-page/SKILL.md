@@ -150,7 +150,7 @@ alcove). Then put a closure over it in `plan-sections.spec.json`, so that it is 
    ledge `uncertain` when its type or extent is in doubt.
 3. Trace them onto the pencil:
    `python tools/ledges/annotate_ledges.py samples/annotation/<page>/ledges.spec.json samples/annotation/<page>/<page>-ledges.jpg samples/annotation/<page>/ledges.json`.
-   It turns each line so that its ticks are on the left, stops when one line has ticks on both sides, and reports a floor
+   It turns each line so that its ticks are on the left (a ceiling ledge: on the right), stops when one line has ticks on both sides, and reports a floor
    ledge that strays from the pencil (fine where the pencil is faint).
 4. Check the image at zoom: every line on its pencil, every tick on the drawn one, no ledge missed.
 

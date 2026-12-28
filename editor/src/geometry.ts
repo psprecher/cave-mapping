@@ -18,7 +18,7 @@ export function round(v: number): number {
 
 /**
  * Tick marks along a polyline, on the LEFT of the direction of travel as seen on a y-down screen
- * (the cavemap and Therion convention). One tick every `every` px, starting `first` px in (half a step).
+ * (the cavemap and Therion convention), or on the right when `length` is negative. One tick every `every` px, starting `first` px in (half a step).
  * Returns segments [start, end].
  */
 export function ticksAlong(pts: Pt[], closed: boolean, every: number, length: number, first = every / 2): [Pt, Pt][] {

@@ -455,8 +455,8 @@ def build_scrap(scrap_id, title, projection, items, sections, known, report):
                                       | {"border": [line["id"]]})
             else:
                 finish(line, it, "line")
-                # Our ticks are on the left. So are TopoDroid's, but on the right for a ceiling step, and "reversed" swaps them.
-                if it["reversed"] != (line["type"] == "ceiling-step"): pts.reverse()
+                # Each type has its ticks on the same side as in TopoDroid, and "reversed" swaps them there.
+                if it["reversed"]: pts.reverse()
                 outline = {1: "out", 0: "none", -1: "in"}.get(it["outline"])
                 if outline and outline != ("out" if line["type"] == "wall" else "none"): line["outline"] = outline
             if closed: line["closed"] = True
@@ -550,7 +550,7 @@ def read_zip(path):
     return files
 
 
-def convert(path):
+def convert(path, keep_chimney=False):
     """Read a TopoDroid zip. Returns ({file name: document}, report)."""
     files, report = read_zip(path), []
     # The manifest's lines are the app version, the database version, the survey name and the export date.
@@ -574,9 +574,13 @@ def convert(path):
             report.append(f"drawing {name}: nothing was drawn, left out")
             return None
         try:
-            return read_tdr(files[file_name])
+            drawing = read_tdr(files[file_name])
         except ImportFailed as e:
             raise ImportFailed(f"{file_name}: {e}")
+        for it in drawing["items"]:
+            # TopoDroid draws both the same way, and its chimney line is the usual one for the edge of a dome.
+            if it["kind"] == "line" and it["type"] == "chimney" and not keep_chimney: it["type"] = "ceiling-step"
+        return drawing
 
     known = therion_types()
     # surveyId, id, name, type, status, start station, view station, 4 view settings and azimuth in 10, ...
@@ -638,9 +642,10 @@ def main():
     ap.add_argument("zip")
     ap.add_argument("-o", "--out", help="folder to put the survey's folder in (default: next to the zip)")
     ap.add_argument("--force", action="store_true", help="overwrite files from an earlier import, with any edits")
+    ap.add_argument("--keep-chimney", action="store_true", help="keep chimney lines as chimney instead of making them ceiling-step")
     a = ap.parse_args()
     try:
-        docs, report = convert(a.zip)
+        docs, report = convert(a.zip, a.keep_chimney)
     except (ImportFailed, OSError) as e:
         sys.exit(f"{a.zip}: {e}")
     survey_file = next(iter(docs))

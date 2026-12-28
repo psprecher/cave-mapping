@@ -148,7 +148,7 @@ def build(sample_dir, out_dir=None):
         plans.append({"id": sid, "title": s["name"], "projection": view, "frame": frame,
                       **{k: s[k] for k in ("north_deg", "up_deg") if k in s}, "bbox": s["box"], "lines": lines, "cuts": []})
 
-    # floor and ceiling ledges, already turned so that their ticks are on the left
+    # floor and ceiling ledges, already turned so that their ticks are on the usual side
     ledge_path = os.path.join(sample_dir, "ledges.json")
     if os.path.exists(ledge_path):
         ledges = json.load(open(ledge_path))

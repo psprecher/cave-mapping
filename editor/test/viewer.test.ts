@@ -25,6 +25,16 @@ describe('ticks', () => {
     }
   });
 
+  it('of a ceiling step sit on the right, unlike those of a floor step', () => {
+    const tip = (type: string) => {
+      const { every, length } = lineStyle(type, undefined, false).ticks!;
+      return ticksAlong([[0, 0], [100, 0]], false, every, length)[0][1][1];
+    };
+    expect(tip('ceiling-step')).toBe(8); // y down: right of a line going east
+    expect(tip('chimney')).toBe(8);
+    expect(tip('floor-step')).toBe(-8);
+  });
+
   it('ceiling-step gaps fall halfway between ticks', () => {
     const st = lineStyle('ceiling-step', undefined, false);
     const [on, off] = st.dash!;

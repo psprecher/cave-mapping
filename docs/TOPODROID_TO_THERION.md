@@ -43,7 +43,7 @@ Things worth doing before a map:
 
 - **Survey info:** check the title, date and team. TopoDroid's survey record may not name everyone.
 - **Pencil strokes:** delete the ones you don't want on the map, and retype handwriting as text labels.
-- **Types:** change lines and points to the type you want drawn. For example, we turn `chimney` lines that mark the edge of a high ceiling into `ceiling-step`.
+- **Types:** change lines and points to the type you want drawn. The import already turns `chimney` lines, which mark the edge of a high ceiling, into `ceiling-step`.
 - **Walls:** close gaps, and look for places where walls cross each other.
 
 Save each file.
@@ -69,7 +69,7 @@ Edit these in the JSON files with a text editor, while the files are not open in
 ## 4. Make the maps
 
 ```
-python3 tools/therion/export_therion.py My_Cave --run --png --hide-centreline --combined
+python3 tools/therion/export_therion.py My_Cave --run --png --combined
 ```
 
 The maps are in `My_Cave/output/therion/`:
@@ -82,7 +82,7 @@ The maps are in `My_Cave/output/therion/`:
 | `.png` files | Previews |
 | `.th`, `.th2`, `thconfig` | The Therion project, for use in Therion itself |
 
-`--combined` needs both a plan and a profile; leave it out if you drew only one. `--hide-centreline` leaves out the survey legs, and `--scale 500` makes the map 1:500 instead of 1:200.
+`--combined` needs both a plan and a profile; leave it out if you drew only one. The survey legs are left out unless you add `--show-centreline`, and `--scale 500` makes the map 1:500 instead of 1:200.
 
 Look the maps over, fix what is wrong in the editor, and run the command again. Don't edit the files in `output/`, because every run replaces them. To carry on by hand in Therion, copy them somewhere else first.
 
