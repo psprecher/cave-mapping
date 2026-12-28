@@ -25,7 +25,7 @@ The plan sections, cross sections, ledges and floor detail together as one [scra
 - 29 ledges in the plan scraps (`floor-step`, `ceiling-step`), numbered as on the ledge image (`plan-1-l3` is ledge 3).
 - The floor detail in the plan scraps, numbered as on the floor image (`plan-1-area2` is A2, `plan-2-p17` is P17).
 
-- The text beside the plans, read by hand into [text.spec.json](text.spec.json): 5 text labels ("GOES UP", "Airflow Active infeeder, tight", "TOO LOW", "PINCHES", "Dig Good Air") as `label` points and 5 question marks as `continuation` points (leads).
+- The text beside the plans, read by hand into [text.spec.json](text.spec.json): 5 text labels ("Goes up", "Airflow / Active infeeder, tight", "Too low", "Pinches", "Dig / Good air", with the capitals in sentence case) as `label` points and 5 question marks as `continuation` points (leads).
 
 The survey info has the Therion survey id `CI124_knee_print` (first new station and passage name). The scale bar and north arrow are read by hand into `calibration.json` (37.6 px/m, north along the page grid, straight up), which the build script copies into `page.calibration`.
 

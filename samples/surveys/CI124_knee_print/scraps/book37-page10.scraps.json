@@ -453,11 +453,11 @@
           "id": "plan-1-t1",
           "type": "label",
           "at": [2552, 428],
-          "text": "GOES UP",
+          "text": "Goes up",
           "meta": {
             "origin": "manual",
             "review": "unreviewed",
-            "note": "Beside the alcove by CV58."
+            "note": "Beside the alcove by CV58. Written GOES UP."
           }
         },
         {
@@ -1844,11 +1844,11 @@
           "id": "plan-3-t3",
           "type": "label",
           "at": [1930, 1930],
-          "text": "TOO\nLOW",
+          "text": "Too\nlow",
           "meta": {
             "origin": "manual",
             "review": "unreviewed",
-            "note": "Below the dashed passage west of 141. Fainter, erased writing under it can't be read."
+            "note": "Below the dashed passage west of 141. Written TOO LOW. Fainter, erased writing under it can't be read."
           }
         },
         {
@@ -1858,18 +1858,18 @@
           "meta": {
             "origin": "manual",
             "review": "unreviewed",
-            "note": "Small question mark inside the dashed passage above \"TOO LOW\"."
+            "note": "Small question mark inside the dashed passage above \"Too low\"."
           }
         },
         {
           "id": "plan-3-t5",
           "type": "label",
           "at": [1884, 1991],
-          "text": "PINCHES",
+          "text": "Pinches",
           "meta": {
             "origin": "manual",
             "review": "unreviewed",
-            "note": "Below the dashed passage end."
+            "note": "Below the dashed passage end. Written PINCHES."
           }
         },
         {
@@ -1896,11 +1896,11 @@
           "id": "plan-3-t8",
           "type": "label",
           "at": [2560, 1987],
-          "text": "Dig\nGood Air",
+          "text": "Dig\nGood air",
           "meta": {
             "origin": "manual",
             "review": "unreviewed",
-            "note": "Below the passage end past 143."
+            "note": "Below the passage end past 143. Written Dig Good Air."
           }
         }
       ],

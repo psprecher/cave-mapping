@@ -581,7 +581,7 @@ scrap book37-page10_plan-1 -projection plan -title "Sump to 130 (stations 123-13
   endarea
   point 2303 1802 bedrock
   point 2662 1502 flowstone
-  point 2552 1828 label -text "GOES UP"
+  point 2552 1828 label -text "Goes up"
   point 2401 1876 continuation
   line section -direction both
     2520 1619
@@ -1790,12 +1790,12 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
   point 1824 366 bedrock
   point 1543 520 label -text "Airflow<br>Active<br>infeeder,<br>tight"
   point 1639 559 continuation
-  point 1930 326 label -text "TOO<br>LOW"
+  point 1930 326 label -text "Too<br>low"
   point 1924 378 continuation
-  point 1884 265 label -text "PINCHES"
+  point 1884 265 label -text "Pinches"
   point 2534 449 continuation
   point 2632 360 continuation
-  point 2560 269 label -text "Dig<br>Good Air"
+  point 2560 269 label -text "Dig<br>Good air"
   line section -direction both
     1905 536
     1842 478

@@ -193,11 +193,15 @@ the scale bar, the north arrow, the page number, and the header and shot list no
 
    ```json
    {"note": "...", "labels": [
-     {"id": "1", "scrap": "plan-3", "text": "Dig\nGood Air", "at": [2560, 1987], "note": "Below the passage end past 143."},
+     {"id": "1", "scrap": "plan-3", "text": "Dig\nGood air", "at": [2560, 1987], "note": "Below the passage end past 143."},
      {"id": "2", "scrap": "plan-3", "type": "continuation", "at": [2632, 1896]}]}
    ```
 
-   `at` is the middle of the writing. Keep the text as written, capitals too, with `\n` where a new line starts. Words that
+   `at` is the middle of the writing. Keep the words, spelling and punctuation as written, with `\n`
+   where a new line starts, but set the capitals as they should look on a published map, whatever the sketcher used:
+   sentence case, so `GOES UP` becomes `Goes up` and `Good Air` becomes `Good air`. Each separate remark starts with a
+   capital, and a line that carries on the one before does not (`Too\nlow`). Keep capitals in names (caves, passages,
+   people), station names, abbreviations and units (`CV58`, `BI`, `m`). When the capitals changed, put the original in the note. Words that
    belong together are one label. A question mark on its own is a lead: type `continuation`, which is drawn as a `?`.
    Give the text to the drawing it is about, not always the nearest one. Mark a doubtful reading `uncertain`, with
    the question in the note. When a page has no text, write the file with an empty list and say so in its note.
