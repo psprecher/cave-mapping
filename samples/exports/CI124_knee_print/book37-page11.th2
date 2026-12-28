@@ -593,7 +593,6 @@ scrap book37-page11_extended-2 -projection extended -title "CV58 to 141"
     2216 582
     2216 596
     2217 599
-    2221 602
   endline
   # Column outline.
   line wall -id book37-page11_extended-2-w6 -close on -outline in
@@ -612,7 +611,6 @@ scrap book37-page11_extended-2 -projection extended -title "CV58 to 141"
     576 1058
     557 1082
     553 1091
-    554 1096
   endline
 endscrap
 

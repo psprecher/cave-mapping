@@ -55,9 +55,13 @@ class ExportTest(unittest.TestCase):
         self.assertIn("line wall -id c1 -close on -outline in", self.th2)
         self.assertIn("line wall -id w3 -subtype invisible", self.th2)
 
-    def test_closed_line_ends_where_it_starts(self):
-        # Therion puts the last point on the first one, which would cut off a corner.
-        self.assertIn("-close on -outline in\n    200 710\n    210 710\n    205 701\n    200 710\n  endline", self.th2)
+    def test_closed_line_ends_on_its_first_point(self):
+        """Or Therion drops its last corner."""
+        th2 = self.th2.splitlines()
+        i = next(k for k, ln in enumerate(th2) if "line wall -id c1 -close on" in ln)
+        pts = th2[i + 1:th2.index("  endline", i)]
+        self.assertEqual(pts[0], pts[-1])
+        self.assertEqual(len(pts), len(next(ln for ln in DOC["scraps"][0]["lines"] if ln["id"] == "c1")["points"]) + 1)
 
     def test_short_wall_piece_left_out(self):
         self.assertIn("# w2 left out", self.th2)
@@ -130,6 +134,14 @@ class ExportTest(unittest.TestCase):
                            check=True, capture_output=True, text=True)
             self.assertTrue(os.path.exists(os.path.join(tmp, "therion", "p.pdf")))
 
+    def test_slope_length_is_in_metres_when_the_scrap_has_a_scale(self):
+        doc = self.points_doc([])
+        slope = {"id": "sl", "type": "slope", "points": [[0, 0], [2, 0]]}
+        doc["scraps"][0].update(frame={"kind": "local", "unit": "m"}, stations=[], lines=[slope])
+        th2 = ex.export_th2(doc, [])
+        self.assertIn("-scale [100 1 m]", th2)
+        self.assertIn("    l-size 1\n  endline", th2)
+
     def test_editor_areas_compile(self):
         doc = self.points_doc([])
         scrap = doc["scraps"][0]
@@ -148,14 +160,6 @@ class ExportTest(unittest.TestCase):
                 json.dump(doc, f)
             subprocess.run([sys.executable, ex.__file__, src, "--run"], check=True, capture_output=True, text=True)
             self.assertTrue(os.path.exists(os.path.join(tmp, "therion", "p.pdf")))
-
-    def test_slope_length_is_in_metres_when_the_scrap_has_a_scale(self):
-        doc = self.points_doc([])
-        slope = {"id": "sl", "type": "slope", "points": [[0, 0], [2, 0]]}
-        doc["scraps"][0].update(frame={"kind": "local", "unit": "m"}, stations=[], lines=[slope])
-        th2 = ex.export_th2(doc, [])
-        self.assertIn("-scale [100 1 m]", th2)
-        self.assertIn("    l-size 1\n  endline", th2)
 
     def test_cm_types(self):
         self.assertIn("line u:pencil -id p1 -clip off", self.th2)
