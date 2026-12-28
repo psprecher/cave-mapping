@@ -335,9 +335,9 @@ class OptionsTest(unittest.TestCase):
         self.assertIn('  map-comment "Example County, TX"', ex.export_thconfig("p.th", "p", 200, {"plan"}, location="Example County, TX"))
         self.assertNotIn("map-comment", ex.export_thconfig("p.th", "p", 200, {"plan"}))
 
-    def test_hide_centreline(self):
-        self.assertIn("  symbol-hide line survey", ex.export_thconfig("p.th", "p", 200, {"plan"}, hide_centreline=True))
-        self.assertNotIn("symbol-hide", ex.export_thconfig("p.th", "p", 200, {"plan"}))
+    def test_survey_legs_only_on_request(self):
+        self.assertIn("  symbol-hide line survey", ex.export_thconfig("p.th", "p", 200, {"plan"}))
+        self.assertNotIn("symbol-hide", ex.export_thconfig("p.th", "p", 200, {"plan"}, show_centreline=True))
 
     @unittest.skipUnless(shutil.which("therion"), "therion is not installed")
     def test_dots_have_a_length(self):
@@ -361,7 +361,7 @@ class OptionsTest(unittest.TestCase):
     def test_combined_sheet(self):
         archive = os.path.join(os.path.dirname(os.path.abspath(ex.__file__)), "..", "..", "samples", "surveys", "CI124_knee_print")
         with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run([sys.executable, ex.__file__, archive, "-o", tmp, "--run", "--combined", "--hide-centreline"],
+            subprocess.run([sys.executable, ex.__file__, archive, "-o", tmp, "--run", "--combined"],
                            check=True, capture_output=True, text=True)
             pdfs = sorted(f for f in os.listdir(tmp) if f.endswith(".pdf"))
             self.assertEqual(pdfs, [f"CI124_knee_print{s}.pdf" for s in ("-combined", "-extended", "")])

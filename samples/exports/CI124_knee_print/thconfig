@@ -7,6 +7,7 @@ layout cavemap
   color map-fg [85]  # grey passage fill
   map-header 100 -8 ne  # title block at the lower right, below the map
   symbol-set UIS
+  symbol-hide line survey  # no survey legs
   code metapost
     vardef cm_dot(expr p) =
       if pair p: (p--(p+(.05bp,0))) else: p fi
