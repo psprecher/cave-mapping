@@ -57,12 +57,16 @@ export function fakeGitHub(repo, files, token = 'key') {
         if (path === '/git/ref/heads/main') return json(200, { object: { sha: gh.head } });
         if (path === '/commits') return json(200, [{ author: { login: gh.commits.at(-1).author } }]);
         if (kind === 'commits') return json(200, { tree: { sha: commits.get(id).tree } });
-        if (kind === 'trees') return json(200, { truncated: false, tree: [...trees.get(id)].map(([p, sha]) => ({ path: p, type: 'blob', sha })) });
+        if (kind === 'trees') {
+          const sha = commits.get(id)?.tree ?? id; // GitHub takes a commit too, and answers with the id it was given
+          return json(200, { sha: id, truncated: false, tree: [...trees.get(sha)].map(([p, b]) => ({ path: p, type: 'blob', sha: b, size: blobs.get(b).length })) });
+        }
         if (kind === 'blobs') return { status: 200, body: blobs.get(id), type: 'application/octet-stream' };
       }
       if (method === 'POST') {
         if (kind === 'blobs') return json(201, { sha: putBlob(data.content) });
         if (kind === 'trees') {
+          if (!trees.has(data.base_tree)) return json(422, { message: 'base_tree is not a tree' });
           const tree = new Map(trees.get(data.base_tree));
           for (const e of data.tree) tree.set(e.path, e.sha);
           return json(201, { sha: putTree(tree) });
