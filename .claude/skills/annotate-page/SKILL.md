@@ -136,6 +136,7 @@ extended profile; check it against the sketch.
 A ledge is a line inside a plan with short ticks on one side:
 
 - **Floor ledge** (`floor-step`): a solid line, ticks pointing down the drop. A closed loop with ticks inside is a pit.
+  A small ring of curls without clear straight ticks is a flowstone mound, not a pit: leave it for the floor detail.
 - **Ceiling ledge** (`ceiling-step`): a line of separate dashes, each with its own tick, like a row of T shapes. Easy to
   take for floor symbols, so look for them beside floor ledges and at alcoves that go up. The ticks point to the
   lower ceiling.
@@ -165,7 +166,9 @@ flowstone. A small outline with a mark inside is a breakdown block.
 - **Point** for a mark on its own or among marks of another kind; mud is `clay` here too. The clay
   symbol is three dashes, so give one point to each cluster of mud dashes (`marks`), not one to each dash. Bedrock is
   always points, one for each `+`: Therion's bedrock area has no pattern.
-- **Line** for the outline of a block (`rock-border`) and rows of flowstone scallops (`flowstone`).
+- **Line** for the outline of a block (`rock-border`) and rows of flowstone scallops (`flowstone`). A flowstone mound, a
+  small ring of scallops often beside a station dot, is a closed `flowstone` line that runs clockwise on the page, so
+  the scallops bulge out (Book 37 p10 has one at 133 and one at 134). Use a `flowstone` point only for lone curls.
 
 1. Go over each plan in zoomed crops (5x or more, 9x where it is crowded). A mark can sit on a notebook grid line. Ledge
    ticks, station dots, question marks and dashed walls are not floor marks.
@@ -174,8 +177,10 @@ flowstone. A small outline with a mark inside is a breakdown block.
 3. Mark a guess `uncertain`, with a note that asks the question. When the person has answered, set `confirmed`
    in its place and reword the note, or delete the item. List marks you can't read at all under `left_out`.
 4. Run `python tools/floor/annotate_floor.py samples/annotation/<page>/floor.spec.json samples/annotation/<page>/<page>-floor.jpg samples/annotation/<page>/floor.json`.
-   It stops when a mark is outside its area or passage, or when two areas overlap.
+   It stops when a mark is outside its area or passage, when two areas overlap, or when clay points are too close.
 5. Check the image at zoom: no mark missed, every area edge where it should be. Give the person the red items to check.
+   They can also answer in the editor, where the "uncertain" button steps through the guesses: compare the file they
+   save with yours, and put the answers in the spec, since the scraps file is built from it.
 
 ## Scale bar and north arrow
 
