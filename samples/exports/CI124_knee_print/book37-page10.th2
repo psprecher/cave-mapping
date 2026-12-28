@@ -1771,14 +1771,11 @@ scrap book37-page10_plan-3 -projection plan -title "137 to 143"
   point 1751 473 bedrock
   point 1713 434 bedrock
   point 1797 434 bedrock
-  point 1686 428 clay
-  point 1677 414 clay
+  point 1682 421 clay
   point 1654 398 bedrock
   point 1736 387 bedrock
-  point 1652 366 clay
+  point 1659 348 clay
   point 1700 350 bedrock
-  point 1651 345 clay
-  point 1674 333 clay
   point 1824 366 bedrock
   line section -direction both
     1905 536

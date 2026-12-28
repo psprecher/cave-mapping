@@ -9,6 +9,8 @@ own, or among marks of other kinds, is a point. The spec has:
     "marks": [[x, y], ...], every symbol seen in it: the evidence for the area.
     "holes": optional ledge names, such as ["l2"], closed ledges that are left out of the area.
   - "points": "id", "scrap", "type" (a Therion point type) and "at", the middle of the symbol.
+    A clay symbol is three dashes, so one point stands for a cluster of mud dashes: give "marks": [[x, y], ...], every
+    dash in it, in place of "at", and the point goes in their middle ("at" can still say where, if that is a bad spot).
   - "lines": "id", "scrap", "type" ("rock-border" or "flowstone"), "points" and "closed". The curves of flowstone
     bulge to the left of the points' direction.
   - "left_out": [{"at": [x, y], "note": "..."}], marks that can't be read, for a person to look at.
@@ -16,7 +18,8 @@ A point or left-out mark can have "label_at": [x, y], where its label goes on th
 Any item can have a "note", and "uncertain": true with a note saying what is in doubt.
 The spec also has "image" (the scan, relative to the spec) and "title".
 
-It is an error when a mark or point is outside its passage, off the pencil, or when a mark is outside its area.
+It is an error when a mark or point is outside its passage, off the pencil, or when a mark is outside its area. Clay
+points too close to each other are an error too: put their dashes in one point.
 
 Usage:
   python annotate_floor.py <floor.spec.json> <out.jpg> <out.json>
@@ -41,6 +44,7 @@ POINTS = {"bedrock": ("Bedrock", (0, 130, 90)), "clay": ("Mud", (150, 90, 40)),
           "blocks": ("Blocks", (170, 40, 120)), "flowstone": ("Flowstone", (142, 63, 191))}
 LINES = {"rock-border": ("Breakdown block", (170, 40, 120), "B"), "flowstone": ("Flowstone", (142, 63, 191), "F")}
 UNSURE = (215, 40, 30)
+CLAY_SPACING = 40  # px, about 1.5 times the width of the clay symbol in the editor: the least between two clay points
 OFF_PENCIL = 5  # px; a mark or point further than this from any pencil is an error
 
 
@@ -144,6 +148,9 @@ def draw(scan, spec, areas, points, lines, out):
         tag((p[-1][0] + 22, p[-1][1] + 14), LINES[g["type"]][2] + g["id"], LINES[g["type"]][1], g["uncertain"])
     label_at = {p["id"]: p["label_at"] for p in spec["points"] if "label_at" in p}
     for p in points:
+        for m in p.get("marks", []):
+            x, y = at(m)
+            d.ellipse([x - 17, y - 11, x + 17, y + 11], outline=POINTS[p["type"]][1], width=2)
         x, y = at(p["at"])
         colour = UNSURE if p["uncertain"] else POINTS[p["type"]][1]
         d.ellipse([x - 26, y - 26, x + 26, y + 26], outline=colour, width=3)
@@ -233,8 +240,19 @@ def main(spec_path, out_img, out_json):
             if (n := int((a["mask"] & b["mask"]).sum())) > 150:
                 errors.append(f"areas {b['id']} and {a['id']} overlap by {n} px")
     for g in spec["points"]:
-        check(f"point {g['id']}", g["at"], open_floor[g["scrap"]])
-        points.append(item(g, at=g["at"]))
+        name, inside, marks = f"point {g['id']}", open_floor[g["scrap"]], g.get("marks")
+        for m in marks or [g["at"]]:
+            check(name, m, inside)
+        at = g.get("at") or [round(v) for v in np.mean(marks, axis=0).tolist()]
+        if marks:
+            if not inside[at[1], at[0]]:
+                errors.append(f"{name}: the middle of its marks, {at}, is outside: set \"at\"")
+            errors += [f"{name}: {m} is too far from {at} for one symbol" for m in marks if dist(m, at) > CLAY_SPACING]
+        points.append(item(g, at=at, **({"marks": marks} if marks else {})))
+    clay = [p for p in points if p["type"] == "clay"]
+    for i, p in enumerate(clay):
+        errors += [f"points {q['id']} and {p['id']}: clay points {dist(p['at'], q['at']):.0f} px apart, put their dashes in one"
+                   for q in clay[:i] if q["scrap"] == p["scrap"] and dist(p["at"], q["at"]) < CLAY_SPACING]
     lines = [item(g, closed=g.get("closed", False), points=g["points"]) for g in spec.get("lines", [])]
     for kind, items in (("area", areas), ("point", points), ("line", lines)):
         keys = [(g["type"] if kind == "line" else "", g["id"]) for g in items]

@@ -1767,21 +1767,12 @@
         {
           "id": "plan-3-p31",
           "type": "clay",
-          "at": [1686, 1828],
+          "at": [1682, 1835],
           "meta": {
             "origin": "manual",
             "tool": "tools/floor",
-            "review": "unreviewed"
-          }
-        },
-        {
-          "id": "plan-3-p32",
-          "type": "clay",
-          "at": [1677, 1842],
-          "meta": {
-            "origin": "manual",
-            "tool": "tools/floor",
-            "review": "unreviewed"
+            "review": "unreviewed",
+            "note": "Two dashes south of 138."
           }
         },
         {
@@ -1807,37 +1798,18 @@
         {
           "id": "plan-3-p35",
           "type": "clay",
-          "at": [1652, 1890],
+          "at": [1659, 1908],
           "meta": {
             "origin": "manual",
             "tool": "tools/floor",
-            "review": "unreviewed"
+            "review": "unreviewed",
+            "note": "Three dashes by 137."
           }
         },
         {
           "id": "plan-3-p36",
           "type": "bedrock",
           "at": [1700, 1906],
-          "meta": {
-            "origin": "manual",
-            "tool": "tools/floor",
-            "review": "unreviewed"
-          }
-        },
-        {
-          "id": "plan-3-p37",
-          "type": "clay",
-          "at": [1651, 1911],
-          "meta": {
-            "origin": "manual",
-            "tool": "tools/floor",
-            "review": "unreviewed"
-          }
-        },
-        {
-          "id": "plan-3-p38",
-          "type": "clay",
-          "at": [1674, 1923],
           "meta": {
             "origin": "manual",
             "tool": "tools/floor",

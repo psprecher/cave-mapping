@@ -162,8 +162,9 @@ flowstone. A small outline with a mark inside is a breakdown block.
 
 - **Area** when one kind of mark covers a stretch of floor: `water`, `sand`, `clay` for mud (Therion has no mud area),
   `pebbles`, `debris`. End it at a ledge or where the marks change, and leave out pits and shelves without marks.
-- **Point** for a mark on its own or among marks of another kind; mud is `clay` here too. Bedrock is always points, one for each `+`: Therion's
-  bedrock area has no pattern.
+- **Point** for a mark on its own or among marks of another kind; mud is `clay` here too. The clay
+  symbol is three dashes, so give one point to each cluster of mud dashes (`marks`), not one to each dash. Bedrock is
+  always points, one for each `+`: Therion's bedrock area has no pattern.
 - **Line** for the outline of a block (`rock-border`) and rows of flowstone scallops (`flowstone`).
 
 1. Go over each plan in zoomed crops (5x or more, 9x where it is crowded). A mark can sit on a notebook grid line. Ledge
