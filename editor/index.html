@@ -32,6 +32,7 @@
         Scan <input id="scanOpacity" type="range" min="0" max="100" value="70" />
       </label>
       <label class="group in-menu for-sketch"><input id="showBoxes" type="checkbox" checked /> Scrap boxes</label>
+      <span class="group in-menu for-sketch"><button id="toggleAnnotations" title="Show or hide everything drawn over the scan (H)" disabled>Hide annotations</button></span>
     </header>
 
     <div id="banner" class="banner" hidden></div>
@@ -117,6 +118,7 @@
           <div id="hint" class="hint-bar" hidden></div>
           <!-- What Enter, Esc, Backspace, Shift and Alt do, for touch screens (renderActions in main.ts) -->
           <div id="actions" class="actions" hidden>
+            <button id="actShow">Show annotations</button>
             <button id="actFinish">Finish</button>
             <button id="actClose">Close shape</button>
             <button id="actBack">Undo point</button>

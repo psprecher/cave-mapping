@@ -34,6 +34,8 @@ Scraps with no scan behind them, such as [TopoDroid imports](../tools/topodroid/
 
 Drag to pan, scroll or pinch to zoom, `0` to fit. Click a scrap to focus it. Double-click a cross-section cut to jump to its section. Hover an item to see its data.
 
+Press `H` (or **Hide annotations** in the top bar; on a phone, in the ☰ menu) to hide everything drawn over the scan and see the sketch by itself, and again to bring it back. You can pan and zoom meanwhile, but not edit. A line you are in the middle of is kept. Picking a tool, undo and edits in the panel show the annotations again. The **Scan** slider sets how strongly the scan shows.
+
 ## Surveys on GitHub
 
 A GitHub repository, also a private one, can be the shared store of many surveys. **GitHub** opens it like a folder, in any browser and on phones.
