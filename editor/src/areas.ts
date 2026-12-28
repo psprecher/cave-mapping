@@ -36,7 +36,7 @@ export const AREA_TYPES: Record<string, AreaType> = {
   water: { label: 'Water', color: COLORS.water, tint: 0.25, tile: [9, 9], marks: line(DOWN) },
   sump: { label: 'Sump', color: COLORS.water, tint: 0.4, tile: [13, 13], marks: line('M-1 -1L14 14M-1 14L14 -1') },
   sand: { label: 'Sand', color: '#a37e00', tint: 0.18, tile: [20, 20], marks: dots([3, 4], [10, 2], [16, 6], [6, 10], [13, 12], [2, 16], [9, 17], [18, 16]) },
-  clay: { label: 'Clay, mud', color: COLORS.mud, tint: 0.18, tile: [28, 20], marks: at(line('M-4 0C-2.5 -3 1.5 3 4 0'), [7, 5], [21, 15]) },
+  clay: { label: 'Clay, mud', color: COLORS.mud, tint: 0.18, tile: [44, 36], marks: line('M3 4H13M25 7H35M12 13H22M33 17H43M2 21H12M20 25H30M8 31H18M32 33H42') }, // as on Derek Bristol's sheet
   mudcrack: { label: 'Mud cracks', color: COLORS.mud, tint: 0.14, tile: [32, 28], marks: line('M0 8L10 5L18 10L16 20L6 23L0 8M18 10L32 8M16 20L22 28M22 0L18 10M6 23L4 28M4 0L10 5') },
   pebbles: { label: 'Pebbles', color: '#5d6b73', tint: 0.1, tile: [30, 26], marks: at('<ellipse rx="3.2" ry="2"/>', [6, 5, 20], [17, 6, -35], [25, 13, 70], [10, 14, -15], [19, 20, 10], [5, 21, 50]) },
   debris: { label: 'Debris', color: COLORS.blocks, tint: 0.1, tile: [34, 28], marks: at(line('M-3.5 2.5L-1.5 -3L3 -2L3.5 3Z'), [7, 6], [22, 9, 70], [12, 19, 150], [28, 21, 230]) },
