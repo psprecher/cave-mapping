@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { arrowHead, scallopsAlong } from '../src/geometry';
+import { arrowHead, blocksAlong, scallopsAlong } from '../src/geometry';
 import { parseScraps, type Pt } from '../src/model';
 import { renderLine } from '../src/render';
 import { addLine, computeBbox, kindOf, LINE_KINDS, setLineKind, Store } from '../src/store';
@@ -13,10 +13,10 @@ const fresh = () => new Store(parseScraps(text));
 const EAST: Pt[] = [[0, 0], [60, 0]];
 
 describe('line kinds', () => {
-  it('has the ten kinds Peter picked, each with a tool, a style and an icon', () => {
+  it('has the eleven kinds Peter picked, each with a tool, a style and an icon', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     expect(Object.values(LINE_KINDS).map((k) => k.type + (k.subtype ? ':' + k.subtype : '')).sort()).toEqual(
-      ['wall', 'wall:presumed', 'rock-border', 'floor-step', 'ceiling-step', 'slope', 'rock-edge', 'flowstone', 'cm:pencil', 'arrow'].sort(),
+      ['wall', 'wall:presumed', 'wall:blocks', 'rock-border', 'floor-step', 'ceiling-step', 'slope', 'rock-edge', 'flowstone', 'cm:pencil', 'arrow'].sort(),
     );
     for (const [key, kind] of Object.entries(LINE_KINDS)) {
       expect(html).toContain(`data-tool="${key}"`);
@@ -82,6 +82,16 @@ describe('line symbols', () => {
     // Clockwise arcs bulge up, which is left when going east.
     expect(d).toContain(' 0 0 1 9.5 0');
     expect(scallopsAlong([[1, 1], [1, 1]], false, 10)).toBe('');
+  });
+
+  it('a breakdown wall is pieces with their ends turned to the right', () => {
+    // Going east, right is down the page.
+    expect(blocksAlong([[0, 0], [40, 0]], false, 20, 7)).toBe('M2 7L2 0L18 0L18 7M22 7L22 0L38 0L38 7');
+    // A bend stays on the line, and the end turns with it.
+    expect(blocksAlong([[0, 0], [10, 0], [10, 10]], false, 20, 7)).toBe('M2 7L2 0L10 0L10 8L3 8');
+    expect(blocksAlong([[0, 0], [0, 0], [20, 0]], false, 20, 7)).toBe('M2 7L2 0L18 0L18 7');
+    expect(blocksAlong([[0, 0], [20, 0], [20, 20], [0, 20]], true, 20, 5).match(/M/g)!.length).toBe(4);
+    expect(blocksAlong([[1, 1], [1, 1]], false, 20, 7)).toBe('');
   });
 
   it('an arrow points at its last point', () => {

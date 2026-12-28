@@ -231,6 +231,7 @@ Types use Therion's names. The schema lists every Therion point, line and area t
 |---|---|---|---|
 | Passage wall (solid) | line | `wall` | |
 | Presumed wall (dashed) | line | `wall`, subtype `presumed` | Dashed lines are assumed to be passage walls. |
+| Wall made of breakdown blocks | line | `wall`, subtype `blocks` | The passage is on the left of the line direction. |
 | Underlying / overlying passage | line | `wall`, subtype `underlying` / `overlying` | |
 | Column (empty closed outline) | line | `wall`, `closed: true`, `outline: in` | A column is an outline with nothing inside. When it is drawn in pieces, each piece has `outline: in`. |
 | Closure (open passage end, gap in the pencil) | line | `wall`, subtype `invisible` | Not drawn. Closes the scrap outline where the sketch leaves it open, so the passage can be filled. |

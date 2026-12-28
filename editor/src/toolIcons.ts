@@ -22,6 +22,7 @@ const SAMPLE_AREA: Pt[] = [[3, 7], [12, 2], [30, 3], [41, 8], [40, 21], [29, 26]
 /** Straighter strokes for lines whose marks run into each other at a sharp bend. */
 const SAMPLES: Record<string, Pt[]> = {
   slope: [[4, 22], [22, 20], [41, 22]],
+  rubble: [[3, 13], [22, 9], [41, 12]],
   arrow: [[5, 20], [20, 16], [39, 9]],
 };
 

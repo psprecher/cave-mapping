@@ -2,7 +2,7 @@
 // Coordinates are only scaled here; panning is a transform on the parent group.
 
 import { AREA_TYPES, areaColor, areaPattern } from './areas';
-import { arrowHead, bboxOf, lookDirection, pathD, round, scalePts, scallopsAlong, ticksAlong } from './geometry';
+import { arrowHead, bboxOf, blocksAlong, lookDirection, pathD, round, scalePts, scallopsAlong, ticksAlong } from './geometry';
 import { isRejected, isUncertain, type Area, type Cut, type Line, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
 import { placementOf, renderSheet } from './local';
 import { insidePath } from './outline';
@@ -149,6 +149,10 @@ export function renderLine(line: Line, s: number, selected = false): string {
     marks += `<path d="${segs.map(([a, b]) => `M${xy(a)}L${xy(b)}`).join('')}" stroke="${st.stroke}" stroke-width="${st.width}" fill="none"/>`;
   }
   if (st.scallops) marks += `<path d="${scallopsAlong(pts, closed, st.scallops)}" ${attrs}/>`;
+  if (st.blocks) {
+    if (st.fill) marks += `<path d="${pathD(pts, closed)}" fill="${st.fill}" stroke="none"/>`;
+    marks += `<path d="${blocksAlong(pts, closed, st.blocks.width, st.blocks.length)}" stroke="${st.stroke}" stroke-width="${st.width}" fill="none"/>`;
+  }
   if (st.arrow && !closed) marks += `<path d="${arrowHead(pts, 10)}" fill="${st.stroke}" stroke="none"/>`;
   const f = flag(line);
   return (

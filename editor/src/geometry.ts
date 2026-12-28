@@ -76,6 +76,38 @@ export function scallopsAlong(pts: Pt[], closed: boolean, width: number): string
   return d;
 }
 
+/**
+ * Pieces along a polyline, as path data, like the faces of blocks side by side. Each is about `width` px long, stretched
+ * a little so that a whole number of them fits the line, with a gap to the next one. Both ends of a piece turn `length` px
+ * to the RIGHT of the direction of travel.
+ */
+export function blocksAlong(pts: Pt[], closed: boolean, width: number, length: number): string {
+  const path = closed && pts.length > 2 ? [...pts, pts[0]] : pts;
+  const walked = [0];
+  for (let i = 1; i < path.length; i++) walked.push(walked[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+  const total = walked[walked.length - 1];
+  if (!total) return '';
+  /** The point `d` px along the line, and the same one moved to the right of the line there. */
+  const at = (d: number): { on: Pt; right: Pt } => {
+    const i = Math.max(1, walked.findIndex((w) => w > 0 && w >= d));
+    const [x0, y0] = path[i - 1];
+    const [x1, y1] = path[i];
+    const len = walked[i] - walked[i - 1];
+    const [ux, uy] = [(x1 - x0) / len, (y1 - y0) / len];
+    const on: Pt = [x0 + ux * (d - walked[i - 1]), y0 + uy * (d - walked[i - 1])];
+    return { on, right: [on[0] - uy * length, on[1] + ux * length] };
+  };
+  const count = Math.max(1, Math.round(total / width));
+  const step = total / count;
+  let d = '';
+  for (let n = 0; n < count; n++) {
+    const [from, to] = [(n + 0.1) * step, (n + 0.9) * step];
+    const [a, b] = [at(from), at(to)];
+    d += pathD([a.right, a.on, ...path.filter((_, i) => walked[i] > from && walked[i] < to), b.on, b.right], false);
+  }
+  return d;
+}
+
 /** A filled arrow head at the end of a polyline, `size` px long, as path data. */
 export function arrowHead(pts: Pt[], size: number): string {
   const tip = pts[pts.length - 1];

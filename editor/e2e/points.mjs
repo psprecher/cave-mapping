@@ -106,7 +106,7 @@ try {
 
   // The other lines: each has a tool and a key, and draws what its button shows.
   const l0 = await page.locator('#overlay .line').count();
-  const LINES = { g: 'slope', e: 'rock-edge', f: 'flowstone', k: 'cm:pencil', a: 'arrow' };
+  const LINES = { g: 'slope', e: 'rock-edge', f: 'flowstone', k: 'cm:pencil', a: 'arrow', o: 'wall' };
   let y = cy + 100;
   let right = true;
   for (const [key, type] of Object.entries(LINES)) {
@@ -118,7 +118,7 @@ try {
     right &&= (await page.locator('#overlay .line.selected').getAttribute('data-type')) === type;
     y += 35;
   }
-  check(right && (await page.locator('#overlay .line').count()) === l0 + 5, 'each new line tool draws its line');
+  check(right && (await page.locator('#overlay .line').count()) === l0 + 6, 'each new line tool draws its line');
   await page.keyboard.press('v');
   await page.keyboard.press('Escape');
   await shot(page, 'lines.png');
