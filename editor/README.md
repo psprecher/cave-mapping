@@ -6,7 +6,7 @@ Status: build steps 1, 2, 4 and 5, and text labels from step 3, plus the scale b
 
 ## Use it online
 
-<https://psprecher.github.io/cave-mapping/> is the version on `main`. Nothing is uploaded: files are read and saved on your own device, as in a local copy. **Example** opens the [Book 37 sample survey](../samples/surveys/CI124_knee_print/).
+<https://psprecher.github.io/cave-mapping/> is the version on `main`. Files are read and saved on your own device, as in a local copy, unless you open a [GitHub repository](#surveys-on-github). **Example** opens the [Book 37 sample survey](../samples/surveys/CI124_knee_print/).
 
 [A GitHub Action](../.github/workflows/editor.yml) tests and publishes it on every merge that changes the editor. In a fork, first set **Settings > Pages > Source** to **GitHub Actions**.
 
@@ -33,6 +33,18 @@ Then open http://localhost:5173/.
 Scraps with no scan behind them, such as [TopoDroid imports](../tools/topodroid/), are each drawn on a white sheet with a grid in metres, one below the other. They are edited like any other scrap and saved in metres again. `examples/local-demo.scraps.json` is a small one.
 
 Drag to pan, scroll or pinch to zoom, `0` to fit. Click a scrap to focus it. Double-click a cross-section cut to jump to its section. Hover an item to see its data.
+
+## Surveys on GitHub
+
+A GitHub repository, also a private one, can be the shared store of many surveys. **GitHub** opens it like a folder, in any browser and on phones.
+
+- Put each survey in the repository as a [survey archive folder](../docs/ARCHIVE_FORMAT.md), such as `surveys/CI124_knee_print/`. A cave archive works too. The panel lists the surveys, with a search box when there are many files.
+- The first time, it asks for the repository and an access key: a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) with that repository's owner as the resource owner, only that repository, and **Contents: Read and write** (**Read-only** to look without saving). The key is kept until the tab is closed, or on the device if you tick **Remember**, and is sent only to GitHub. Anyone who can use the browser can use a remembered key. **Forget key** removes it.
+- Own the repository with an organization if others will use it. These tokens don't work for a collaborator on somebody's personal repository.
+- The address then has `?repo=owner/name` and can be bookmarked or shared. Everyone uses their own key.
+- **Save** makes one commit on the default branch, under your name, also when the survey file changes along with the sketch. If someone else changed the same file after you opened it, Save says who, and asks before it replaces their version. Changes to other files are kept.
+- Files are read again from GitHub each time you open one. A sketch that is already open doesn't update by itself.
+- New scans can't be added from the editor yet: add them to `pages/` on GitHub or with git. A repository's branches and pull requests are not used.
 
 ## Drawing and editing
 
@@ -156,6 +168,7 @@ On your network, `npm run dev -- --host` prints an address to open on a phone. T
 Ctrl+S or **Save** checks the file against the JSON Schema and the same cross checks as `tools/cavemap/validate.py`, and lists any problems before writing. The file is written in the repo's JSON style, so an unchanged file saves byte for byte.
 
 - A folder, sketch or survey file opened in Chrome or Edge: saves in place. A new file started from a scan in a folder is saved next to the scan.
+- A file from a GitHub repository: saves to it, as a commit (see [Surveys on GitHub](#surveys-on-github)).
 - A zip: in Chrome or Edge, saves into the zip, and asks first if another program changed it in the meantime. In other browsers and on phones, Save downloads the whole zip with your changes in it.
 - Otherwise: asks where to save, or downloads the file in browsers without the File System Access API. Keep it next to its scan, because the scan's path is stored relative to the file.
 
@@ -183,6 +196,7 @@ On a claude.ai page that declares the `db` capability, also add `<meta name="cav
 npm test          # unit tests (Vitest)
 npm run typecheck
 npm run e2e:archive # survey archives, as a zip and a folder; checks the result with tools/cavemap/archive.py (needs Python)
+npm run e2e:github # a stand-in for a GitHub repository: open, save, someone else's change
 npm run e2e:touch # the same on an emulated phone, with taps, drags and pinches
 npm run e2e:survey # open a survey file, edit its info, save
 npm run e2e       # browser smoke test: draw, edit, undo, save (Playwright; set PW_CHROMIUM to use another Chromium)

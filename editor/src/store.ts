@@ -85,8 +85,14 @@ export class History<D> {
     this.restore(next);
   }
 
-  markSaved() {
-    this.savedStateId = this.stateId;
+  /** Which state of the document this is, to pass to markSaved. */
+  get version() {
+    return this.stateId;
+  }
+
+  /** The document was saved as it was at `version`. It may have been edited again while that went on. */
+  markSaved(version = this.stateId) {
+    this.savedStateId = version;
   }
 
   protected snapshot(): string {
@@ -110,9 +116,9 @@ export class Store extends History<ScrapsDoc> {
   /** Scraps whose bbox must be recomputed on save. */
   touched = new Set<string>();
 
-  markSaved() {
-    super.markSaved();
-    this.touched.clear();
+  markSaved(version = this.version) {
+    super.markSaved(version);
+    if (version === this.version) this.touched.clear();
   }
 
   protected snapshot() {

@@ -2,20 +2,22 @@
 
 import { unzipSync, zipSync, type Zippable } from 'fflate';
 
-const IMAGE_TYPES: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
+export const IMAGE_TYPES: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
 export const IMAGE_EXT = /\.(jpe?g|png)$/i;
 export const SCRAPS_EXT = /\.scraps\.json$/i;
 export const SURVEY_EXT = /\.survey\.json$/i;
 export const ZIP_EXT = /\.zip$/i;
 const MAIN_EXT = /\.(survey|cave)\.json$/i;
-const wanted = (name: string) => SCRAPS_EXT.test(name) || IMAGE_EXT.test(name) || MAIN_EXT.test(name);
-const hidden = (name: string) => name.startsWith('.') || name === 'node_modules' || name === '__MACOSX';
+export const wanted = (name: string) => SCRAPS_EXT.test(name) || IMAGE_EXT.test(name) || MAIN_EXT.test(name);
+export const hidden = (name: string) => name.startsWith('.') || name === 'node_modules' || name === '__MACOSX';
 
-/** The files the editor has open: a picked folder, or a zip. Paths use / and are relative to its root. */
+/** The files the editor has open: a picked folder, a zip, or a GitHub repository (github.ts). Paths use / and are relative to its root. */
 export interface FileSet {
   name: string;
   /** Scans, scraps files, and survey and cave files, sorted. */
   paths: string[];
+  /** Kept online, so that reading and saving take a moment. */
+  remote?: boolean;
   read(path: string): Promise<File | null>;
   /** Write text files. Resolves to 'downloaded' when the result is a new copy for the person to keep. */
   write(files: Map<string, string>): Promise<'saved' | 'downloaded'>;
@@ -171,10 +173,16 @@ export interface FileGroup {
   scans: string[];
 }
 
-/** Group files for the panel: by survey in a cave archive, else all together. */
+/** The survey archives in a folder that holds several separate surveys and is not a cave: each a folder named after its survey file. */
+export function separateSurveys(paths: string[]): string[] {
+  if (archiveOf(paths)) return [];
+  return paths.filter((p) => /(?:^|\/)([^/]+)\/\1\.survey\.json$/i.test(p));
+}
+
+/** Group files for the panel: by survey in a cave archive or among separate surveys, else all together. */
 export function groupFiles(paths: string[]): FileGroup[] {
   const cave = archiveOf(paths)?.kind === 'cave';
-  const dirs = cave ? paths.filter((p) => SURVEY_EXT.test(p)).map(dirOf) : [];
+  const dirs = (cave ? paths.filter((p) => SURVEY_EXT.test(p)) : separateSurveys(paths)).map(dirOf);
   const groups = new Map<string, FileGroup>(dirs.map((dir) => [dir, { dir, surveys: [], scraps: [], scans: [] }]));
   for (const path of paths) {
     const kind = SURVEY_EXT.test(path) ? 'surveys' : SCRAPS_EXT.test(path) ? 'scraps' : IMAGE_EXT.test(path) ? 'scans' : null;

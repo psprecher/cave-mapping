@@ -45,6 +45,18 @@ Calenturas/
 
 To add a survey to a cave, copy its folder into `surveys/`. When a one-survey cave gets a second survey, make the cave folder and move the first survey's folder in unchanged.
 
+## Separate surveys
+
+Surveys that are not tied together yet can be kept side by side, each a complete survey archive folder, with no cave file:
+
+```
+surveys/
+  CI124_knee_print/
+  XX1_made_up/
+```
+
+This is a way to store them, not an archive of its own: check, zip and export each survey by itself. The annotator lists them all, from a folder or [a GitHub repository](../editor/README.md#surveys-on-github).
+
 ## Data components
 
 | Component | Where | Therion |

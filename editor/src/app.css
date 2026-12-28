@@ -56,6 +56,20 @@ button.small { padding: 1px 7px; font-size: 12px; }
   align-items: center;
 }
 
+/* Open from GitHub */
+.dialog { width: min(440px, calc(100vw - 24px)); padding: 16px; border: 1px solid #b9b9b4; border-radius: 8px; color: #222; background: #fff; }
+.dialog::backdrop { background: rgba(0, 0, 0, .35); }
+.dialog h2 { margin: 0 0 10px; font-size: 15px; }
+.dialog label:not(.check) { display: block; margin: 8px 0; }
+.dialog label:not(.check) input { display: block; width: 100%; margin-top: 2px; padding: 5px 7px; font: inherit; }
+.dialog .check { display: flex; align-items: center; gap: 6px; }
+.dialog .error { margin: 8px 0; color: #b3261e; }
+.dialog .error:empty { display: none; }
+.dialog .buttons { display: flex; gap: 8px; margin-top: 12px; }
+.dialog .buttons .spacer { display: block; }
+#folderFilter { width: 100%; margin: 2px 0 6px; padding: 4px 6px; font: inherit; }
+#folderFilter[hidden] { display: none; }
+
 .workspace { flex: 1; display: grid; grid-template: minmax(0, 1fr) / auto minmax(0, 1fr) 280px; min-height: 0; }
 .stage { position: relative; overflow: hidden; background: #8a8a86; }
 #canvas { width: 100%; height: 100%; display: block; cursor: var(--cursor-select); user-select: none; }
@@ -175,7 +189,7 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 #overlay .sheet-note { font-size: 11px; fill: #78909c; }
 
 /* A hosted copy that comes with its files (openBundled in main.ts) */
-.bundled #open, .bundled #openFolder, .bundled:not(.can-save) #save { display: none; }
+.bundled #open, .bundled #openFolder, .bundled #openGitHub, .bundled:not(.can-save) #save { display: none; }
 
 /* Touch: buttons that stand in for the keys, next to the hint */
 #canvas { touch-action: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -197,6 +211,7 @@ html, body { overscroll-behavior: none; } /* no pull-to-refresh: it would drop u
   .tools .key { display: none; }
   .form input:not([type=checkbox]), .form select, .form label textarea,
   .form label input:not([type]), .form label input[type=number], .form label select,
+  .dialog label:not(.check) input, #folderFilter { font-size: 16px; min-height: 40px; }
   .shot-grid label input, .shot-grid label select, .float-input { font-size: 16px; min-height: 36px; }
   .list li { min-height: 40px; }
   input[type=checkbox] { width: 22px; height: 22px; flex: none; }
