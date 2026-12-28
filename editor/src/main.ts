@@ -3,7 +3,7 @@
 
 import './app.css';
 import { AREA_TOOLS, AREA_TYPES, areaColor, areaPatternDefs, toolArea, type AreaTool } from './areas';
-import { archiveOf, IMAGE_EXT, newScrapsPath, openFolder, openZip, SCRAPS_EXT, SURVEY_EXT, surveyFileFor, ZIP_EXT, type FileSet } from './archive';
+import { archiveOf, download, IMAGE_EXT, newScrapsPath, openFolder, openZip, SCRAPS_EXT, SURVEY_EXT, surveyFileFor, ZIP_EXT, separateSurveys, type FileSet } from './archive';
 import {
   fileKind,
   loadFile,
@@ -31,6 +31,7 @@ import {
 import { formatJson } from './format';
 import { pageRecord, parseSurveyFile, syncSurvey } from './surveyFile';
 import { FileList } from './fileList';
+import { forgetLogin, openGitHub, parseRepo, savedLogin, saveLogin, type Conflict } from './github';
 import { openHosted, type HostedSketch } from './hosted';
 import { GridReader, snapToGrid } from './grid';
 import { bboxOf, pathD, round, scalePts } from './geometry';
@@ -2696,6 +2697,69 @@ async function openZipFile(file: File, handle: FileSystemFileHandle | null) {
   await showFiles(zip);
 }
 
+// ---- GitHub ----
+
+const gitHubDialog = $<HTMLDialogElement>('gitHubDialog');
+
+/** Ask for the repository and key, filled in with the ones used last. `repo` comes from ?repo= in the address. */
+function askGitHub(repo?: string, problem = '') {
+  const last = savedLogin();
+  $<HTMLInputElement>('ghRepo').value = repo ?? last?.repo ?? '';
+  $<HTMLInputElement>('ghToken').value = last?.token ?? '';
+  $<HTMLInputElement>('ghRemember').checked = !!last?.remembered;
+  $('ghForget').hidden = !last;
+  $('ghError').textContent = problem;
+  setMenu(false);
+  if (!gitHubDialog.open) gitHubDialog.showModal();
+}
+$('openGitHub').onclick = () => askGitHub();
+$('ghCancel').onclick = () => gitHubDialog.close();
+$('ghForget').onclick = () => {
+  forgetLogin();
+  $<HTMLInputElement>('ghToken').value = '';
+  $<HTMLInputElement>('ghRemember').checked = false;
+  $('ghForget').hidden = true;
+};
+$('ghForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const repo = parseRepo($<HTMLInputElement>('ghRepo').value);
+  const token = $<HTMLInputElement>('ghToken').value.trim();
+  if (!repo) return void ($('ghError').textContent = 'Type the repository as owner/name.');
+  const button = $<HTMLButtonElement>('ghOpen');
+  button.disabled = true;
+  $('ghError').textContent = '';
+  try {
+    const set = await openGitHub(repo, token, replaceTheirs);
+    saveLogin({ repo, token }, $<HTMLInputElement>('ghRemember').checked);
+    if (!gitHubDialog.open) return; // cancelled while it was loading
+    gitHubDialog.close();
+    await showGitHub(set, repo);
+  } catch (err) {
+    if (gitHubDialog.open) $('ghError').textContent = err instanceof Error ? err.message : String(err);
+    else fail(err);
+  } finally {
+    button.disabled = false;
+  }
+};
+
+async function showGitHub(set: FileSet, repo: string) {
+  // The address can be bookmarked or sent to someone else with access. It never holds the key.
+  history.replaceState(null, '', `?repo=${repo}`);
+  await showFiles(set);
+}
+
+/** Someone else changed a file after it was opened here. */
+async function replaceTheirs({ path, text, by }: Conflict): Promise<boolean> {
+  const name = path.split('/').pop()!;
+  const choice = await ask(`${by ? `<b>${esc(by)}</b>` : 'Someone'} changed <b>${esc(name)}</b> on GitHub after you opened it. Saving replaces their version, which stays in the history on GitHub.`, [
+    'Replace it',
+    'Download mine',
+    'Cancel',
+  ]);
+  if (choice === 1) download(text, name, 'application/json');
+  return choice === 0;
+}
+
 const fileList = new FileList($('folderList'));
 
 /**
@@ -2705,26 +2769,38 @@ const fileList = new FileList($('folderList'));
 async function showFiles(opened: FileSet, start?: string, discard = false) {
   files = opened;
   fileList.reset();
+  $<HTMLInputElement>('folderFilter').value = '';
   renderFiles();
   $('folderSection').hidden = false;
-  const overview = archiveOf(files.paths) ? (files.paths.find((p) => SURVEY_EXT.test(p)) ?? files.paths.find((p) => SCRAPS_EXT.test(p))) : undefined;
+  const overview = isArchive(files.paths) ? (files.paths.find((p) => SURVEY_EXT.test(p)) ?? files.paths.find((p) => SCRAPS_EXT.test(p))) : undefined;
   const first = start && files.paths.includes(start) ? start : overview;
   if (first && (discard || (await okToDiscard()))) await openFromFiles(first);
 }
 
+const isArchive = (paths: string[]) => !!archiveOf(paths) || !!separateSurveys(paths).length;
+
 /** The heading of the file list: the survey or cave that an archive holds. */
 function filesHeading(paths: string[], otherwise: string): string {
   const archive = archiveOf(paths);
-  return archive ? `${archive.kind === 'cave' ? 'Cave' : 'Survey'}: ${archive.id}` : otherwise;
+  if (archive) return `${archive.kind === 'cave' ? 'Cave' : 'Survey'}: ${archive.id}`;
+  const count = separateSurveys(paths).length;
+  return count ? `Surveys (${count})` : otherwise;
 }
+
+/** The search box shows with this many files. */
+const FILTER_FROM = 12;
+$('folderFilter').oninput = () => renderFiles();
 
 function renderFiles() {
   if (!files) return;
   $('folderHeading').textContent = filesHeading(files.paths, 'Folder');
   $('folderHeading').title = files.name;
   const target = (state.loaded ?? surveyView.loaded)?.target;
-  const archive = !!archiveOf(files.paths);
+  const archive = isArchive(files.paths);
+  const filter = $<HTMLInputElement>('folderFilter');
+  filter.hidden = files.paths.length < FILTER_FROM;
   fileList.render(files.paths, {
+    filter: filter.value,
     active: target?.kind === 'files' && target.files === files ? target.path : null,
     paths: !archive,
     expanded: !archive,
@@ -2802,36 +2878,50 @@ async function surveyUpdate(loaded: Loaded, doc: ScrapsDoc): Promise<{ extra?: M
 
 // ---- Saving ----
 
+/** A save to GitHub takes a moment, in which the person can go on drawing or press Save again. */
+let saving = false;
 async function save() {
-  if (surveyView.loaded) return saveSurvey(surveyView.loaded, surveyView.store!);
+  if (saving) return;
+  saving = true;
+  try {
+    await (surveyView.loaded ? saveSurvey(surveyView.loaded, surveyView.store!) : saveSketch());
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') warn('Not saved.');
+    fail(err);
+  } finally {
+    saving = false;
+  }
+}
+
+async function saveSketch() {
   const store = state.store;
   const loaded = state.loaded;
   if (!store || !loaded) return;
   if (state.draft.length) finishDraft(false);
   refreshBboxes(store);
-  const doc = unplacedDoc(store.doc);
+  // A copy: the drawing can change while this is being saved.
+  const doc = structuredClone(unplacedDoc(store.doc));
+  const version = store.version;
   if (!(await okToSave(validateDoc(doc)))) return;
-  try {
-    const { extra, notes } = await surveyUpdate(loaded, doc);
-    const target = await saveText(formatJson(doc), loaded.name, loaded.target, extra);
-    loaded.record = pageRecord(doc);
-    store.markSaved();
-    saved(loaded, target, 'Move it next to the scan.', notes);
-  } catch (err) {
-    fail(err);
-  }
+  if (onGitHub(loaded)) warn('Saving to GitHub…');
+  const { extra, notes } = await surveyUpdate(loaded, doc);
+  const target = await saveText(formatJson(doc), loaded.name, loaded.target, extra);
+  loaded.record = pageRecord(doc);
+  store.markSaved(version);
+  saved(loaded, target, 'Move it next to the scan.', notes);
 }
 
 async function saveSurvey(loaded: LoadedSurvey, store: NonNullable<typeof surveyView.store>) {
+  const text = formatJson(store.doc);
+  const version = store.version;
   if (!(await okToSave(validateSurvey(store.doc)))) return;
-  try {
-    const target = await saveText(formatJson(store.doc), loaded.name, loaded.target);
-    store.markSaved();
-    saved(loaded, target, 'Put it in place of the old one.');
-  } catch (err) {
-    fail(err);
-  }
+  if (onGitHub(loaded)) warn('Saving to GitHub…');
+  const target = await saveText(text, loaded.name, loaded.target);
+  store.markSaved(version);
+  saved(loaded, target, 'Put it in place of the old one.');
 }
+
+const onGitHub = (loaded: Loaded | LoadedSurvey) => loaded.target?.kind === 'files' && !!loaded.target.files.remote;
 
 async function okToSave(problems: string[]): Promise<boolean> {
   if (!problems.length) return true;
@@ -2846,9 +2936,9 @@ function saved(loaded: Loaded | LoadedSurvey, target: SaveTarget | null, downloa
   if (!zip) loaded.target = target;
   if (target?.kind === 'handle') loaded.name = target.handle.name;
   if (zip) renderFiles();
-  $('docName').textContent = loaded.name;
+  $('docName').textContent = (state.loaded ?? surveyView.loaded ?? loaded).name; // another file may be open by now
   const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const done = target ? `Saved ${loaded.name} at ${time}.` : zip ? `Downloaded ${zip} at ${time}, with your changes in it.` : `Downloaded ${loaded.name} at ${time}. ${downloaded}`;
+  const done = target ? `Saved ${loaded.name}${onGitHub(loaded) ? ' to GitHub' : ''} at ${time}.` : zip ? `Downloaded ${zip} at ${time}, with your changes in it.` : `Downloaded ${loaded.name} at ${time}. ${downloaded}`;
   warn([done, ...notes].join(' '));
   refreshUi();
 }
@@ -2896,6 +2986,7 @@ const TOOL_KEYS: Record<string, Tool> = {
 };
 
 window.addEventListener('keydown', (e) => {
+  if (gitHubDialog.open) return;
   const mod = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
   // Ctrl+S saves from anywhere, also while a panel field has focus.
@@ -3003,6 +3094,19 @@ function openBundled(files: string[]) {
 
 const params = new URLSearchParams(location.search);
 const fileParam = params.get('file');
+const repoParam = parseRepo(params.get('repo') ?? '');
 if (fileParam) openUrl(fileParam).catch(fail);
 else if (bundled) openBundled(bundled.split(/\s+/));
+else if (repoParam) {
+  // Straight in when this device has a key for it, else ask.
+  const last = savedLogin();
+  if (last?.repo !== repoParam) askGitHub(repoParam);
+  else {
+    warn('Opening from GitHub…');
+    openGitHub(last.repo, last.token, replaceTheirs).then(
+      (set) => (warn(''), showGitHub(set, last.repo).catch(fail)),
+      (err) => (warn(''), askGitHub(last.repo, err instanceof Error ? err.message : String(err))),
+    );
+  }
+}
 else if (params.has('example') && exampleUrl) openUrl(exampleUrl).catch(fail);

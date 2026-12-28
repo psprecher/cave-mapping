@@ -1,6 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { archiveOf, groupFiles, labelOf, newScrapsPath, openZip, surveyFileFor, type FileSet } from '../src/archive';
+import { archiveOf, groupFiles, labelOf, newScrapsPath, openZip, separateSurveys, surveyFileFor, type FileSet } from '../src/archive';
 
 const SURVEY = ['CI/CI.survey.json', 'CI/pages/p10.jpg', 'CI/scraps/p10.scraps.json'];
 const CAVE = ['C.cave.json', 'surveys/A/A.survey.json', 'surveys/A/pages/1.jpg', 'surveys/A/scraps/1.scraps.json', 'surveys/B/B.survey.json'];
@@ -39,6 +39,14 @@ describe('archive layout', () => {
       { dir: 'surveys/B/', surveys: ['surveys/B/B.survey.json'], scraps: [], scans: [] },
       { dir: '', surveys: [], scraps: [], scans: ['loose.png'] },
     ]);
+  });
+
+  it('groups separate surveys that are not in a cave', () => {
+    const paths = CAVE.slice(1);
+    expect(separateSurveys(paths)).toEqual(['surveys/A/A.survey.json', 'surveys/B/B.survey.json']);
+    expect(groupFiles(paths)).toEqual(groupFiles(CAVE));
+    expect(separateSurveys(SURVEY)).toEqual([]);
+    expect(separateSurveys(['imports/x.survey.json', 'y.survey.json'])).toEqual([]);
   });
 
   it('finds the survey file of a sketch or scan', () => {

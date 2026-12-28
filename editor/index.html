@@ -12,6 +12,7 @@
       <span class="group in-menu">
         <button id="open" title="Open a scan (JPEG or PNG) to start a new sketch, a sketch (.scraps.json), a survey (.survey.json), or a survey or cave archive (.zip). You can also drop it on the page.">Open file</button>
         <button id="openFolder" title="Open a survey or cave archive, or any folder with scans and scraps files (Chrome and Edge). You can also drop it on the page.">Open folder</button>
+        <button id="openGitHub" title="Open a survey database kept in a GitHub repository. Save writes back to it.">GitHub</button>
         <button id="openExample" hidden title="Open the Book 37 sample from this repo">Example</button>
       </span>
       <span class="group">
@@ -34,6 +35,26 @@
     </header>
 
     <div id="banner" class="banner" hidden></div>
+
+    <dialog id="gitHubDialog" class="dialog" aria-labelledby="ghTitle">
+      <form id="ghForm" method="dialog">
+        <h2 id="ghTitle">Open from GitHub</h2>
+        <label>Repository <input id="ghRepo" required placeholder="owner/name, or its web address" autocomplete="off" spellcheck="false" /></label>
+        <label>Access key <input id="ghToken" type="password" required autocomplete="off" /></label>
+        <label class="check"><input id="ghRemember" type="checkbox" /> Remember the key on this device</label>
+        <p class="hint">
+          <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Make a key on GitHub</a>: choose the repository's owner under <b>Resource owner</b>, pick only this repository, and under <b>Permissions</b> add <b>Contents: Read and write</b>.
+          The key works like a password, so remember it only on your own device. It is sent only to GitHub.
+        </p>
+        <p id="ghError" class="error" role="alert"></p>
+        <div class="buttons">
+          <button type="button" id="ghForget" hidden>Forget key</button>
+          <span class="spacer"></span>
+          <button type="button" id="ghCancel">Cancel</button>
+          <button type="submit" id="ghOpen">Open</button>
+        </div>
+      </form>
+    </dialog>
 
     <main class="workspace">
       <!-- Each group is one button that opens its tools (toolGroups.ts, which adds the point tools: POINT_TOOLS in points.ts) -->
@@ -112,6 +133,7 @@
       <aside class="panel">
         <section id="folderSection" hidden>
           <h2 id="folderHeading">Folder</h2>
+          <input id="folderFilter" type="search" placeholder="Find a survey or sketch" aria-label="Find a survey or sketch" autocomplete="off" hidden />
           <ul id="folderList" class="list"></ul>
         </section>
         <section id="plotSection" hidden>
