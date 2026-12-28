@@ -448,6 +448,27 @@
             "review": "confirmed",
             "note": "Curls like those of F1 and F2, inside a closed outline by 128."
           }
+        },
+        {
+          "id": "plan-1-t1",
+          "type": "label",
+          "at": [2552, 428],
+          "text": "Goes up",
+          "meta": {
+            "origin": "manual",
+            "review": "unreviewed",
+            "note": "Beside the alcove by CV58. Written GOES UP."
+          }
+        },
+        {
+          "id": "plan-1-t2",
+          "type": "continuation",
+          "at": [2401, 380],
+          "meta": {
+            "origin": "manual",
+            "review": "unreviewed",
+            "note": "Question mark at the open passage end by CV58."
+          }
         }
       ],
       "stations": [
@@ -1797,6 +1818,90 @@
             "tool": "tools/floor",
             "review": "unreviewed"
           }
+        },
+        {
+          "id": "plan-3-t1",
+          "type": "label",
+          "at": [1543, 1736],
+          "text": "Airflow\nActive\ninfeeder,\ntight",
+          "meta": {
+            "origin": "manual",
+            "review": "unreviewed",
+            "note": "Beside the lead at the upper left, by 138."
+          }
+        },
+        {
+          "id": "plan-3-t2",
+          "type": "continuation",
+          "at": [1639, 1697],
+          "meta": {
+            "origin": "manual",
+            "review": "unreviewed",
+            "note": "Question mark after \"Airflow\", at the open passage end."
+          }
+        },
+        {
+          "id": "plan-3-t3",
+          "type": "label",
+          "at": [1930, 1930],
+          "text": "Too\nlow",
+          "meta": {
+            "origin": "manual",
+            "review": "unreviewed",
+            "note": "Below the dashed passage west of 141. Written TOO LOW. Fainter, erased writing under it can't be read."
+          }
+        },
+        {
+          "id": "plan-3-t4",
+          "type": "continuation",
+          "at": [1924, 1878],
+          "meta": {
+            "origin": "manual",
+            "review": "unreviewed",
+            "note": "Small question mark inside the dashed passage above \"Too low\"."
+          }
+        },
+        {
+          "id": "plan-3-t5",
+          "type": "label",
+          "at": [1884, 1991],
+          "text": "Pinches",
+          "meta": {
+            "origin": "manual",
+            "review": "unreviewed",
+            "note": "Below the dashed passage end. Written PINCHES."
+          }
+        },
+        {
+          "id": "plan-3-t6",
+          "type": "continuation",
+          "at": [2534, 1807],
+          "meta": {
+            "origin": "manual",
+            "review": "unreviewed",
+            "note": "Small question mark in the loop right of 143."
+          }
+        },
+        {
+          "id": "plan-3-t7",
+          "type": "continuation",
+          "at": [2632, 1896],
+          "meta": {
+            "origin": "manual",
+            "review": "unreviewed",
+            "note": "Question mark at the open passage end past 143."
+          }
+        },
+        {
+          "id": "plan-3-t8",
+          "type": "label",
+          "at": [2560, 1987],
+          "text": "Dig\nGood air",
+          "meta": {
+            "origin": "manual",
+            "review": "unreviewed",
+            "note": "Below the passage end past 143. Written Dig Good Air."
+          }
         }
       ],
       "stations": [
@@ -2546,6 +2651,6 @@
   },
   "meta": {
     "tool": "tools/cavemap/build_scraps.py",
-    "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts). Stations from stations.spec.json. Ledges from ledges.json. Floor detail from floor.json. Notes are not added yet. Survey shots and info from survey.json."
+    "note": "Built from plan-sections.json (walls) and cross-sections.json (outlines and cuts). Stations from stations.spec.json. Ledges from ledges.json. Floor detail from floor.json. Text from text.spec.json. Survey shots and info from survey.json."
   }
 }

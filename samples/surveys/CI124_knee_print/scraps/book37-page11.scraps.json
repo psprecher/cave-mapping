@@ -446,6 +446,6 @@
   "survey": null,
   "meta": {
     "tool": "tools/cavemap/build_scraps.py",
-    "note": "Built from plan-sections.json (walls). Stations from stations.spec.json. Ledges, floor symbols and notes are not added yet."
+    "note": "Built from plan-sections.json (walls). Stations from stations.spec.json. Ledges are not added yet. Floor symbols are not added yet. Text from text.spec.json."
   }
 }

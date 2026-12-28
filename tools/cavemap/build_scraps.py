@@ -17,7 +17,9 @@ are on another page) goes on the file. If <sample dir>/calibration.json exists (
 page.calibration. If <sample dir>/stations.spec.json exists (stations read by hand, see
 tools/stations), each station goes into its scrap. If <sample dir>/ledges.json exists (tools/ledges), each floor
 and ceiling ledge becomes a line of its scrap, numbered as on the ledge image. If <sample dir>/floor.json exists
-(tools/floor), its areas, points and lines go into their scraps, numbered as on the floor image. If <sample dir>/survey.json exists (the shots and survey info written on the page, read
+(tools/floor), its areas, points and lines go into their scraps, numbered as on the floor image. If
+<sample dir>/text.spec.json exists (the writing beside the drawings, read by hand), each text becomes a label point
+of its scrap, and each question mark a continuation point (a lead). If <sample dir>/survey.json exists (the shots and survey info written on the page, read
 by hand), its "survey" block becomes the file's survey block and its "survey_info" the file's survey_info.
 
 The default output is <sample dir>/<page id>.scraps.json, where the page id is the scan's file name without
@@ -190,6 +192,19 @@ def build(sample_dir, out_dir=None):
             by_id[g["scrap"]].setdefault("points", []).append({
                 "id": f"{g['scrap']}-p{g['id']}", "type": g["type"], "at": g["at"], "meta": floor_meta(g)})
 
+    # text beside the drawings, read by hand into text.spec.json
+    text_path = os.path.join(sample_dir, "text.spec.json")
+    if os.path.exists(text_path):
+        by_id = {p["id"]: p for p in plans}
+        for t in json.load(open(text_path, encoding="utf-8"))["labels"]:
+            typ = t.get("type", "label")
+            if typ == "label" and not t.get("text"):
+                sys.exit(f"text.spec.json: label {t['id']} of {t['scrap']} has no text")
+            note = f"Uncertain: {t.get('note', '')}" if t.get("uncertain") else t.get("note")
+            by_id[t["scrap"]].setdefault("points", []).append({
+                "id": f"{t['scrap']}-t{t['id']}", "type": typ, "at": t["at"], **({"text": t["text"]} if "text" in t else {}),
+                "meta": meta("manual", review="unreviewed", note=note, confidence=0.3 if t.get("uncertain") else None)})
+
     # stations, read by hand into stations.spec.json
     st_path = os.path.join(sample_dir, "stations.spec.json")
     if os.path.exists(st_path):
@@ -228,8 +243,8 @@ def build(sample_dir, out_dir=None):
                  "note": "Built from plan-sections.json (walls)" + (" and cross-sections.json (outlines and cuts). " if sections else ". ")
                          + ("Stations from stations.spec.json. " if os.path.exists(st_path) else "Stations are not added yet. ")
                          + ("Ledges from ledges.json. " if os.path.exists(ledge_path) else "Ledges are not added yet. ")
-                         + ("Floor detail from floor.json. Notes" if os.path.exists(floor_path) else "Floor symbols and notes")
-                         + " are not added yet."
+                         + ("Floor detail from floor.json. " if os.path.exists(floor_path) else "Floor symbols are not added yet. ")
+                         + ("Text from text.spec.json." if os.path.exists(text_path) else "Text is not added yet.")
                          + ("" if "calibration" in page else " Calibration is not added yet.")
                          + (" Survey shots and info from survey.json." if survey else "")},
     }

@@ -1,0 +1,15 @@
+{
+  "note": "Text written beside the plans, read by hand (2026-12-28). The words are as written, one line of writing to a line, with the capitals in sentence case as on a published map (Peter, 2026-12-28); at is the middle of the writing. Station labels, the scale bar, the north arrow and the page number are recorded elsewhere. A question mark on its own is a lead (continuation). No cross section has text. Not text: the bent marks beside the walls are the view ticks of the cross-section cuts.",
+  "labels": [
+    {"id": "1", "scrap": "plan-1", "text": "Goes up", "at": [2552, 428], "note": "Beside the alcove by CV58. Written GOES UP."},
+    {"id": "2", "scrap": "plan-1", "type": "continuation", "at": [2401, 380], "note": "Question mark at the open passage end by CV58."},
+    {"id": "1", "scrap": "plan-3", "text": "Airflow\nActive\ninfeeder,\ntight", "at": [1543, 1736], "note": "Beside the lead at the upper left, by 138."},
+    {"id": "2", "scrap": "plan-3", "type": "continuation", "at": [1639, 1697], "note": "Question mark after \"Airflow\", at the open passage end."},
+    {"id": "3", "scrap": "plan-3", "text": "Too\nlow", "at": [1930, 1930], "note": "Below the dashed passage west of 141. Written TOO LOW. Fainter, erased writing under it can't be read."},
+    {"id": "4", "scrap": "plan-3", "type": "continuation", "at": [1924, 1878], "note": "Small question mark inside the dashed passage above \"Too low\"."},
+    {"id": "5", "scrap": "plan-3", "text": "Pinches", "at": [1884, 1991], "note": "Below the dashed passage end. Written PINCHES."},
+    {"id": "6", "scrap": "plan-3", "type": "continuation", "at": [2534, 1807], "note": "Small question mark in the loop right of 143."},
+    {"id": "7", "scrap": "plan-3", "type": "continuation", "at": [2632, 1896], "note": "Question mark at the open passage end past 143."},
+    {"id": "8", "scrap": "plan-3", "text": "Dig\nGood air", "at": [2560, 1987], "note": "Below the passage end past 143. Written Dig Good Air."}
+  ]
+}

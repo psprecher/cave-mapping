@@ -1,6 +1,6 @@
 ---
 name: annotate-page
-description: Fully annotate one scanned cave sketch page end to end (plan sections, extended profiles, cross sections, floor and ceiling ledges, floor detail, scale bar, north arrow, page number, survey info, survey shots, stations and shot directions) and build its scraps file. Use for a new scan or to redo one.
+description: Fully annotate one scanned cave sketch page end to end (plan sections, extended profiles, cross sections, floor and ceiling ledges, floor detail, text, scale bar, north arrow, page number, survey info, survey shots, stations and shot directions) and build its scraps file. Use for a new scan or to redo one.
 ---
 
 # Annotate a scanned sketch page end to end
@@ -12,9 +12,8 @@ annotator (`editor/`). Each step below can be rerun on its own. `samples/annotat
 The finished survey goes in `samples/surveys/<id>/` ([docs/ARCHIVE_FORMAT.md](../../../docs/ARCHIVE_FORMAT.md)), which is
 the master copy from then on.
 
-This skill grows step by step. It covers, so far: plan sections, extended profiles, cross sections, ledges, floor detail, the scale bar, the north arrow,
+This skill grows step by step. It covers, so far: plan sections, extended profiles, cross sections, ledges, floor detail, text, the scale bar, the north arrow,
 the page number, the survey info and shots written on the page, and the survey stations on the sketch.
-Notes and leads are not part of it yet.
 
 ## Setup
 
@@ -33,6 +32,7 @@ Notes and leads are not part of it yet.
 2. **Cross sections.** Follow the `annotate-cross-sections` skill; skip it when the page has none. Output: `cross-sections.json` (outlines and cuts).
    **Ledges**, plans only. See below. Output: `ledges.json`.
    **Floor detail**, plans only. See below; needs the ledges. Output: `floor.json`.
+   **Text.** See below. Output: `text.spec.json`.
 3. **Scale bar and north arrow.** See below. Output: `calibration.json`.
    **Page number.** See below. Output: `page.json`.
 4. **Survey info and shots.** See below. Output: `survey.json`.
@@ -181,6 +181,30 @@ flowstone. A small outline with a mark inside is a breakdown block.
 5. Check the image at zoom: no mark missed, every area edge where it should be. Give the person the red items to check.
    They can also answer in the editor, where the "uncertain" button steps through the guesses: compare the file they
    save with yours, and put the answers in the spec, since the scraps file is built from it.
+
+## Text
+
+Everything written beside or inside a drawing goes into its scrap, except what is recorded elsewhere: station labels,
+the scale bar, the north arrow, the page number, and the header and shot list notes.
+
+1. Go over the page in zoomed crops (2x or more), the cross sections and the margins too. Small question marks are easy to
+   miss. The bent marks beside a wall are the view ticks of a cut, not question marks.
+2. Write `samples/annotation/<page>/text.spec.json`, which the build script reads:
+
+   ```json
+   {"note": "...", "labels": [
+     {"id": "1", "scrap": "plan-3", "text": "Dig\nGood air", "at": [2560, 1987], "note": "Below the passage end past 143."},
+     {"id": "2", "scrap": "plan-3", "type": "continuation", "at": [2632, 1896]}]}
+   ```
+
+   `at` is the middle of the writing. Keep the words, spelling and punctuation as written, with `\n`
+   where a new line starts, but set the capitals as they should look on a published map, whatever the sketcher used:
+   sentence case, so `GOES UP` becomes `Goes up` and `Good Air` becomes `Good air`. Each separate remark starts with a
+   capital, and a line that carries on the one before does not (`Too\nlow`). Keep capitals in names (caves, passages,
+   people), station names, abbreviations and units (`CV58`, `BI`, `m`). When the capitals changed, put the original in the note. Words that
+   belong together are one label. A question mark on its own is a lead: type `continuation`, which is drawn as a `?`.
+   Give the text to the drawing it is about, not always the nearest one. Mark a doubtful reading `uncertain`, with
+   the question in the note. When a page has no text, write the file with an empty list and say so in its note.
 
 ## Scale bar and north arrow
 

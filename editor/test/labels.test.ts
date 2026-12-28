@@ -10,9 +10,9 @@ const book37 = readFileSync(new URL('../../samples/surveys/CI124_knee_print/scra
 describe('text labels', () => {
   it('adds a label that validates and is left out of the scrap box', () => {
     const store = new Store(parseScraps(book37));
-    const plan = store.scrap('plan-3')!;
+    const plan = store.scrap('plan-2')!;
     const p = store.change(() => addLabel(store, plan, [2100.4, 1500.6], 'Too low'));
-    expect(p).toMatchObject({ id: 'plan-3-t1', type: 'label', at: [2100, 1501], text: 'Too low', meta: { origin: 'manual' } });
+    expect(p).toMatchObject({ id: 'plan-2-t1', type: 'label', at: [2100, 1501], text: 'Too low', meta: { origin: 'manual' } });
     expect(point(store, p.id)!.scrap).toBe(plan);
     p.orientation_deg = 90;
     p.size = 'l';
