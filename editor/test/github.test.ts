@@ -18,7 +18,7 @@ async function setup(answer = false, token = 'key') {
   const open = () => openGitHub('o/r', token, async (c) => (asked.push(c), answer));
   return { gh, asked, open };
 }
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
 
 describe('repository names', () => {
   it('takes a name or an address', () => {
@@ -55,8 +55,30 @@ describe('a repository as files', () => {
     const { gh, open } = await setup();
     const set = await open();
     gh.commit({ [SKETCH]: 'theirs', 'C/surveys/B/B.survey.json': 'B' });
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + 6000);
     expect(await (await set.read(SKETCH))!.text()).toBe('theirs');
     expect(set.paths).toContain('C/surveys/B/B.survey.json');
+  });
+
+  it('fetches the rest of a survey ahead, and each version of a file once', async () => {
+    const { gh, open } = await setup();
+    const set = await open();
+    await set.read(SURVEY);
+    await vi.waitFor(() => expect(gh.log.filter((l: string) => l.startsWith('GET /git/blobs'))).toHaveLength(2));
+    const before = gh.log.length;
+    expect(await (await set.read(SKETCH))!.text()).toBe('one');
+    await set.read(SURVEY);
+    expect(gh.log).toHaveLength(before);
+  });
+
+  it('asks before replacing a change from the seconds in which it does not ask GitHub again', async () => {
+    const { gh, asked, open } = await setup(false);
+    const set = await open();
+    gh.commit({ [SKETCH]: 'theirs' });
+    expect(await (await set.read(SKETCH))!.text()).toBe('one');
+    await expect(set.write(new Map([[SKETCH, 'mine']]))).rejects.toMatchObject({ name: 'AbortError' });
+    expect(asked).toHaveLength(1);
   });
 
   it('asks before replacing what someone else saved', async () => {

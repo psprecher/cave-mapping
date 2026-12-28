@@ -43,7 +43,7 @@ A GitHub repository, also a private one, can be the shared store of many surveys
 - Own the repository with an organization if others will use it. These tokens don't work for a collaborator on somebody's personal repository.
 - The address then has `?repo=owner/name` and can be bookmarked or shared. Everyone uses their own key.
 - **Save** makes one commit on the default branch, under your name, also when the survey file changes along with the sketch. If someone else changed the same file after you opened it, Save says who, and asks before it replaces their version. Changes to other files are kept.
-- Files are read again from GitHub each time you open one. A sketch that is already open doesn't update by itself.
+- Opening a file gets its latest version from GitHub, give or take a few seconds. The rest of its survey is fetched ahead (up to 25 MB), so its other pages open at once. A sketch that is already open doesn't update by itself.
 - New scans can't be added from the editor yet: add them to `pages/` on GitHub or with git. A repository's branches and pull requests are not used.
 
 ## Drawing and editing

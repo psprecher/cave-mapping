@@ -1,11 +1,17 @@
 // A GitHub repository as a set of files, so that a shared survey database opens like a folder. Every save is one
 // commit on the default branch, by the person whose access key is used.
 
-import { hidden, IMAGE_TYPES, wanted, type FileSet } from './archive';
+import { hidden, IMAGE_TYPES, surveyFileFor, SURVEY_EXT, wanted, type FileSet } from './archive';
 
 const API = 'https://api.github.com';
 /** Saves that meet another save made at the same moment start again this many times. */
 const TRIES = 4;
+/** Opening one sketch reads several files. Within this time they count as the latest without asking GitHub again. */
+const FRESH_MS = 5000;
+/** Files kept in memory, and how much of one survey is fetched ahead. */
+const KEEP_BYTES = 150e6;
+const AHEAD_BYTES = 25e6;
+const AHEAD_AT_ONCE = 4;
 
 /** A file that someone else changed after it was opened here. */
 export interface Conflict {
@@ -65,6 +71,7 @@ export async function openGitHub(repo: string, token: string, confirmReplace: (c
   let tree = '';
   /** Every file on the branch at `head`, with the id of its content. */
   let blobs = new Map<string, string>();
+  const sizes = new Map<string, number>();
   /** The versions of a file that this page has read or written: replacing one of these loses nothing. Null: no such file. */
   const known = new Map<string, Set<string | null>>();
 
@@ -76,14 +83,66 @@ export async function openGitHub(repo: string, token: string, confirmReplace: (c
       if (err instanceof GitHubError && err.status === 409) throw new Error(`${repo} is empty. Add a survey or cave archive to it first.`);
       throw err;
     }
-    if (now === head) return;
-    const commit = await get(`/git/commits/${now}`);
-    const list = await get(`/git/trees/${commit.tree.sha}?recursive=1`);
-    if (list.truncated) throw new Error(`${repo} has too many files to list.`);
-    blobs = new Map(list.tree.filter((e: { type: string }) => e.type === 'blob').map((e: { path: string; sha: string }) => [e.path, e.sha]));
-    tree = commit.tree.sha;
-    head = now;
-    set.paths = [...blobs.keys()].filter((p) => wanted(p.split('/').pop()!) && !p.split('/').some(hidden)).sort((a, b) => a.localeCompare(b));
+    if (now !== head) {
+      const [commit, list] = await Promise.all([get(`/git/commits/${now}`), get(`/git/trees/${now}?recursive=1`)]);
+      if (list.truncated) throw new Error(`${repo} has too many files to list.`);
+      const files: { path: string; sha: string; size?: number }[] = list.tree.filter((e: { type: string }) => e.type === 'blob');
+      blobs = new Map(files.map((e) => [e.path, e.sha]));
+      for (const e of files) sizes.set(e.sha, e.size ?? 0);
+      tree = commit.tree.sha;
+      head = now;
+      set.paths = [...blobs.keys()].filter((p) => wanted(p.split('/').pop()!) && !p.split('/').some(hidden)).sort((a, b) => a.localeCompare(b));
+    }
+    checked = Date.now();
+  }
+
+  let checked = 0;
+  let checking: Promise<void> | null = null;
+  /** For reading: the state of a few seconds ago will do, as saving checks again. */
+  function recent(): Promise<void> {
+    if (Date.now() - checked < FRESH_MS) return Promise.resolve();
+    return (checking ??= refresh().finally(() => (checking = null)));
+  }
+
+  /** File contents by id, least recently used first. The content of an id never changes. */
+  const cache = new Map<string, Promise<Blob>>();
+  function content(sha: string): Promise<Blob> {
+    const data = cache.get(sha) ?? call(`/git/blobs/${sha}`, { raw: true }).then((r) => r.blob());
+    cache.delete(sha);
+    cache.set(sha, data);
+    data.catch(() => cache.get(sha) === data && cache.delete(sha));
+    let total = 0;
+    for (const id of [...cache.keys()].reverse()) {
+      total += sizes.get(id) ?? 0;
+      if (total > KEEP_BYTES && id !== sha) cache.delete(id);
+    }
+    return data;
+  }
+
+  let ahead: string[] = [];
+  let running = 0;
+  function fetchAhead() {
+    while (running < AHEAD_AT_ONCE && ahead.length) {
+      const sha = ahead.shift()!;
+      if (cache.has(sha)) continue;
+      running++;
+      content(sha)
+        .catch(() => {}) // it is asked for again when it is needed
+        .finally(() => (running--, fetchAhead()));
+    }
+  }
+
+  /** Get what opening this file needs next, such as a sketch's scan, and then the rest of its survey. */
+  function prepare(path: string) {
+    const survey = SURVEY_EXT.test(path) ? path : surveyFileFor(set.paths, path);
+    if (!survey) return;
+    const dir = survey.slice(0, survey.lastIndexOf('/') + 1);
+    const page = (p: string) => p.split('/').pop()!.replace(/\.(scraps\.json|\w+)$/i, '');
+    const rank = (p: string) => (p === survey ? 0 : page(p) === page(path) ? 1 : p.endsWith('.json') ? 2 : 3);
+    const wants = set.paths.filter((p) => p !== path && p.startsWith(dir)).sort((a, b) => rank(a) - rank(b));
+    let total = 0;
+    ahead = wants.map((p) => blobs.get(p)!).filter((sha) => (total += sizes.get(sha) ?? 0) <= AHEAD_BYTES);
+    fetchAhead();
   }
 
   async function lastAuthor(path: string): Promise<string | null> {
@@ -100,9 +159,13 @@ export async function openGitHub(repo: string, token: string, confirmReplace: (c
     remote: true,
     paths: [],
     async read(path) {
-      await refresh();
+      // Start with the version known so far: it is nearly always still the latest.
+      const guess = blobs.get(path);
+      if (guess) content(guess).catch(() => {});
+      prepare(path);
+      await recent();
       const sha = blobs.get(path) ?? null;
-      const data = sha && (await (await call(`/git/blobs/${sha}`, { raw: true })).blob());
+      const data = sha && (await content(sha));
       known.set(path, new Set([sha]));
       if (!data) return null;
       const name = path.split('/').pop()!;
@@ -113,6 +176,7 @@ export async function openGitHub(repo: string, token: string, confirmReplace: (c
       for (const [path, text] of files) {
         const { sha } = await post('/git/blobs', { content: text, encoding: 'utf-8' });
         mine.set(path, sha);
+        sizes.set(sha, text.length);
         if (!known.has(path)) known.set(path, new Set([null]));
         // Also when the answer to a save gets lost: the next save then finds this version, not a stranger's.
         known.get(path)!.add(sha);

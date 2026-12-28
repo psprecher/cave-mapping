@@ -3,7 +3,7 @@
 
 import './app.css';
 import { AREA_TOOLS, AREA_TYPES, areaColor, areaPatternDefs, toolArea, type AreaTool } from './areas';
-import { archiveOf, download, IMAGE_EXT, newScrapsPath, openFolder, openZip, SCRAPS_EXT, SURVEY_EXT, surveyFileFor, ZIP_EXT, separateSurveys, type FileSet } from './archive';
+import { archiveOf, download, IMAGE_EXT, labelOf, newScrapsPath, openFolder, openZip, SCRAPS_EXT, SURVEY_EXT, surveyFileFor, ZIP_EXT, separateSurveys, type FileSet } from './archive';
 import {
   fileKind,
   loadFile,
@@ -2539,6 +2539,7 @@ function showSurvey(loaded: LoadedSurvey) {
 }
 
 function opened(loaded: Loaded | LoadedSurvey) {
+  openings++; // whatever else is still loading is out of date
   hideBanner(); // it was about the file open before
   $('docName').textContent = loaded.name;
   renderFiles();
@@ -2820,15 +2821,20 @@ async function surveyId(from: FileSet, path: string | null): Promise<string | nu
   }
 }
 
+/** Counts openings: a file that arrives after another one was picked is not shown. */
+let openings = 0;
 async function openFromFiles(path: string) {
   if (!files) return;
   const from = files;
+  const turn = ++openings;
+  if (from.remote) warn(`Opening ${labelOf(path)}…`);
   const file = await from.read(path);
   if (!file) throw new Error(`Could not read ${path}.`);
   if (SURVEY_EXT.test(path)) {
     const loaded = await loadFile(await file.text(), file.name, async () => null, pickImage);
     loaded.target = { kind: 'files', files: from, path, survey: null };
-    return show(loaded);
+    if (turn === openings) show(loaded);
+    return;
   }
   const survey = surveyFileFor(from.paths, path);
   const id = await surveyId(from, survey);
@@ -2858,7 +2864,7 @@ async function openFromFiles(path: string) {
       loaded.warnings.push(`This file is in survey ${id}, but its survey_ref is ${loaded.doc.survey_ref ?? 'missing'}.`);
     }
   }
-  show(loaded);
+  if (turn === openings) show(loaded);
 }
 
 /** The archive's survey file with this page's new and corrected shots, and what to tell the person. */
