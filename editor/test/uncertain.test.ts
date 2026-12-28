@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isUncertain } from '../src/model';
-import { renderLine, renderStation } from '../src/render';
+import { renderArea, renderLine, renderStation } from '../src/render';
 import { confirmItem } from '../src/store';
 
 describe('uncertain items', () => {
@@ -24,5 +24,15 @@ describe('uncertain items', () => {
     expect(renderStation({ ...st, meta: {} }, 1)).not.toContain('uncertain');
     const line = renderLine({ id: 'l', type: 'wall', points: [[0, 0], [10, 0]], meta: { confidence: 0.2 } }, 1);
     expect(line).toContain('uncertain-band');
+  });
+
+  it('draws a guessed area with a band around it', () => {
+    const outline = { id: 'b', type: 'border', subtype: 'invisible', closed: true, points: [[0, 0], [10, 0], [10, 10]] as [number, number][] };
+    const area = { id: 'a', type: 'sand', border: ['b'], meta: { confidence: 0.3, note: 'Uncertain: sand or mud?' } };
+    const svg = renderArea(area, new Map([['b', outline]]), 1);
+    expect(svg).toContain('class="item area uncertain"');
+    expect(svg).toContain('uncertain-band');
+    expect(svg).toContain('Uncertain: sand or mud?');
+    expect(renderArea({ ...area, meta: {} }, new Map([['b', outline]]), 1)).not.toContain('uncertain');
   });
 });

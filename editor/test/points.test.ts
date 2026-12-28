@@ -13,7 +13,7 @@ const allowed: string[] = schema.$defs.point.properties.type.anyOf[0].enum;
 describe('point types', () => {
   it('offers a tool only for types it can draw', () => {
     const tools = Object.values(POINT_TOOLS).flat();
-    expect(tools).toHaveLength(16);
+    expect(tools).toHaveLength(15);
     expect(tools.filter((t) => !POINT_TYPES[t]?.glyph)).toEqual([]);
   });
 
@@ -25,7 +25,8 @@ describe('point types', () => {
   });
 
   it('has its own symbol for each type, or shows its text', () => {
-    const glyphs = Object.values(POINT_TYPES).filter((t) => !t.text).map((t) => t.glyph);
+    expect(POINT_TYPES.mud.glyph).toBe(POINT_TYPES.clay.glyph); // one symbol for both
+    const glyphs = Object.entries(POINT_TYPES).filter(([id, t]) => !t.text && id !== 'mud').map(([, t]) => t.glyph);
     expect(glyphs.every(Boolean)).toBe(true);
     expect(new Set(glyphs).size).toBe(glyphs.length);
   });
@@ -49,7 +50,7 @@ describe('placing points', () => {
     const before = computeBbox(plan);
     plan.points = [{ id: 'h', type: 'height', at: [0, 0], text: '5' }];
     expect(computeBbox(plan)).toEqual(before);
-    addPoint(store, plan, 'mud', [0, 0]);
+    addPoint(store, plan, 'clay', [0, 0]);
     expect(computeBbox(plan)!.slice(0, 2)).toEqual([0, 0]);
   });
 
@@ -69,8 +70,8 @@ describe('placing points', () => {
 
   it('draws symbols larger and smaller by size', () => {
     const at: [number, number] = [0, 0];
-    expect(renderPoint({ id: 'x', type: 'mud', at, size: 'xl' }, 1)).toContain('scale(2.8)');
-    expect(renderPoint({ id: 'x', type: 'mud', at }, 1)).toContain('scale(1.4)');
+    expect(renderPoint({ id: 'x', type: 'clay', at, size: 'xl' }, 1)).toContain('scale(2.8)');
+    expect(renderPoint({ id: 'x', type: 'clay', at }, 1)).toContain('scale(1.4)');
   });
 });
 

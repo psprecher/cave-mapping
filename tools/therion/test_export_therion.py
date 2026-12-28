@@ -91,7 +91,7 @@ class ExportTest(unittest.TestCase):
             {"type": "height", "text": "tall"}, {"type": "mud", "text": "wet"},
         ]), warnings)
         for text in ("height -value +5", "height -value [40? ft]", "passage-height -value [+2 -1]", "altitude -value [fix 1300 m]",
-                     "date -value 1995.05.29", 'continuation -text "goes"', "mud\n"):
+                     "date -value 1995.05.29", 'continuation -text "goes"', "clay\n"):
             self.assertIn(text, th2)
         self.assertNotIn("tall", th2)
         self.assertEqual([w.split(":")[0] for w in warnings], ["q6", "q7"])
@@ -356,6 +356,29 @@ class OptionsTest(unittest.TestCase):
         dots = re.findall(rb"([\d.-]+) ([\d.-]+) m\s+([\d.-]+) ([\d.-]+) l\s+S", content)
         lengths = [round(float(x2) - float(x1), 2) for x1, y1, x2, y2 in dots if y1 == y2]
         self.assertGreaterEqual(lengths.count(0.05), 3)  # a sand point is three dots; other symbols have some too
+
+    @unittest.skipUnless(shutil.which("therion"), "therion is not installed")
+    def test_mud_is_drawn_with_brown_dashes(self):
+        doc = ExportTest().points_doc([{"type": "mud"}])
+        s = doc["scraps"][0]
+        x, y = s["points"][0]["at"]
+        s.setdefault("lines", []).append({"id": "b1", "type": "border", "subtype": "invisible", "closed": True,
+                                          "points": [[x - 40, y - 40], [x + 40, y - 40], [x + 40, y + 40], [x - 40, y + 40]]})
+        s["areas"] = [{"id": "a1", "type": "clay", "border": ["b1"]}]
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "p.scraps.json")
+            with open(src, "w", encoding="utf-8") as f:
+                json.dump(doc, f)
+            subprocess.run([sys.executable, ex.__file__, src, "--run"], check=True, capture_output=True, text=True)
+            with open(os.path.join(tmp, "therion", "therion.log"), encoding="utf-8", errors="replace") as f:
+                self.assertNotIn("undefined symbol", f.read())
+            with open(os.path.join(tmp, "therion", "p.pdf"), "rb") as f:
+                pdf = f.read()
+        content = b""
+        for m in re.finditer(rb"stream\r?\n(.*?)endstream", pdf, re.S):
+            try: content += zlib.decompress(m.group(1))
+            except zlib.error: pass
+        self.assertGreater(len(re.findall(rb"0?\.45\d* 0?\.33\d* 0?\.18\d* RG", content)), 1)  # the point and the area
 
     @unittest.skipUnless(shutil.which("therion"), "therion is not installed")
     def test_combined_sheet(self):

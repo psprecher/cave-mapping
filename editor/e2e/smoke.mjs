@@ -290,7 +290,7 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('#scrapList li', { hasText: 'plan-2' }).click();
   await page.waitForTimeout(400);
-  check((await page.locator('#overlay .station.uncertain').count()) === 0 && (await page.locator('#uncertainNext').isHidden()), 'no station is flagged uncertain');
+  check((await page.locator('#overlay .station.uncertain').count()) === 0 && (await page.locator('#uncertainNext').isHidden()), 'nothing is flagged uncertain');
   await page.locator('#scrapList li', { hasText: 'plan-2' }).click();
   await page.waitForTimeout(400);
   const st0 = await page.locator('#overlay .station').count();

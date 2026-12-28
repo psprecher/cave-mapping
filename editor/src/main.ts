@@ -33,7 +33,7 @@ import { pageRecord, parseSurveyFile, syncSurvey } from './surveyFile';
 import { FileList } from './fileList';
 import { openHosted, type HostedSketch } from './hosted';
 import { GridReader, snapToGrid } from './grid';
-import { pathD, round, scalePts } from './geometry';
+import { bboxOf, pathD, round, scalePts } from './geometry';
 import { isRejected, isUncertain, type Area, type Cut, type Line, type Meta, type PageImage, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
 import { placementOf, toLocal, unplacedDoc } from './local';
 import { isWritten, POINT_TOOLS, POINT_TYPES, toolPoint, type PointTool } from './points';
@@ -496,15 +496,20 @@ function showMeta(elId: string, item: { meta?: Meta }) {
 }
 
 /** Everything flagged as a guess, in file order, for the footer's "uncertain" button. */
-function uncertainItems(): { id: string; at: Pt; scrap?: string }[] {
+function uncertainItems(): { id: string; at: Pt; scrap?: string; box?: [number, number, number, number] | null }[] {
   const store = state.store;
   if (!store) return [];
-  const out: { id: string; at: Pt; scrap?: string }[] = [];
+  const out: ReturnType<typeof uncertainItems> = [];
   for (const sc of store.doc.scraps) {
     for (const st of sc.stations ?? []) if (isUncertain(st) && !isRejected(st)) out.push({ id: st.id, at: st.at, scrap: sc.id });
     for (const l of sc.lines ?? []) if (isUncertain(l) && !isRejected(l)) out.push({ id: l.id, at: l.points[0], scrap: sc.id });
     for (const pt of sc.points ?? []) if (isUncertain(pt) && !isRejected(pt)) out.push({ id: pt.id, at: pt.at, scrap: sc.id });
     for (const c of sc.cuts ?? []) if (isUncertain(c) && !isRejected(c)) out.push({ id: c.id, at: c.from, scrap: sc.id });
+    for (const a of sc.areas ?? []) {
+      if (!isUncertain(a) || isRejected(a)) continue;
+      const pts = (sc.lines ?? []).filter((l) => a.border.includes(l.id)).flatMap((l) => l.points);
+      if (pts.length) out.push({ id: a.id, at: pts[0], scrap: sc.id, box: bboxOf(pts) });
+    }
   }
   return out;
 }
@@ -526,7 +531,7 @@ $('uncertainNext').onclick = () => {
   state.vertex = null;
   if (next.scrap) state.active = next.scrap;
   const [x, y] = next.at;
-  viewport.fitRect([x - 80, y - 80, x + 80, y + 80], 40, 2);
+  viewport.fitRect(next.box ?? [x - 80, y - 80, x + 80, y + 80], 40, 2);
   showHint();
   refreshUi();
 };

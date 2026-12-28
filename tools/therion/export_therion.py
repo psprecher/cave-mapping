@@ -47,6 +47,57 @@ PENCIL = "u:pencil"  # cm:pencil, freehand strokes: a line type of our own, draw
 # apps, leaves those out, so give them a length too small to see.
 DOT_CODE = ["  code metapost", "    vardef cm_dot(expr p) =", "      if pair p: (p--(p+(.05bp,0))) else: p fi", "    enddef;",
             "    let cm_thdraw = thdraw;", "    def thdraw expr p = cm_thdraw cm_dot(p) enddef;", "  endcode"]
+# Mud and clay areas are drawn with rows of short level dashes in brown, as on Derek Bristol's symbol sheet and in our
+# editor (Therion draws ~ marks). The rows are laid out over the whole map, so they run on from one area to the next.
+# A clay point, which stands for mud too, is three of the same dashes, one above two, as in our editor.
+MUD_CODE = """\
+  code metapost
+    def cm_mud_pen = pencircle scaled (.03u) enddef;
+    def cm_dash(expr at) = thdraw ((-.2u,0)--(.2u,0)) shifted at withcolor (.45,.33,.18); enddef;
+    def a_clay_UIS(expr p) =
+      T:=identity;
+      pickup cm_mud_pen;
+      begingroup
+        save q, rows, row, skip; path q; picture rows; numeric row, skip[];
+        skip0 := 0; skip1 := .55; skip2 := .2; skip3 := .8; skip4 := .4;
+        q := bbox p;
+        rows := image(
+          for j = floor(ypart llcorner q/.5u) upto ceiling(ypart urcorner q/.5u):
+            row := j mod 5;
+            for i = floor(xpart llcorner q/1.6u) - 1 upto ceiling(xpart urcorner q/1.6u):
+              cm_dash(((i + skip[row])*1.6u, j*.5u));
+            endfor;
+          endfor;
+        );
+        clip rows to p;
+        drawoptions();
+        draw rows;
+      endgroup;
+    enddef;
+    initsymbol("a_clay_UIS");
+    def p_clay_UIS(expr pos,theta,sc,al) =
+      U:=(.56u,.3u);
+      T:=identity aligned al rotated theta scaled sc shifted pos;
+      pickup cm_mud_pen;
+      cm_dash((0,.25u)); cm_dash((-.36u,-.25u)); cm_dash((.36u,-.25u));
+    enddef;
+    initsymbol("p_clay_UIS");
+  endcode""".split("\n")
+# A flowstone point is two scalloped rows, as in our editor. Therion's is short level dashes, too much like clay.
+# Therion has this symbol, so it is only defined again: a second initsymbol is an error.
+FLOWSTONE_CODE = """\
+  code metapost
+    def p_flowstone_UIS(expr pos,theta,sc,al) =
+      U:=(.36u,.29u);
+      T:=identity aligned al rotated theta scaled sc shifted pos;
+      pickup PenC;
+      for d = (-.05u,-.14u), (.05u,.14u):
+        thdraw ((-.3u,0)..controls (-.25u,.14u) and (-.14u,.14u)..(-.1u,0)
+          ..controls (-.05u,-.14u) and (.05u,-.14u)..(.1u,0)
+          ..controls (.14u,.14u) and (.25u,.14u)..(.3u,0)) shifted d;
+      endfor;
+    enddef;
+  endcode""".split("\n")
 PENCIL_CODE = ["  code metapost", "    def l_u_pencil(expr P) =", "      T:=identity;", "      pickup PenD;",
                "      thdraw P;", "    enddef;", '    initsymbol("l_u_pencil");', "  endcode"]
 MAPS = {"plan": "", "extended": "-extended"}  # projection -> what its PDF is called after the page id
@@ -228,7 +279,7 @@ def export_th2(doc, warnings, prefix=""):
             out.append("  endarea")
 
         for pt in scrap.get("points", []):
-            typ = pt["type"]
+            typ = "clay" if pt["type"] == "mud" else pt["type"]  # one symbol for both
             if typ.startswith("cm:"):
                 not_exported[f"{typ} point"] += 1
                 continue
@@ -359,6 +410,8 @@ def export_thconfig(th_name, base, scale, projections, pencil=False, show_centre
         "  symbol-set UIS",
         *(["  symbol-hide line survey  # no survey legs"] if not show_centreline else []),
         *DOT_CODE,
+        *MUD_CODE,
+        *FLOWSTONE_CODE,
         *(PENCIL_CODE if pencil else []),
         "endlayout",
         "",

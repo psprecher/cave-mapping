@@ -202,6 +202,10 @@ class ImportTest(unittest.TestCase):
         docs, _ = td.convert(self.make({"Mainp": (1, tdr(1, [line("chimney", [(0, 0), (1, 0)])], AT_PLAN))}), keep_chimney=True)
         self.assertEqual(docs["Test_Cave-Main.scraps.json"]["scraps"][0]["lines"][0]["type"], "chimney")
 
+    def test_mud_becomes_clay(self):
+        scrap, = self.plan([point("mud", 1, 2, 0, 0), point("clay", 3, 4, 0, 0)])
+        self.assertEqual([p["type"] for p in scrap["points"]], ["clay", "clay"])
+
     def test_areas_and_points(self):
         scrap, = self.plan([area("water", [(0, 0), (1, 0), (1, 1)]), point("stalactite", 1, 2, 90, 1), label("Root", 3, 4)])
         self.assertEqual(scrap["areas"], [{"id": "Main-plan-a1", "type": "water", "border": ["Main-plan-l1"]}])

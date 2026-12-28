@@ -10,7 +10,7 @@ import { COLORS } from './styles';
 
 /** The types with a tool, by tool bar group (data-points in index.html). */
 export const POINT_TOOLS: Record<string, string[]> = {
-  floor: ['bedrock', 'sand', 'mud', 'clay', 'pebbles', 'debris', 'blocks'],
+  floor: ['bedrock', 'sand', 'clay', 'pebbles', 'debris', 'blocks'],
   leads: ['continuation', 'dig'],
   flow: ['water-flow', 'air-draught', 'gradient'],
   features: ['stalactite', 'stalagmite', 'pillar', 'flowstone'],
@@ -44,6 +44,8 @@ const sign = (g: string) => `<rect x="-7" y="-7" width="14" height="14" rx="1"/>
 const letter = (s: string, size = 11) =>
   `<text y="0.5" fill="currentColor" stroke="none" text-anchor="middle" dominant-baseline="central" style="font-size:${size}px;font-weight:700">${s}</text>`;
 
+/** Level dashes, as in the clay area. */
+const CLAY = line('M-2.5 -3.5h5M-7.5 3.5h5M2.5 3.5h5');
 const STALACTITE = line('M-3 -7L0 -3L3 -7M0 -3V6');
 const STALAGMITE = line('M-3 7L0 3L3 7M0 3V-6');
 const STAL_BOTH = line('M-3 -7L0 -3L3 -7M0 -3V-1M-3 7L0 3L3 7M0 3V1');
@@ -88,8 +90,8 @@ export const POINT_TYPES: Record<string, PointType> = {
   // Floor
   bedrock: floor('Bedrock', COLORS.bedrock, line('M-7 0H7M-3.5 0V-4M3.5 0V4')),
   sand: floor('Sand', COLORS.sand, dot(-4, 2) + dot(0, -3) + dot(4, 2) + dot(1, 4) + dot(-2, -1)),
-  mud: floor('Mud', COLORS.mud, line('M-7 -3h5M1 -3h5M-4 3h5M3 3h4')),
-  clay: floor('Clay', COLORS.mud, line('M-6 1C-5 -4 -1.5 -4 0 0S5 4 6 -1')),
+  clay: floor('Clay, mud', COLORS.mud, CLAY),
+  mud: floor('Mud', COLORS.mud, CLAY), // no tool: clay stands for both (Peter, 2026-12-27). Drawn the same in older sketches.
   pebbles: floor('Pebbles', COLORS.bedrock, '<ellipse cx="-3.5" cy="3" rx="2.8" ry="1.8"/><ellipse cx="4" cy="2" rx="2.4" ry="1.7"/><ellipse cx="0" cy="-3.5" rx="3" ry="1.9"/>'),
   debris: floor('Debris', COLORS.blocks, line('M-6 6L-3 1L-1 6ZM2 6L4 1L7 5ZM-3 -1L0 -6L3 -2Z')),
   blocks: floor('Blocks', COLORS.blocks, line('M-8 -2l3 -4l4 1l1 4l-4 3zM2 1l4 -2l3 3l-2 4l-4 -1z')),

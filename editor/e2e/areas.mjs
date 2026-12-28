@@ -19,6 +19,18 @@ const check = (ok, msg) => {
 const url = `http://localhost:5194/?file=/@fs${repo}/samples/surveys/CI124_knee_print/scraps/book37-page10.scraps.json`;
 const group = (page) => page.locator('.tool-group[data-name="Areas"]');
 const shot = (page, name) => shots && page.screenshot({ path: join(shots, name) });
+/** Serves the page without its floor detail, so that the areas drawn here are the only ones. `keep` picks the lines that stay. */
+const withoutFloor = (page, keep = (l) => !['border', 'rock-border', 'flowstone'].includes(l.type), change = () => {}) =>
+  page.route((u) => u.pathname.endsWith('/book37-page10.scraps.json'), async (route) => {
+    const doc = await (await route.fetch()).json();
+    for (const s of doc.scraps) {
+      s.lines = s.lines?.filter(keep);
+      delete s.areas;
+      delete s.points;
+    }
+    change(doc);
+    await route.fulfill({ json: doc });
+  });
 
 try {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: shots ? 2 : 1 });
@@ -30,6 +42,7 @@ try {
       createWritable: async () => ({ write: async (t) => (window.__saved = t), close: async () => {} }),
     });
   });
+  await withoutFloor(page);
   await page.goto(url);
   await page.waitForSelector('#overlay .line');
   await page.locator('#scrapList li', { hasText: 'plan-2' }).click();
@@ -102,15 +115,12 @@ try {
 
   // An area between walls has no outline of its own: it can be selected, changed and deleted.
   const walls = await browser.newPage({ viewport: { width: 1400, height: 900 } });
-  await walls.route((u) => u.pathname.endsWith('/book37-page10.scraps.json'), async (route) => {
-    const doc = await (await route.fetch()).json();
+  // Walls only, so that the click below can't land on a ledge.
+  await withoutFloor(walls, (l) => l.type === 'wall', (doc) => {
     const s = doc.scraps.find((x) => x.id === 'plan-2');
     const [x, y] = [Math.round((s.bbox[0] + s.bbox[2]) / 2), Math.round((s.bbox[1] + s.bbox[3]) / 2)];
-    // Walls only, so that the click below can't land on a ledge.
-    s.lines = s.lines.filter((l) => l.type === 'wall');
     s.lines.push({ id: 'e1', type: 'wall', points: [[x - 60, y - 60], [x + 60, y - 60]] }, { id: 'e2', type: 'wall', points: [[x + 60, y + 60], [x - 60, y + 60]] });
     s.areas = [{ id: 'mid', type: 'water', border: ['e1', 'e2'] }];
-    await route.fulfill({ json: doc });
   });
   await walls.goto(url);
   await walls.waitForSelector('#overlay .area', { state: 'attached' });
@@ -130,11 +140,7 @@ try {
   const context = await browser.newContext(devices['Pixel 7']);
   const phone = await context.newPage();
   // Walls only here too: a tap takes a ledge near it first.
-  await phone.route((u) => u.pathname.endsWith('/book37-page10.scraps.json'), async (route) => {
-    const doc = await (await route.fetch()).json();
-    for (const x of doc.scraps) x.lines = x.lines?.filter((l) => l.type === 'wall');
-    await route.fulfill({ json: doc });
-  });
+  await withoutFloor(phone, (l) => l.type === 'wall');
   await phone.goto(url);
   await phone.waitForSelector('#overlay .line');
   await phone.locator('#scrapList li', { hasText: 'plan-2' }).tap();

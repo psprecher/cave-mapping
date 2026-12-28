@@ -580,6 +580,7 @@ def convert(path, keep_chimney=False):
         for it in drawing["items"]:
             # TopoDroid draws both the same way, and its chimney line is the usual one for the edge of a dome.
             if it["kind"] == "line" and it["type"] == "chimney" and not keep_chimney: it["type"] = "ceiling-step"
+            if it["kind"] == "point" and it["type"] == "mud": it["type"] = "clay"  # one type for both
         return drawing
 
     known = therion_types()

@@ -49,6 +49,7 @@ Imports made before survey archives have all their files in one folder. This tur
 | `user` line (no symbol chosen) | `cm:pencil` |
 | Reversed line | Its points in reverse order, so the ticks stay on the side where they were drawn |
 | `chimney` line | `ceiling-step`: TopoDroid draws both the same way, with the ticks on the right of the line. They should point to the lower ceiling, so out of a dome. `--keep-chimney` keeps the type. |
+| `mud` point | `clay`: one type for both. |
 | Bezier curve | Short straight pieces |
 | Area | An area and its closed `border` line |
 
