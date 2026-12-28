@@ -32,7 +32,7 @@ export interface LineStyle {
   /** Shifts where the dash pattern starts along the line (SVG stroke-dashoffset). */
   dashOffset?: number;
   fill?: string;
-  /** Ticks on the left of the line direction: spacing and length in screen px. */
+  /** Ticks on the left of the line direction, or the right if the length is negative: spacing and length in screen px. */
   ticks?: { every: number; length: number; /** Length of every second tick, if different. */ alternate?: number };
   /** Leaves out the line itself: only its ticks or scallops show. */
   noBase?: boolean;
@@ -64,8 +64,9 @@ export function lineStyle(type: string, subtype: string | undefined, closed: boo
     case 'chimney':
       // Dashed with ticks, as ceiling ledges are drawn on sketches (SACS, Derek Bristol's sheet).
       // One dash per tick: the pattern repeats with the ticks, and each gap falls halfway
-      // between two ticks, so a tick always stands on a dash.
-      return { stroke: COLORS.floorStep, width: 1.5, dash: [TICKS.every - 4, 4], dashOffset: -2, ticks: TICKS };
+      // between two ticks, so a tick always stands on a dash. The ticks are on the right of the line,
+      // as in TopoDroid and Therion's UIS symbols.
+      return { stroke: COLORS.floorStep, width: 1.5, dash: [TICKS.every - 4, 4], dashOffset: -2, ticks: { every: TICKS.every, length: -TICKS.length } };
     case 'slope':
       // The top edge of a slope: long and short lines running downhill, with no line along the top.
       return { stroke: COLORS.floorStep, width: 1.25, noBase: true, ticks: { every: 6, length: 14, alternate: 7 } };

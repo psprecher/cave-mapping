@@ -43,7 +43,7 @@ Things worth doing before a map:
 
 - **Survey info:** check the title, date and team. TopoDroid's survey record may not name everyone.
 - **Pencil strokes:** delete the ones you don't want on the map, and retype handwriting as text labels.
-- **Types:** change lines and points to the type you want drawn. For example, we turn `chimney` lines that mark the edge of a high ceiling into `ceiling-step`.
+- **Types:** change lines and points to the type you want drawn. The import already turns `chimney` lines, which mark the edge of a high ceiling, into `ceiling-step`.
 - **Walls:** close gaps, and look for places where walls cross each other.
 
 Save each file.

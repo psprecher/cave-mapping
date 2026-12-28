@@ -134,8 +134,8 @@ class ExportTest(unittest.TestCase):
                            check=True, capture_output=True, text=True)
             self.assertTrue(os.path.exists(os.path.join(tmp, "therion", "p.pdf")))
 
-    def test_ceiling_step_ticks_are_on_the_left_in_any_symbol_set(self):
-        self.assertIn("  symbol-assign line ceiling-step SKBB", ex.export_thconfig("a.th", "a", 100, ["plan"]))
+    def test_uis_symbols_so_ceiling_step_ticks_are_on_the_right(self):
+        self.assertIn("  symbol-set UIS\n", ex.export_thconfig("a.th", "a", 100, ["plan"]))
 
     def test_slope_length_is_in_metres_when_the_scrap_has_a_scale(self):
         doc = self.points_doc([])
@@ -144,6 +144,14 @@ class ExportTest(unittest.TestCase):
         th2 = ex.export_th2(doc, [])
         self.assertIn("-scale [100 1 m]", th2)
         self.assertIn("    l-size 1\n  endline", th2)
+
+    def test_lines_are_not_clipped_without_walls(self):
+        doc = self.points_doc([])
+        dome = {"id": "d", "type": "ceiling-step", "closed": True, "points": [[0, 0], [9, 0], [9, 9]]}
+        for lines, clipped in (([dome], False), ([dome, {"id": "w", "type": "wall", "points": [[0, 0], [99, 0]]}], True)):
+            doc["scraps"][0]["lines"] = lines
+            self.assertEqual("line ceiling-step -id d -close on\n" in ex.export_th2(doc, []), clipped)
+            self.assertEqual("line ceiling-step -id d -close on -clip off\n" in ex.export_th2(doc, []), not clipped)
 
     def test_editor_areas_compile(self):
         doc = self.points_doc([])

@@ -215,10 +215,11 @@ describe('line edits', () => {
     expect(open.points).toEqual(cw);
     expect(kindOf(open)).toBe('ledge');
     const dome = addLine(store, scrap, 'ceiling', cw, true);
-    expect(dome).toMatchObject({ id: 'plan-2-c1', type: 'ceiling-step', points: cw });
+    // Its ticks are on the right, so counter-clockwise turns them outward.
     const ccw = [...cw].reverse();
-    expect(addLine(store, scrap, 'ceiling', ccw, true).points).toEqual(cw);
-    expect(addLine(store, scrap, 'ceiling', ccw, false).points).toEqual(ccw);
+    expect(dome).toMatchObject({ id: 'plan-2-c1', type: 'ceiling-step', points: ccw });
+    expect(addLine(store, scrap, 'ceiling', ccw, true).points).toEqual(ccw);
+    expect(addLine(store, scrap, 'ceiling', cw, false).points).toEqual(cw);
     expect(kindOf(dome)).toBe('ceiling');
   });
 

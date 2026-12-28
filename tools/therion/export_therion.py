@@ -187,6 +187,7 @@ def export_th2(doc, warnings, prefix=""):
             out.append(f"  point {fr.xy(st['at'])} station -name {st['name']}")
 
         line_ids = {}
+        has_walls = any(ln["type"] == "wall" for ln in scrap.get("lines", []))
         for line in scrap.get("lines", []):
             typ = line["type"]
             if typ == "cm:pencil":
@@ -205,7 +206,8 @@ def export_th2(doc, warnings, prefix=""):
             opts = [typ, f"-id {lid}"]
             if line.get("subtype"): opts.append(f"-subtype {line['subtype']}")
             if line.get("closed"): opts.append("-close on")
-            if typ in (PENCIL, "arrow"): opts.append("-clip off")  # notes are often written outside the walls
+            # Notes are often written outside the walls. Without walls, Therion crops the map to the stations and symbols.
+            if typ in (PENCIL, "arrow") or not has_walls: opts.append("-clip off")
             if line.get("outline"): opts.append(f"-outline {line['outline']}")
             out += ["  " + c for c in comment((line.get("meta") or {}).get("note", ""))]
             out.append("  line " + " ".join(opts))
@@ -353,8 +355,8 @@ def export_thconfig(th_name, base, scale, projections, pencil=False, hide_centre
         "  color map-fg [85]  # grey passage fill",
         f"  map-header 100 -{HEADER_GAP} ne  # title block at the lower right, below the map",
         *([f"  map-comment {quote(location)}"] if location else []),
-        # The UIS, AUT and NZSS sets draw the ticks on the right of the line, to the higher ceiling.
-        "  symbol-assign line ceiling-step SKBB  # ticks on the left, to the lower ceiling",
+        # Therion's default draws ceiling-step ticks on the left. UIS has them on the right, as TopoDroid and our editor do.
+        "  symbol-set UIS",
         *(["  symbol-hide line survey  # no survey legs"] if hide_centreline else []),
         *DOT_CODE,
         *(PENCIL_CODE if pencil else []),

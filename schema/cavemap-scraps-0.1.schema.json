@@ -587,7 +587,7 @@
             "$ref": "#/$defs/xy"
           },
           "minItems": 2,
-          "description": "Polyline. Order matters for ticked lines: ticks sit on the left as seen on the page when following the points."
+          "description": "Polyline. Order matters for ticked lines: ticks sit on the left as seen on the page when following the points, or on the right for ceiling-step and chimney."
         },
         "meta": {
           "$ref": "#/$defs/meta"

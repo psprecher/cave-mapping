@@ -327,14 +327,14 @@ scrap book37-page10_plan-1 -projection plan -title "Sump to 130 (stations 123-13
   endline
   # Four dashes with ticks across the passage west of 125.
   line ceiling-step -id book37-page10_plan-1-c5
-    2234 1714
-    2240 1727
-    2249 1747
-    2256 1760
-    2262 1774
-    2264 1780
-    2270 1800
     2275 1808
+    2270 1800
+    2264 1780
+    2262 1774
+    2256 1760
+    2249 1747
+    2240 1727
+    2234 1714
   endline
   # Across the passage at CV58, wall to wall.
   line floor-step -id book37-page10_plan-1-l6
@@ -376,12 +376,12 @@ scrap book37-page10_plan-1 -projection plan -title "Sump to 130 (stations 123-13
   endline
   # Mouth of the 'GOES UP' alcove: dashes, ticks pointing out to the lower ceiling of the passage.
   line ceiling-step -id book37-page10_plan-1-c8
-    2459 1798
-    2451 1802
-    2447 1804
-    2437 1815
-    2434 1818
     2431 1830
+    2434 1818
+    2437 1815
+    2447 1804
+    2451 1802
+    2459 1798
   endline
   # Upper of the two ledges west of 128.
   line floor-step -id book37-page10_plan-1-l9
@@ -640,12 +640,12 @@ scrap book37-page10_plan-2 -projection plan -title "130 to 137"
   endline
   # Beside ledge 11: three separate dashes with ticks.
   line ceiling-step -id book37-page10_plan-2-c12
-    1699 1125
-    1710 1132
-    1727 1141
-    1730 1143
-    1744 1155
     1746 1158
+    1744 1155
+    1730 1143
+    1727 1141
+    1710 1132
+    1699 1125
   endline
   # Trench by 132, open to the west.
   line floor-step -id book37-page10_plan-2-l13

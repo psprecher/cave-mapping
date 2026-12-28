@@ -13,7 +13,7 @@ The spec also has "image" (the scan, relative to the spec), "title", and optiona
 [{"at": [x, y], "note": "..."}], lines that look like ledges and are not, or can't be told.
 
 Between guide points the line follows the darkest path, so it runs down the middle of the pencil. On a ceiling ledge
-it goes straight across the gaps. It is then turned so that the ticks are on its left as seen on the page, which is
+it goes straight across the gaps. It is then turned so that the ticks are on its left as seen on the page (a ceiling ledge: on its right), which is
 how the scraps file says which side is down (docs/DATA_FORMAT.md). Ticks on both sides of one line are an error.
 
 Usage:
@@ -210,7 +210,7 @@ def main(spec_path, out_img, out_json):
         if not sides or not (all(s > 0 for s in sides) or all(s < 0 for s in sides)):
             errors.append(f"{g['id']}: the ticks must all be on one side of the line, got {[round(s) for s in sides]}")
             continue
-        if sides[0] < 0:
+        if (sides[0] > 0) == (g["type"] == "ceiling-step"):
             pts.reverse()
         off, where = furthest_off(pencil_dist, pts, closed)
         if g["type"] == "floor-step" and off > OFF_PENCIL:
@@ -221,7 +221,7 @@ def main(spec_path, out_img, out_json):
         sys.exit("\n".join(errors))
     draw(scan, spec, ledges, out_img)
     with open(out_json, "w", encoding="utf-8") as fh:
-        head = {"image": spec["image"], "units": "scan px, x right, y down; ticks on the left of the points' direction"}
+        head = {"image": spec["image"], "units": "scan px, x right, y down; ticks on the left of the points' direction, on the right for a ceiling-step"}
         rows = ",\n".join("    " + json.dumps(g, ensure_ascii=False) for g in ledges)
         fh.write(json.dumps(head, indent=2)[:-2] + ',\n  "ledges": [\n' + rows + "\n  ],\n  \"left_out\": "
                  + json.dumps(spec.get("left_out", []), ensure_ascii=False) + "\n}\n")
