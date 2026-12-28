@@ -97,7 +97,7 @@ Joining (Peter, 2026-12-19): hold Shift while drawing or while dragging a line e
 
 ### Floor and other point features
 
-Click to place. Done 2026-12-26. Peter picked 16 of Therion's point types to have tools: `bedrock`, `sand`, `mud`, `clay`, `pebbles`, `debris`, `blocks`, `continuation`, `dig`, `water-flow`, `air-draught`, `gradient`, `stalactite`, `stalagmite`, `pillar` and `flowstone`. The tool bar is grouped by type. Therion's other types have symbols too, for imported sketches, but no tools. Both lists are in `editor/src/points.ts`; how to use them is in [editor/README.md](../editor/README.md#points).
+Click to place. Done 2026-12-26. Peter picked 15 of Therion's point types to have tools: `bedrock`, `sand`, `clay` (for mud too: Peter, 2026-12-27), `pebbles`, `debris`, `blocks`, `continuation`, `dig`, `water-flow`, `air-draught`, `gradient`, `stalactite`, `stalagmite`, `pillar` and `flowstone`. The tool bar is grouped by type. Therion's other types have symbols too, for imported sketches, but no tools. Both lists are in `editor/src/points.ts`; how to use them is in [editor/README.md](../editor/README.md#points).
 
 ### Text annotations
 
@@ -171,7 +171,7 @@ Points, lines and areas of types the app doesn't support, `x-` keys, `survey` an
 | `arrow` | Slate `#37474f` | Solid line with a filled head at the end |
 | `cm:pencil` | Blue `#1f6fd1`, width 1 | Thin solid line |
 | Cut (`cuts[]`) | Teal `#00897b` | Dashed, 5 on, 10 off (as TopoDroid), arrow on the `look` side and the cross section's id |
-| `mud` | Brown `#8d5a2b` | Three short dashes, as on our sketches |
+| `clay` (clay and mud) | Brown `#8d5a2b` | Three level dashes, one above two, like the dashes of a `clay` area. An older sketch's `mud` points look the same |
 | `sand` | Ochre `#c79a00` | A small cluster of dots |
 | `bedrock` | Slate `#37474f` | A level line with a short tick up on the left and one down on the right, as Therion draws it |
 | `blocks` | Orange `#e67e00` | Two or three small angular rock outlines, as on the symbol sheet |

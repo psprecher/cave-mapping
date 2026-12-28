@@ -36,7 +36,7 @@ from build_scraps import column_pieces
 
 AREAS = {"water": ("Water", (43, 108, 196)), "clay": ("Mud", (150, 90, 40)), "sand": ("Sand", (200, 150, 0)),
          "pebbles": ("Pebbles", (93, 107, 115)), "debris": ("Debris", (110, 110, 60)), "bedrock": ("Bedrock", (90, 90, 90))}
-POINTS = {"bedrock": ("Bedrock", (0, 130, 90)), "mud": ("Mud", (150, 90, 40)), "clay": ("Clay", (150, 90, 40)),
+POINTS = {"bedrock": ("Bedrock", (0, 130, 90)), "clay": ("Mud", (150, 90, 40)),
           "sand": ("Sand", (200, 150, 0)), "pebbles": ("Pebbles", (93, 107, 115)), "debris": ("Debris", (110, 110, 60)),
           "blocks": ("Blocks", (170, 40, 120)), "flowstone": ("Flowstone", (142, 63, 191))}
 LINES = {"rock-border": ("Breakdown block", (170, 40, 120), "B"), "flowstone": ("Flowstone", (142, 63, 191), "F")}

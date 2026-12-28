@@ -61,19 +61,19 @@ try {
   await page.keyboard.press('Escape');
   check((await page.locator('.flyout:visible').count()) === 0, 'Esc closes the group');
   await group(page, 'Floor').locator('.group-button').click();
-  await group(page, 'Floor').locator('[data-tool="point:mud"]').click();
+  await group(page, 'Floor').locator('[data-tool="point:clay"]').click();
   check((await page.locator('.flyout:visible').count()) === 0, 'picking a tool closes the group');
   check((await group(page, 'Floor').locator('.group-button .name').textContent()) === 'Floor' && (await group(page, 'Floor').locator('.group-button').getAttribute('class')).includes('on'), 'the group is marked as in use');
   await page.mouse.click(cx - 60, cy - 40);
   await page.mouse.click(cx - 20, cy - 40);
   check((await points()) === n0 + 2, 'each click places a symbol');
-  check(/plan-2-p\d+ · mud/.test(await page.locator('#pointId').textContent()), 'the new point is selected');
+  check(/plan-2-p\d+ · clay/.test(await page.locator('#pointId').textContent()), 'the new point is selected');
   await page.keyboard.press('Control+z');
   check((await points()) === n0 + 1, 'undo takes one back');
   await group(page, 'Survey').locator('.group-button').click();
   await group(page, 'Floor').locator('.group-button').click();
   await page.mouse.click(cx + 20, cy - 40);
-  check((await points()) === n0 + 2 && /mud/.test(await page.locator('#pointId').textContent()), 'a group remembers its last tool, and a click on the page both closes it and draws');
+  check((await points()) === n0 + 2 && /clay/.test(await page.locator('#pointId').textContent()), 'a group remembers its last tool, and a click on the page both closes it and draws');
 
   // A symbol that points somewhere: a second click turns it.
   await group(page, 'Slope, flow').locator('.group-button').click();
@@ -100,7 +100,7 @@ try {
 
   // Change a symbol into another one.
   await page.mouse.click(cx + 20, cy - 40);
-  check(/mud/.test(await page.locator('#pointId').textContent()), 'a click selects a symbol');
+  check(/clay/.test(await page.locator('#pointId').textContent()), 'a click selects a symbol');
   await page.locator('#pointType').selectOption('sand');
   check(/ · sand/.test(await page.locator('#pointId').textContent()), 'the panel changes its type');
 
@@ -132,7 +132,7 @@ try {
   await page.waitForFunction(() => window.__saved);
   const saved = JSON.parse(await page.evaluate(() => window.__saved)).scraps.find((s) => s.id === 'plan-2').points;
   const has = (want) => saved.some((p) => Object.entries(want).every(([k, v]) => p[k] === v));
-  check(has({ type: 'mud' }) && has({ type: 'sand' }) && has({ type: 'water-flow', subtype: 'intermittent', orientation_deg: 180, size: 'l' }), 'the saved file has them');
+  check(has({ type: 'clay' }) && has({ type: 'sand' }) && has({ type: 'water-flow', subtype: 'intermittent', orientation_deg: 180, size: 'l' }), 'the saved file has them');
   check(!errors.length, `no page errors ${errors.join('; ')}`);
   await page.close();
 

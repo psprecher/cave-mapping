@@ -923,7 +923,7 @@
       "points": [
         {
           "id": "plan-2-p2",
-          "type": "mud",
+          "type": "clay",
           "at": [1747, 1137],
           "meta": {
             "origin": "manual",
@@ -1006,7 +1006,7 @@
         },
         {
           "id": "plan-2-p10",
-          "type": "mud",
+          "type": "clay",
           "at": [1948, 1230],
           "meta": {
             "origin": "manual",
@@ -1018,7 +1018,7 @@
         },
         {
           "id": "plan-2-p11",
-          "type": "mud",
+          "type": "clay",
           "at": [1980, 1108],
           "meta": {
             "origin": "manual",
@@ -1766,7 +1766,7 @@
         },
         {
           "id": "plan-3-p31",
-          "type": "mud",
+          "type": "clay",
           "at": [1686, 1828],
           "meta": {
             "origin": "manual",
@@ -1776,7 +1776,7 @@
         },
         {
           "id": "plan-3-p32",
-          "type": "mud",
+          "type": "clay",
           "at": [1677, 1842],
           "meta": {
             "origin": "manual",
@@ -1806,7 +1806,7 @@
         },
         {
           "id": "plan-3-p35",
-          "type": "mud",
+          "type": "clay",
           "at": [1652, 1890],
           "meta": {
             "origin": "manual",
@@ -1826,7 +1826,7 @@
         },
         {
           "id": "plan-3-p37",
-          "type": "mud",
+          "type": "clay",
           "at": [1651, 1911],
           "meta": {
             "origin": "manual",
@@ -1836,7 +1836,7 @@
         },
         {
           "id": "plan-3-p38",
-          "type": "mud",
+          "type": "clay",
           "at": [1674, 1923],
           "meta": {
             "origin": "manual",

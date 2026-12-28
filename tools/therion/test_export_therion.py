@@ -91,7 +91,7 @@ class ExportTest(unittest.TestCase):
             {"type": "height", "text": "tall"}, {"type": "mud", "text": "wet"},
         ]), warnings)
         for text in ("height -value +5", "height -value [40? ft]", "passage-height -value [+2 -1]", "altitude -value [fix 1300 m]",
-                     "date -value 1995.05.29", 'continuation -text "goes"', "mud\n"):
+                     "date -value 1995.05.29", 'continuation -text "goes"', "clay\n"):
             self.assertIn(text, th2)
         self.assertNotIn("tall", th2)
         self.assertEqual([w.split(":")[0] for w in warnings], ["q6", "q7"])

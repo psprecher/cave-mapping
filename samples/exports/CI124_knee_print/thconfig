@@ -39,13 +39,13 @@ layout cavemap
       endgroup;
     enddef;
     initsymbol("a_clay_UIS");
-    def p_mud_UIS(expr pos,theta,sc,al) =
-      U:=(.5u,.35u);
+    def p_clay_UIS(expr pos,theta,sc,al) =
+      U:=(.56u,.3u);
       T:=identity aligned al rotated theta scaled sc shifted pos;
       pickup cm_mud_pen;
-      cm_dash((-.2u,.25u)); cm_dash((.2u,0)); cm_dash((-.15u,-.25u));
+      cm_dash((0,.25u)); cm_dash((-.36u,-.25u)); cm_dash((.36u,-.25u));
     enddef;
-    initsymbol("p_mud_UIS");
+    initsymbol("p_clay_UIS");
   endcode
 endlayout
 

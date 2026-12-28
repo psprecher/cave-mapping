@@ -145,7 +145,7 @@ The filled open passage that our fill tools compute is not stored. It is rebuilt
 ### Points
 
 ```json
-{ "id": "P7", "type": "mud", "at": [2620, 700] }
+{ "id": "P7", "type": "clay", "at": [2620, 700] }
 { "id": "P8", "type": "label", "at": [2700, 300], "text": "Airflow" }
 ```
 
@@ -248,7 +248,7 @@ Types use Therion's names. The schema lists every Therion point, line and area t
 | Water flow direction | point | `water-flow` | `orientation_deg` gives the direction. |
 | Drip | point | `water-drip` | |
 | Sand (dots) | point | `sand` | Area `sand` for a bounded patch. |
-| Mud (dashes) | point | `mud` | Therion has no mud area. Use area `clay`. |
+| Mud or clay (dashes) | point | `clay` | Area `clay` for a bounded patch. One type for both, as in TopoDroid (Peter, 2026-12-27). Therion's `mud` point stays valid in older files, and is drawn and exported as `clay`. |
 | Bedrock floor (+) | point | `bedrock` | |
 | Gravel / cobbles | point or area | `pebbles` | |
 | Flowstone (wavy lines) | point, line or area | `flowstone` | |

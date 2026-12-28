@@ -49,7 +49,7 @@ DOT_CODE = ["  code metapost", "    vardef cm_dot(expr p) =", "      if pair p: 
             "    let cm_thdraw = thdraw;", "    def thdraw expr p = cm_thdraw cm_dot(p) enddef;", "  endcode"]
 # Mud and clay areas are drawn with rows of short level dashes in brown, as on Derek Bristol's symbol sheet and in our
 # editor (Therion draws ~ marks). The rows are laid out over the whole map, so they run on from one area to the next.
-# A mud point is a few of the same dashes: Therion takes that point but has no symbol for it, and draws a brown blot.
+# A clay point, which stands for mud too, is three of the same dashes, one above two, as in our editor.
 MUD_CODE = """\
   code metapost
     def cm_mud_pen = pencircle scaled (.03u) enddef;
@@ -75,13 +75,13 @@ MUD_CODE = """\
       endgroup;
     enddef;
     initsymbol("a_clay_UIS");
-    def p_mud_UIS(expr pos,theta,sc,al) =
-      U:=(.5u,.35u);
+    def p_clay_UIS(expr pos,theta,sc,al) =
+      U:=(.56u,.3u);
       T:=identity aligned al rotated theta scaled sc shifted pos;
       pickup cm_mud_pen;
-      cm_dash((-.2u,.25u)); cm_dash((.2u,0)); cm_dash((-.15u,-.25u));
+      cm_dash((0,.25u)); cm_dash((-.36u,-.25u)); cm_dash((.36u,-.25u));
     enddef;
-    initsymbol("p_mud_UIS");
+    initsymbol("p_clay_UIS");
   endcode""".split("\n")
 PENCIL_CODE = ["  code metapost", "    def l_u_pencil(expr P) =", "      T:=identity;", "      pickup PenD;",
                "      thdraw P;", "    enddef;", '    initsymbol("l_u_pencil");', "  endcode"]
@@ -264,7 +264,7 @@ def export_th2(doc, warnings, prefix=""):
             out.append("  endarea")
 
         for pt in scrap.get("points", []):
-            typ = pt["type"]
+            typ = "clay" if pt["type"] == "mud" else pt["type"]  # one symbol for both
             if typ.startswith("cm:"):
                 not_exported[f"{typ} point"] += 1
                 continue
