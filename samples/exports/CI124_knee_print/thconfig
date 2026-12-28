@@ -15,6 +15,10 @@ layout cavemap
     let cm_thdraw = thdraw;
     def thdraw expr p = cm_thdraw cm_dot(p) enddef;
   endcode
+  code metapost
+    def p_mud_UIS = p_clay_SKBB enddef;
+    initsymbol("p_mud_UIS");
+  endcode
 endlayout
 
 export map -projection plan -layout cavemap -o CI124_knee_print.pdf

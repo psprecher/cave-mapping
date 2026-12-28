@@ -47,6 +47,9 @@ PENCIL = "u:pencil"  # cm:pencil, freehand strokes: a line type of our own, draw
 # apps, leaves those out, so give them a length too small to see.
 DOT_CODE = ["  code metapost", "    vardef cm_dot(expr p) =", "      if pair p: (p--(p+(.05bp,0))) else: p fi", "    enddef;",
             "    let cm_thdraw = thdraw;", "    def thdraw expr p = cm_thdraw cm_dot(p) enddef;", "  endcode"]
+# Therion takes a mud point but has no symbol for it, and draws a brown blot instead. Draw it as it draws clay, which
+# is also what our mud areas are.
+MUD_CODE = ["  code metapost", "    def p_mud_UIS = p_clay_SKBB enddef;", '    initsymbol("p_mud_UIS");', "  endcode"]
 PENCIL_CODE = ["  code metapost", "    def l_u_pencil(expr P) =", "      T:=identity;", "      pickup PenD;",
                "      thdraw P;", "    enddef;", '    initsymbol("l_u_pencil");', "  endcode"]
 MAPS = {"plan": "", "extended": "-extended"}  # projection -> what its PDF is called after the page id
@@ -359,6 +362,7 @@ def export_thconfig(th_name, base, scale, projections, pencil=False, show_centre
         "  symbol-set UIS",
         *(["  symbol-hide line survey  # no survey legs"] if not show_centreline else []),
         *DOT_CODE,
+        *MUD_CODE,
         *(PENCIL_CODE if pencil else []),
         "endlayout",
         "",

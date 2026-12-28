@@ -63,6 +63,7 @@ See the conversion notes in [docs/DATA_FORMAT.md](../../docs/DATA_FORMAT.md#conv
 - Dots, as in sand, get a length of 0.05 pt. Therion draws them as lines with no length, which pdf.js (Firefox, and the PDF preview of many web apps) does not show.
 - `cm:pencil` becomes `u:pencil`, a thin black line defined in the thconfig, not clipped to the walls because notes are often written beside them. Other `cm:` types are not exported yet (warned).
 - The maps use Therion's UIS symbols. Its default symbols have the ticks of a `ceiling-step` on the other side of the line than TopoDroid and our editor.
+- Therion has no symbol for a `mud` point and draws a brown blot. The export draws it as `clay`, the same `~` that mud areas get.
 - In a scrap without walls no line is clipped. Therion otherwise crops the map to the stations and symbols, and cuts off lines beyond them.
 - `flags` `duplicate`, `surface` and `approximate` are kept. A survey file's `fixed`, `lrud`, `equates` and `joins` are not exported yet (warned).
 - "Scrap outline intersects itself" from Therion means that walls cross, often a wall that runs under another. The map is still made, but the grey fill can have gaps there.

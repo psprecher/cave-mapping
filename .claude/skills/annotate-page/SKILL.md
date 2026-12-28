@@ -1,6 +1,6 @@
 ---
 name: annotate-page
-description: Fully annotate one scanned cave sketch page end to end (plan sections, extended profiles, cross sections, floor and ceiling ledges, scale bar, north arrow, page number, survey info, survey shots, stations and shot directions) and build its scraps file. Use for a new scan or to redo one.
+description: Fully annotate one scanned cave sketch page end to end (plan sections, extended profiles, cross sections, floor and ceiling ledges, floor detail, scale bar, north arrow, page number, survey info, survey shots, stations and shot directions) and build its scraps file. Use for a new scan or to redo one.
 ---
 
 # Annotate a scanned sketch page end to end
@@ -12,9 +12,9 @@ annotator (`editor/`). Each step below can be rerun on its own. `samples/annotat
 The finished survey goes in `samples/surveys/<id>/` ([docs/ARCHIVE_FORMAT.md](../../../docs/ARCHIVE_FORMAT.md)), which is
 the master copy from then on.
 
-This skill grows step by step. It covers, so far: plan sections, extended profiles, cross sections, ledges, the scale bar, the north arrow,
+This skill grows step by step. It covers, so far: plan sections, extended profiles, cross sections, ledges, floor detail, the scale bar, the north arrow,
 the page number, the survey info and shots written on the page, and the survey stations on the sketch.
-Floor symbols and notes are not part of it yet.
+Notes and leads are not part of it yet.
 
 ## Setup
 
@@ -32,6 +32,7 @@ Floor symbols and notes are not part of it yet.
    the `annotate-plan-sections` skill for both. Output: `plan-sections.json` (boxes, fill and wall lines).
 2. **Cross sections.** Follow the `annotate-cross-sections` skill; skip it when the page has none. Output: `cross-sections.json` (outlines and cuts).
    **Ledges**, plans only. See below. Output: `ledges.json`.
+   **Floor detail**, plans only. See below; needs the ledges. Output: `floor.json`.
 3. **Scale bar and north arrow.** See below. Output: `calibration.json`.
    **Page number.** See below. Output: `page.json`.
 4. **Survey info and shots.** See below. Output: `survey.json`.
@@ -153,6 +154,26 @@ alcove). Then put a closure over it in `plan-sections.spec.json`, so that it is 
    It turns each line so that its ticks are on the left (a ceiling ledge: on the right), stops when one line has ticks on both sides, and reports a floor
    ledge that strays from the pencil (fine where the pencil is faint).
 4. Check the image at zoom: every line on its pencil, every tick on the drawn one, no ledge missed.
+
+## Floor detail
+
+The marks inside a plan that say what the floor is: dashes are mud, dots sand, `+` bedrock, diagonal lines water, scallops
+flowstone. A small outline with a mark inside is a breakdown block.
+
+- **Area** when one kind of mark covers a stretch of floor: `water`, `sand`, `clay` for mud (Therion has no mud area),
+  `pebbles`, `debris`. End it at a ledge or where the marks change, and leave out pits and shelves without marks.
+- **Point** for a mark on its own or among marks of another kind. Bedrock is always points, one for each `+`: Therion's
+  bedrock area has no pattern.
+- **Line** for the outline of a block (`rock-border`) and rows of flowstone scallops (`flowstone`).
+
+1. Go over each plan in zoomed crops (5x or more, 9x where it is crowded). A mark can sit on a notebook grid line. Ledge
+   ticks, station dots, question marks and dashed walls are not floor marks.
+2. Write `samples/annotation/<page>/floor.spec.json` (format in `tools/floor/annotate_floor.py`). List every mark seen in
+   an area under `marks`. Follow ledges by name, and run over the walls elsewhere, since an area stops at them.
+3. Mark a guess `uncertain`, with a note that asks the question. List marks you can't read at all under `left_out`.
+4. Run `python tools/floor/annotate_floor.py samples/annotation/<page>/floor.spec.json samples/annotation/<page>/<page>-floor.jpg samples/annotation/<page>/floor.json`.
+   It stops when a mark is outside its area or passage, or when two areas overlap.
+5. Check the image at zoom: no mark missed, every area edge where it should be. Give the person the red items to check.
 
 ## Scale bar and north arrow
 

@@ -16,13 +16,16 @@ The 3 plan view passage sections are boxed and their open passage is filled in [
 
 The 27 floor ledges and 3 ceiling ledges are numbered in [book37-page10-ledges.jpg](book37-page10-ledges.jpg). Solid lines with ticks are floor ledges, with the ticks pointing down; dashes with ticks are ceiling ledges, with the ticks pointing to the lower ceiling. They were found by eye ([ledges.spec.json](ledges.spec.json)) and traced onto the pencil by [tools/ledges](../../../tools/ledges/) into [ledges.json](ledges.json). The image also marks four lines that look like ledges but were left out. The round side of the "GOES UP" alcove is a floor ledge and not a wall (Peter, 2026-12-27), so the wall outline has a closure there.
 
-The plan sections, cross sections and ledges together as one [scraps file](../../../docs/DATA_FORMAT.md) are in [book37-page10.scraps.json](../../surveys/CI124_knee_print/scraps/book37-page10.scraps.json), built by [tools/cavemap/build_scraps.py](../../../tools/cavemap/build_scraps.py) from `plan-sections.json`, `cross-sections.json` and `ledges.json`:
+The floor detail is in [book37-page10-floor.jpg](book37-page10-floor.jpg): 8 areas, 40 single symbols, a breakdown block and two rows of flowstone. It was read by eye ([floor.spec.json](floor.spec.json)) and checked and drawn by [tools/floor](../../../tools/floor/) into [floor.json](floor.json). Floor covered by one kind of mark is an area: water, mud (`clay`, since Therion has no mud area) and sand, with every mark seen in it listed as evidence. Bedrock `+` marks are points, one for each `+`, and so are mud dashes that stand among them. What could not be read for sure is in red on the image: 7 guesses, marked uncertain in the scraps file, and 5 marks that were not added.
+
+The plan sections, cross sections, ledges and floor detail together as one [scraps file](../../../docs/DATA_FORMAT.md) are in [book37-page10.scraps.json](../../surveys/CI124_knee_print/scraps/book37-page10.scraps.json), built by [tools/cavemap/build_scraps.py](../../../tools/cavemap/build_scraps.py) from `plan-sections.json`, `cross-sections.json`, `ledges.json` and `floor.json`:
 
 - 3 plan scraps with their wall lines (dashed walls as `wall` subtype `presumed`). The hand-placed closures across open passage ends and pencil gaps are walls with subtype `invisible`, and the pieces of each column have `outline: in`, so every scrap outline closes, as Therion needs.
 - 8 cross-section scraps, each outline region as a closed wall, linked to its cut in the plan scrap.
 - 30 ledges in the plan scraps (`floor-step`, `ceiling-step`), numbered as on the ledge image (`plan-1-l3` is ledge 3).
+- The floor detail in the plan scraps, numbered as on the floor image (`plan-1-area2` is A2, `plan-2-p17` is P17).
 
-Floor symbols and notes are not in it yet. The survey info has the Therion survey id `CI124_knee_print` (first new station and passage name). The scale bar and north arrow are read by hand into `calibration.json` (37.6 px/m, north along the page grid, straight up), which the build script copies into `page.calibration`.
+Notes and leads are not in it yet. The survey info has the Therion survey id `CI124_knee_print` (first new station and passage name). The scale bar and north arrow are read by hand into `calibration.json` (37.6 px/m, north along the page grid, straight up), which the build script copies into `page.calibration`.
 
 ```
 python tools/cavemap/build_scraps.py samples/annotation/book37-page10

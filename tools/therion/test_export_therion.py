@@ -358,6 +358,17 @@ class OptionsTest(unittest.TestCase):
         self.assertGreaterEqual(lengths.count(0.05), 3)  # a sand point is three dots; other symbols have some too
 
     @unittest.skipUnless(shutil.which("therion"), "therion is not installed")
+    def test_mud_points_have_a_symbol(self):
+        doc = ExportTest().points_doc([{"type": "mud"}])
+        with tempfile.TemporaryDirectory() as tmp:
+            src = os.path.join(tmp, "p.scraps.json")
+            with open(src, "w", encoding="utf-8") as f:
+                json.dump(doc, f)
+            subprocess.run([sys.executable, ex.__file__, src, "--run"], check=True, capture_output=True, text=True)
+            with open(os.path.join(tmp, "therion", "therion.log"), encoding="utf-8", errors="replace") as f:
+                self.assertNotIn("undefined symbol", f.read())
+
+    @unittest.skipUnless(shutil.which("therion"), "therion is not installed")
     def test_combined_sheet(self):
         archive = os.path.join(os.path.dirname(os.path.abspath(ex.__file__)), "..", "..", "samples", "surveys", "CI124_knee_print")
         with tempfile.TemporaryDirectory() as tmp:

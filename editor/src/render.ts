@@ -130,7 +130,7 @@ function flag(item: { meta?: { note?: string } }): { cls: string; title: string 
   return { cls: ' uncertain', title: `<title>${esc(item.meta?.note || 'Uncertain')}</title>` };
 }
 
-/** A wide orange band under an uncertain line or cut. */
+/** A wide orange band under an uncertain line or cut, and around an uncertain area. */
 const uncertainBand = (d: string) =>
   `<path class="uncertain-band" d="${d}" stroke="${UNCERTAIN_COLOR}" stroke-width="9" stroke-opacity="0.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
 
@@ -169,12 +169,14 @@ export function renderArea(area: Area, lines: Map<string, Line>, s: number, sele
   if (pts.length < 3) return '';
   const d = pathD(pts, true);
   const pattern = areaPattern(area.type);
+  const f = flag(area);
   return (
-    `<g class="item area${selected ? ' selected' : ''}" data-id="${esc(area.id)}" data-type="${esc(area.type)}"><title>${esc(AREA_TYPES[area.type]?.label ?? area.type)}</title>` +
+    `<g class="item area${selected ? ' selected' : ''}${f.cls}" data-id="${esc(area.id)}" data-type="${esc(area.type)}">${f.title || `<title>${esc(AREA_TYPES[area.type]?.label ?? area.type)}</title>`}` +
     // Selected, the whole shape shows, also outside the walls.
     (selected ? `<path class="edge" d="${d}"/>` : '') +
     `<g${clip ? ` clip-path="url(#${clip})"` : ''}><path d="${d}" fill="${areaColor(area.type)}" fill-opacity="${AREA_TYPES[area.type]?.tint ?? 0.2}"/>` +
     (pattern ? `<path d="${d}" fill="${pattern}"/>` : '') +
+    (f.cls ? uncertainBand(d) : '') +
     `</g></g>`
   );
 }

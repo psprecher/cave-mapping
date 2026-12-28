@@ -16,7 +16,8 @@ If <sample dir>/page.json exists (the notebook page number, read by hand), its "
 are on another page) goes on the file. If <sample dir>/calibration.json exists (scale bar and north arrow, read by hand), its entries become
 page.calibration. If <sample dir>/stations.spec.json exists (stations read by hand, see
 tools/stations), each station goes into its scrap. If <sample dir>/ledges.json exists (tools/ledges), each floor
-and ceiling ledge becomes a line of its scrap, numbered as on the ledge image. If <sample dir>/survey.json exists (the shots and survey info written on the page, read
+and ceiling ledge becomes a line of its scrap, numbered as on the ledge image. If <sample dir>/floor.json exists
+(tools/floor), its areas, points and lines go into their scraps, numbered as on the floor image. If <sample dir>/survey.json exists (the shots and survey info written on the page, read
 by hand), its "survey" block becomes the file's survey block and its "survey_info" the file's survey_info.
 
 The default output is <sample dir>/<page id>.scraps.json, where the page id is the scan's file name without
@@ -38,6 +39,7 @@ WALL_TYPES = {  # plan_sections wall piece type -> (cavemap type, subtype, origi
 }
 
 LEDGE_PREFIX = {"floor-step": "l", "ceiling-step": "c"}  # as in the annotator
+FLOOR_PREFIX = {"rock-border": "b", "flowstone": "f"}
 
 
 def column_pieces(walls):
@@ -162,6 +164,32 @@ def build(sample_dir, out_dir=None):
                 "points": g["points"],
                 "meta": meta("manual", "tools/ledges", "unreviewed", note, confidence=0.3 if g["uncertain"] else None)})
 
+    # floor detail: areas (each with an outline of its own that is not drawn), single symbols, blocks and flowstone
+    floor_path = os.path.join(sample_dir, "floor.json")
+    if os.path.exists(floor_path):
+        floor = json.load(open(floor_path, encoding="utf-8"))
+        if floor["image"] != image:
+            sys.exit("plan-sections.json and floor.json are for different scans")
+        by_id = {p["id"]: p for p in plans}
+
+        def floor_meta(g):
+            return meta("manual", "tools/floor", "unreviewed", f"Uncertain: {g['note']}" if g["uncertain"] else g["note"],
+                        confidence=0.3 if g["uncertain"] else None)
+
+        for g in floor["lines"]:
+            by_id[g["scrap"]]["lines"].append({
+                "id": f"{g['scrap']}-{FLOOR_PREFIX[g['type']]}{g['id']}", "type": g["type"], "closed": g["closed"],
+                "points": g["points"], "meta": floor_meta(g)})
+        for g in floor["areas"]:
+            scrap, border = by_id[g["scrap"]], f"{g['scrap']}-border{g['id']}"
+            scrap["lines"].append({"id": border, "type": "border", "subtype": "invisible", "closed": True,
+                                   "points": g["points"], "meta": meta("manual", "tools/floor", "unreviewed")})
+            scrap.setdefault("areas", []).append({
+                "id": f"{g['scrap']}-area{g['id']}", "type": g["type"], "border": [border], "meta": floor_meta(g)})
+        for g in floor["points"]:
+            by_id[g["scrap"]].setdefault("points", []).append({
+                "id": f"{g['scrap']}-p{g['id']}", "type": g["type"], "at": g["at"], "meta": floor_meta(g)})
+
     # stations, read by hand into stations.spec.json
     st_path = os.path.join(sample_dir, "stations.spec.json")
     if os.path.exists(st_path):
@@ -199,8 +227,9 @@ def build(sample_dir, out_dir=None):
         "meta": {"tool": "tools/cavemap/build_scraps.py",
                  "note": "Built from plan-sections.json (walls)" + (" and cross-sections.json (outlines and cuts). " if sections else ". ")
                          + ("Stations from stations.spec.json. " if os.path.exists(st_path) else "Stations are not added yet. ")
-                         + ("Ledges from ledges.json. Floor" if os.path.exists(ledge_path) else "Ledges, floor")
-                         + " symbols and notes are not added yet."
+                         + ("Ledges from ledges.json. " if os.path.exists(ledge_path) else "Ledges are not added yet. ")
+                         + ("Floor detail from floor.json. Notes" if os.path.exists(floor_path) else "Floor symbols and notes")
+                         + " are not added yet."
                          + ("" if "calibration" in page else " Calibration is not added yet.")
                          + (" Survey shots and info from survey.json." if survey else "")},
     }
@@ -212,6 +241,6 @@ if __name__ == "__main__":
     doc = build(sample, os.path.dirname(os.path.abspath(out)) if out else None)
     out = out or os.path.join(sample, f"{doc['page']['id']}.scraps.json")
     open(out, "w", encoding="utf-8").write(dump(doc))
-    n = {k: sum(len(s.get(k, [])) for s in doc["scraps"]) for k in ("lines", "cuts")}
+    n = {k: sum(len(s.get(k, [])) for s in doc["scraps"]) for k in ("lines", "areas", "points", "cuts")}
     shots = len((doc["survey"] or {}).get("shots", []))
     print(f"{out}: {len(doc['scraps'])} scraps,", ", ".join(f"{v} {k}" for k, v in n.items()) + f", {shots} shots")
