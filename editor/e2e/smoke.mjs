@@ -54,6 +54,25 @@ try {
   const newId = await page.locator('#lineId').textContent();
   check(/plan-2-w\d+ · 3 points/.test(newId), `selects the new wall (${newId})`);
 
+  // H hides everything drawn over the scan, also halfway through a line, and keeps that line.
+  await page.mouse.click(cx - 150, cy + 200);
+  await page.mouse.click(cx - 100, cy + 200);
+  const drawn = () => page.evaluate(() => ['overlay', 'draft', 'handles'].map((id) => getComputedStyle(document.getElementById(id).firstElementChild ?? document.getElementById(id)).visibility).join());
+  await page.keyboard.press('h');
+  check((await drawn()) === 'hidden,hidden,hidden' && (await page.locator('#scan').isVisible()), 'H hides the annotations, not the scan');
+  await page.mouse.click(cx - 50, cy + 200);
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Enter');
+  check((await page.locator('#overlay .line').count()) === lines0 + 1, 'nothing is drawn or deleted while they are hidden');
+  await page.keyboard.press('h');
+  check((await drawn()) === 'visible,visible,visible' && (await page.locator('#draft circle').count()) === 2, 'H shows them again, with the unfinished line');
+  await page.keyboard.press('Escape');
+  await page.locator('#toggleAnnotations').click();
+  check((await drawn()).startsWith('hidden') && (await page.locator('#toggleAnnotations').textContent()) === 'Show annotations', 'the button hides them too');
+  await page.keyboard.press('Control+z');
+  check((await drawn()).startsWith('visible') && (await page.locator('#overlay .line').count()) === lines0, 'undo shows them again');
+  await page.keyboard.press('Control+y');
+
   // A column: a wall closed by clicking its first point again.
   for (const [dx, dy] of [[100, 60], [140, 60], [140, 100], [100, 100], [100, 60]]) await page.mouse.click(cx + dx, cy + dy);
   check((await page.locator('#overlay .line').count()) === lines0 + 2, 'clicking the first point closes a wall (a column)');

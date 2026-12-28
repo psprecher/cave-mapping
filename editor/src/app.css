@@ -141,6 +141,10 @@ button:disabled { opacity: 0.45; cursor: default; background: #fff; }
 .hint-bar[hidden] { display: none; }
 .stage.drawing #canvas { cursor: var(--cursor-draw); }
 .stage.dragging #canvas { cursor: var(--cursor-move); }
+/* Annotations switched off (H): only the scan shows, or the empty sheets of scraps without one. */
+.stage.annotations-off :is(#overlay, #handles, #draft, #snap) { visibility: hidden; }
+.stage.annotations-off :is(.sheet, .sheet-grid, .sheet-note) { visibility: visible; }
+.stage.annotations-off:not(.dragging) #canvas { cursor: grab; }
 .doc-name.dirty::after { content: " •"; color: #d7261e; }
 #overlay .hit { stroke: transparent; stroke-width: 10px; fill: none; }
 #overlay .item.selected { filter: drop-shadow(0 0 2px #ffd600) drop-shadow(0 0 3px #ffd600); }

@@ -168,6 +168,8 @@ interface State {
   visible: Set<string>;
   active: string | undefined;
   showBoxes: boolean;
+  /** Everything drawn over the scan is hidden, to see the sketch. Nothing can be edited meanwhile. */
+  annotationsOff: boolean;
   tool: Tool;
   /** Selected line, cut, station or point ids. One alone shows its points as handles; several move together. */
   selected: string[];
@@ -187,6 +189,7 @@ const state: State = {
   visible: new Set(),
   active: undefined,
   showBoxes: true,
+  annotationsOff: false,
   tool: 'select',
   selected: [],
   vertex: null,
@@ -541,6 +544,7 @@ function refreshUi() {
   const store = state.store;
   const any = openStore();
   $<HTMLButtonElement>('save').disabled = !any;
+  $<HTMLButtonElement>('toggleAnnotations').disabled = !store;
   $<HTMLButtonElement>('undo').disabled = !any?.canUndo;
   $<HTMLButtonElement>('redo').disabled = !any?.canRedo;
   $('docName').classList.toggle('dirty', !!any?.dirty);
@@ -1314,6 +1318,7 @@ function deleteVertex() {
 // ---- Tools and mouse ----
 
 function setTool(tool: Tool) {
+  showAnnotations(true);
   closeStationInput();
   closeTextInput();
   closeLengthInput();
@@ -1352,6 +1357,7 @@ function showHint() {
 }
 
 function touchHint(): string {
+  if (state.annotationsOff) return 'Annotations are hidden.';
   if (state.tool === 'area') return 'Drag a box around what to select. Two fingers zoom.';
   if (state.tool === 'select') {
     if (state.selected.length > 1) return `${state.selected.length} selected. Drag inside the box to move them.`;
@@ -1402,6 +1408,7 @@ function renderActions() {
   const typing = stationPending || lengthPending || !!textPending;
   const line = state.tool === 'select' && !!primaryLine();
   const area = !!primaryArea();
+  const off = state.annotationsOff;
   const shown: Record<string, boolean> = {
     actFinish: typing || (!!toolPoint(state.tool) && n > 0) || (!!kind && n >= (kind.closed ? 3 : 2)),
     actClose: !!kind && !kind.closed && n >= 3,
@@ -1413,6 +1420,9 @@ function renderActions() {
     actGrid: !typing && ['scale', 'north', 'up'].includes(state.tool),
     actCancel: typing || n > 0 || placingLabel,
   };
+  // While the annotations are hidden, nothing can be edited.
+  for (const id of Object.keys(shown)) shown[id] &&= !off;
+  shown.actShow = off;
   for (const [id, on] of Object.entries(shown)) $(id).hidden = !on;
   $('actAdd').setAttribute('aria-pressed', String(touch.addPoint));
   $('actMove').setAttribute('aria-pressed', String(touch.moveLine));
@@ -1462,6 +1472,7 @@ for (const [id, key] of [['actAdd', 'addPoint'], ['actMove', 'moveLine'], ['actS
   };
 }
 $('actSplit').onclick = () => splitAtVertex();
+$('actShow').onclick = () => showAnnotations(true);
 // Pressing a button must not take the focus from a label being typed: losing it cancels the label.
 for (const type of ['pointerdown', 'mousedown'] as const) $('actions').addEventListener(type, (e) => e.preventDefault());
 
@@ -1484,6 +1495,11 @@ svg.addEventListener('mousedown', (e) => touch.on && e.preventDefault());
 
 function showKeyboardHint() {
   const hint = $('hint');
+  if (state.annotationsOff) {
+    hint.hidden = false;
+    hint.textContent = 'Annotations are hidden. Press H to show them again.';
+    return;
+  }
   if (state.tool === 'select') {
     hint.hidden = !state.selected.length;
     if (state.selected.length > 1) {
@@ -1684,7 +1700,7 @@ function itemAt(x: number, y: number): SVGElement | null {
 function onCanvasClick(e: PointerEvent) {
   if (surveyView.loaded) return surveyView.select(itemAt(e.clientX, e.clientY));
   const store = state.store;
-  if (!store) return;
+  if (!store || state.annotationsOff) return;
   const p = viewport.toImage(e.clientX, e.clientY);
   if (state.tool === 'area') return flashHint(touch.on ? 'Drag to draw a box, or pick Select to tap one item.' : 'Drag to draw a box, or press V to click one item.');
   if (state.tool === 'cut') return cutClick(p);
@@ -1778,7 +1794,7 @@ function onCanvasClick(e: PointerEvent) {
  * selection it moves that. Other items have to be selected first, so that a drag on a dense sketch still pans.
  */
 function grabAt(e: PointerEvent): Grab | null {
-  if (!state.store || surveyView.loaded) return null;
+  if (!state.store || surveyView.loaded || state.annotationsOff) return null;
   if (state.tool === 'area' || (state.tool === 'select' && e.shiftKey)) return grabBox(e);
   if (state.tool !== 'select' || touch.addPoint) return null;
   const start = viewport.toImage(e.clientX, e.clientY);
@@ -2470,7 +2486,7 @@ svg.addEventListener('pointermove', (e) => {
   const p = viewport.toImage(e.clientX, e.clientY);
   $('coords').textContent = state.store ? cursorText(p) : surveyView.loaded ? surveyView.cursorText(p) : '–';
   lastPointer = { x: e.clientX, y: e.clientY, shift: e.shiftKey, alt: e.altKey };
-  $('stage').classList.toggle('over-group', !surveyView.loaded && inGroupBox(p));
+  $('stage').classList.toggle('over-group', !surveyView.loaded && !state.annotationsOff && inGroupBox(p));
   if (pointDrag) return;
   if (state.tool !== 'select' && state.tool !== 'area' && !touch.on) updateDrawSnap(p, e.shiftKey);
 });
@@ -2511,7 +2527,10 @@ function show(loaded: Loaded | LoadedSurvey) {
   const old = state.loaded?.image?.url;
   if (old && old !== loaded.image?.url) URL.revokeObjectURL(old);
   const store = new Store(loaded.doc);
-  store.onChange(() => refreshUi());
+  store.onChange(() => {
+    showAnnotations(true); // an edit from the panel, undo or redo: show what changed
+    refreshUi();
+  });
   Object.assign(state, { store, loaded, visible: new Set(loaded.doc.scraps.map((s) => s.id)), active: undefined, selected: [], vertex: null, draft: [] });
   gridReader = null;
   if (loaded.image) {
@@ -2979,6 +2998,19 @@ $<HTMLInputElement>('showBoxes').onchange = (e) => {
   redraw();
 };
 
+/** Show or hide everything drawn over the scan. A line being drawn is kept, to go on with. */
+function showAnnotations(on: boolean) {
+  if (on !== state.annotationsOff) return;
+  state.annotationsOff = !on;
+  $('stage').classList.toggle('annotations-off', !on);
+  $('toggleAnnotations').textContent = on ? 'Hide annotations' : 'Show annotations';
+  showHint();
+}
+$('toggleAnnotations').onclick = () => {
+  showAnnotations(state.annotationsOff);
+  setMenu(false); // on a phone the menu covers part of the sketch
+};
+
 const TOOL_KEYS: Record<string, Tool> = {
   v: 'select', q: 'area', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling',
   g: 'slope', e: 'edge', f: 'flowstone', k: 'pencil', a: 'arrow',
@@ -3003,6 +3035,16 @@ window.addEventListener('keydown', (e) => {
   if (mod) return;
   if (surveyView.loaded) {
     if (e.key === 'Escape') surveyView.select(null);
+    return zoomKey(e.key);
+  }
+  if (key === 'h' && state.store) {
+    if (!e.repeat) showAnnotations(state.annotationsOff);
+    return;
+  }
+  if (state.annotationsOff) {
+    // The other keys act on what can't be seen now.
+    if (e.key === 'Escape') return showAnnotations(true);
+    if (TOOL_KEYS[key]) return setTool(TOOL_KEYS[key]);
     return zoomKey(e.key);
   }
   if (state.tool !== 'select' && state.draft.length) {

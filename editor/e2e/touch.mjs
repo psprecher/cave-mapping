@@ -55,6 +55,14 @@ try {
   const lineId = () => page.locator('#lineId').textContent();
   const lines0 = await lines();
 
+  // The sketch by itself: hidden from the menu, shown again with a button over the drawing.
+  await page.locator('#menuToggle').tap();
+  await page.locator('#toggleAnnotations').tap();
+  check((await page.locator('#overlay .line:visible').count()) === 0 && (await page.locator('#toggleAnnotations').isHidden()), 'the menu hides the annotations and closes');
+  if (shots) await page.screenshot({ path: `${shots}/annotations-hidden.png` });
+  await page.locator('#actShow').tap();
+  check((await page.locator('#overlay .line:visible').count()) > 0 && (await page.locator('#actShow').isHidden()), 'Show annotations brings them back');
+
   await page.locator('#scrapList li', { hasText: 'plan-2' }).tap();
   await page.locator('#panelToggle').tap();
   check(await page.locator('.panel').isHidden(), 'the panel can be hidden');
