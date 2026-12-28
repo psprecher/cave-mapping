@@ -47,9 +47,41 @@ PENCIL = "u:pencil"  # cm:pencil, freehand strokes: a line type of our own, draw
 # apps, leaves those out, so give them a length too small to see.
 DOT_CODE = ["  code metapost", "    vardef cm_dot(expr p) =", "      if pair p: (p--(p+(.05bp,0))) else: p fi", "    enddef;",
             "    let cm_thdraw = thdraw;", "    def thdraw expr p = cm_thdraw cm_dot(p) enddef;", "  endcode"]
-# Therion takes a mud point but has no symbol for it, and draws a brown blot instead. Draw it as it draws clay, which
-# is also what our mud areas are.
-MUD_CODE = ["  code metapost", "    def p_mud_UIS = p_clay_SKBB enddef;", '    initsymbol("p_mud_UIS");', "  endcode"]
+# Mud and clay areas are drawn with rows of short level dashes in brown, as on Derek Bristol's symbol sheet and in our
+# editor (Therion draws ~ marks). The rows are laid out over the whole map, so they run on from one area to the next.
+# A mud point is a few of the same dashes: Therion takes that point but has no symbol for it, and draws a brown blot.
+MUD_CODE = """\
+  code metapost
+    def cm_dash(expr at) = thdraw ((-.24u,0)--(.24u,0)) shifted at withcolor (.45,.33,.18); enddef;
+    def a_clay_UIS(expr p) =
+      T:=identity;
+      pickup PenC;
+      begingroup
+        save q, rows, x, row, skip; path q; picture rows; numeric x, row, skip[];
+        skip0 := 0; skip1 := .55; skip2 := .2; skip3 := .8; skip4 := .4;
+        q := bbox p;
+        rows := image(
+          for j = floor(ypart llcorner q/.34u) upto ceiling(ypart urcorner q/.34u):
+            row := j mod 5;
+            for i = floor(xpart llcorner q/1.15u) - 1 upto ceiling(xpart urcorner q/1.15u):
+              cm_dash(((i + skip[row])*1.15u, j*.34u));
+            endfor;
+          endfor;
+        );
+        clip rows to p;
+        drawoptions();
+        draw rows;
+      endgroup;
+    enddef;
+    initsymbol("a_clay_UIS");
+    def p_mud_UIS(expr pos,theta,sc,al) =
+      U:=(.5u,.35u);
+      T:=identity aligned al rotated theta scaled sc shifted pos;
+      pickup PenC;
+      cm_dash((-.22u,.25u)); cm_dash((.2u,0)); cm_dash((-.15u,-.25u));
+    enddef;
+    initsymbol("p_mud_UIS");
+  endcode""".split("\n")
 PENCIL_CODE = ["  code metapost", "    def l_u_pencil(expr P) =", "      T:=identity;", "      pickup PenD;",
                "      thdraw P;", "    enddef;", '    initsymbol("l_u_pencil");', "  endcode"]
 MAPS = {"plan": "", "extended": "-extended"}  # projection -> what its PDF is called after the page id

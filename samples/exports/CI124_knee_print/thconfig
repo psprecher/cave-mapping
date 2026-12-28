@@ -16,7 +16,34 @@ layout cavemap
     def thdraw expr p = cm_thdraw cm_dot(p) enddef;
   endcode
   code metapost
-    def p_mud_UIS = p_clay_SKBB enddef;
+    def cm_dash(expr at) = thdraw ((-.24u,0)--(.24u,0)) shifted at withcolor (.45,.33,.18); enddef;
+    def a_clay_UIS(expr p) =
+      T:=identity;
+      pickup PenC;
+      begingroup
+        save q, rows, x, row, skip; path q; picture rows; numeric x, row, skip[];
+        skip0 := 0; skip1 := .55; skip2 := .2; skip3 := .8; skip4 := .4;
+        q := bbox p;
+        rows := image(
+          for j = floor(ypart llcorner q/.34u) upto ceiling(ypart urcorner q/.34u):
+            row := j mod 5;
+            for i = floor(xpart llcorner q/1.15u) - 1 upto ceiling(xpart urcorner q/1.15u):
+              cm_dash(((i + skip[row])*1.15u, j*.34u));
+            endfor;
+          endfor;
+        );
+        clip rows to p;
+        drawoptions();
+        draw rows;
+      endgroup;
+    enddef;
+    initsymbol("a_clay_UIS");
+    def p_mud_UIS(expr pos,theta,sc,al) =
+      U:=(.5u,.35u);
+      T:=identity aligned al rotated theta scaled sc shifted pos;
+      pickup PenC;
+      cm_dash((-.22u,.25u)); cm_dash((.2u,0)); cm_dash((-.15u,-.25u));
+    enddef;
     initsymbol("p_mud_UIS");
   endcode
 endlayout
