@@ -1,12 +1,14 @@
 // Draws a scraps file as SVG markup, in screen pixels at a given zoom scale.
 // Coordinates are only scaled here; panning is a transform on the parent group.
 
+import { AREA_TYPES, areaColor, areaPattern } from './areas';
 import { arrowHead, bboxOf, lookDirection, pathD, round, scalePts, scallopsAlong, ticksAlong } from './geometry';
 import { isRejected, isUncertain, type Area, type Cut, type Line, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
 import { placementOf, renderSheet } from './local';
+import { insidePath } from './outline';
 import { isWritten, POINT_TYPES } from './points';
-import { directionOf } from './store';
-import { AREA_FILLS, COLORS, CUT_STYLE, UNCERTAIN_COLOR, UP_COLOR, lineStyle } from './styles';
+import { directionOf, outlineOf } from './store';
+import { COLORS, CUT_STYLE, UNCERTAIN_COLOR, UP_COLOR, lineStyle } from './styles';
 
 export interface RenderOptions {
   /** Screen pixels per image pixel. */
@@ -56,7 +58,14 @@ export function renderScrap(scrap: Scrap, opts: RenderOptions, faded = false): s
 
   if (opts.showBoxes) out.push(renderBox(scrap, s));
   if (opts.showBoxes) out.push(renderDirection(scrap, s));
-  for (const a of scrap.areas ?? []) if (!isRejected(a)) out.push(renderArea(a, byId, s));
+  // Areas are cut off at the walls, as on the map.
+  const inside = scrap.areas?.length ? insidePath(scrap, s) : null;
+  const clip = inside ? `inside-${esc(scrap.id)}` : undefined;
+  if (inside) out.push(`<clipPath id="${clip}"><path d="${inside}"/></clipPath>`);
+  for (const a of scrap.areas ?? []) if (!isRejected(a)) {
+    const outline = outlineOf(scrap, a);
+    out.push(renderArea(a, byId, s, opts.selected?.has(a.id) || (!!outline && opts.selected?.has(outline.id)), clip));
+  }
   for (const l of lines) out.push(renderLine(l, s, opts.selected?.has(l.id)));
   for (const c of scrap.cuts ?? []) if (!isRejected(c) && !(faded && c.section === opts.active)) out.push(renderCut(c, s, opts.selected?.has(c.id)));
   for (const p of scrap.points ?? []) if (!isRejected(p)) out.push(renderPoint(p, s, opts.selected?.has(p.id)));
@@ -150,7 +159,7 @@ export function renderLine(line: Line, s: number, selected = false): string {
   );
 }
 
-export function renderArea(area: Area, lines: Map<string, Line>, s: number): string {
+export function renderArea(area: Area, lines: Map<string, Line>, s: number, selected = false, clip?: string): string {
   // Border lines are joined in the order listed. Good enough for a tint; Therion does the same.
   const pts: Pt[] = [];
   for (const id of area.border) {
@@ -158,8 +167,16 @@ export function renderArea(area: Area, lines: Map<string, Line>, s: number): str
     if (l) pts.push(...scalePts(l.points, s));
   }
   if (pts.length < 3) return '';
-  const fill = AREA_FILLS[area.type] ?? 'rgba(158, 158, 158, 0.2)';
-  return `<path class="item area" data-id="${esc(area.id)}" data-type="${esc(area.type)}" d="${pathD(pts, true)}" fill="${fill}" stroke="none"/>`;
+  const d = pathD(pts, true);
+  const pattern = areaPattern(area.type);
+  return (
+    `<g class="item area${selected ? ' selected' : ''}" data-id="${esc(area.id)}" data-type="${esc(area.type)}"><title>${esc(AREA_TYPES[area.type]?.label ?? area.type)}</title>` +
+    // Selected, the whole shape shows, also outside the walls.
+    (selected ? `<path class="edge" d="${d}"/>` : '') +
+    `<g${clip ? ` clip-path="url(#${clip})"` : ''}><path d="${d}" fill="${areaColor(area.type)}" fill-opacity="${AREA_TYPES[area.type]?.tint ?? 0.2}"/>` +
+    (pattern ? `<path d="${d}" fill="${pattern}"/>` : '') +
+    `</g></g>`
+  );
 }
 
 export function renderCut(cut: Cut, s: number, selected = false, linked = false): string {

@@ -2,6 +2,7 @@
 // A survey file opens as line plots with its survey info instead (surveyView.ts).
 
 import './app.css';
+import { AREA_TOOLS, AREA_TYPES, areaColor, areaPatternDefs, toolArea, type AreaTool } from './areas';
 import { archiveOf, IMAGE_EXT, newScrapsPath, openFolder, openZip, SCRAPS_EXT, SURVEY_EXT, surveyFileFor, ZIP_EXT, type FileSet } from './archive';
 import {
   fileKind,
@@ -33,12 +34,15 @@ import { FileList } from './fileList';
 import { openHosted, type HostedSketch } from './hosted';
 import { GridReader, snapToGrid } from './grid';
 import { pathD, round, scalePts } from './geometry';
-import { isRejected, isUncertain, type Cut, type Line, type Meta, type PageImage, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
+import { isRejected, isUncertain, type Area, type Cut, type Line, type Meta, type PageImage, type Point, type Pt, type Scrap, type ScrapsDoc, type Station } from './model';
 import { placementOf, toLocal, unplacedDoc } from './local';
 import { isWritten, POINT_TOOLS, POINT_TYPES, toolPoint, type PointTool } from './points';
 import { esc, renderCut, renderDoc, renderPoint, renderStation, scrapBox } from './render';
 import {
+  addArea,
   addLabel,
+  AREA_OUTLINE,
+  areaOf,
   addPoint,
   setOrientation,
   setPointType,
@@ -65,6 +69,8 @@ import {
   closeAtEnds,
   kindOf,
   LINE_KINDS,
+  outlineOf,
+  setAreaType,
   minPoints,
   nearestSegment,
   refreshBboxes,
@@ -122,7 +128,7 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'area' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'slope' | 'edge' | 'flowstone' | 'pencil' | 'arrow' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north' | 'up' | PointTool;
+type Tool = 'select' | 'area' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'slope' | 'edge' | 'flowstone' | 'pencil' | 'arrow' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north' | 'up' | PointTool | AreaTool;
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 /** The same for a finger. */
@@ -131,6 +137,8 @@ const TOUCH_SNAP = 20;
 const LINE_HIT = 5;
 /** Screen px between a group of selected items and the box around them. */
 const GROUP_PAD = 14;
+/** The line that a tool draws: one of the line kinds, or the outline of an area. */
+const drawnKind = (tool: Tool): { type: string; subtype?: string; closed: boolean } | undefined => (toolArea(tool) ? AREA_OUTLINE : LINE_KINDS[tool]);
 const snapPx = () => (touch.on ? TOUCH_SNAP : SNAP);
 const joinPx = () => (touch.on ? TOUCH_SNAP : SNAP_RADIUS);
 
@@ -283,6 +291,15 @@ function primaryLine(): { scrap: Scrap; line: Line } | null {
   return id && state.store ? state.store.line(id) : null;
 }
 
+/** The selected area. One with an outline of its own is selected by that line, so that its points can be edited. */
+function primaryArea(): { scrap: Scrap; area: Area } | null {
+  const id = only();
+  const f = id ? state.store?.find(id) : null;
+  if (!f) return null;
+  const area = f.kind === 'areas' ? (f.item as Area) : f.kind === 'lines' ? areaOf(f.scrap, f.item as Line) : null;
+  return area && { scrap: f.scrap, area };
+}
+
 function primaryCut(): { scrap: Scrap; cut: Cut } | null {
   const id = only();
   return id && state.store ? findCut(state.store, id) : null;
@@ -375,8 +392,9 @@ function drawDraft() {
   if (state.tool === 'scale' || state.tool === 'north' || state.tool === 'up') return drawCalibrationDraft();
   if (state.tool === 'shot' || state.tool === 'info') return drawShotDraft();
   if (toolPoint(state.tool)) return drawPointDraft();
-  const kind = LINE_KINDS[state.tool];
-  const st = lineStyle(kind.type, kind.subtype, kind.closed);
+  const kind = drawnKind(state.tool)!;
+  const area = toolArea(state.tool);
+  const st = area ? { stroke: areaColor(area), dash: undefined } : lineStyle(kind.type, kind.subtype, kind.closed);
   const s = viewport.scale;
   const pts = scalePts(state.cursor ? [...state.draft, state.cursor] : state.draft, s);
   const dash = st.dash ? ` stroke-dasharray="${st.dash.join(' ')}"` : '';
@@ -523,7 +541,7 @@ function refreshUi() {
   surveyView.refresh();
   // Drop selections that no longer exist (after undo, delete, rename).
   state.selected = state.selected.filter(
-    (id) => store?.line(id) || (store && (findCut(store, id) || findStation(store, id) || findPoint(store, id) || findShot(store.doc, id) || (id === INFO_ID && infoOf(store.doc)?.source?.bbox))),
+    (id) => store?.find(id) || (store && (findShot(store.doc, id) || (id === INFO_ID && infoOf(store.doc)?.source?.bbox))),
   );
   if (!state.selected.length) state.vertex = null;
   const pl = primaryLine();
@@ -719,10 +737,14 @@ $('addPlan').onclick = () => addScrapOf('plan');
 $('addProfile').onclick = () => addScrapOf('extended');
 $('addSection').onclick = () => addScrapOf('cross-section');
 
-const KIND_NAMES = { lines: ['line', 'lines'], points: ['symbol or label', 'symbols and labels'], stations: ['station', 'stations'], cuts: ['cut', 'cuts'] };
+const KIND_NAMES = { lines: ['line', 'lines'], points: ['symbol or label', 'symbols and labels'], stations: ['station', 'stations'], cuts: ['cut', 'cuts'], areas: ['area', 'areas'] };
 
 function renderGroupPanel() {
-  const items = selectedItems();
+  const store = state.store;
+  const items = selectedItems().map((i) => {
+    const l = i.kind === 'lines' ? store?.line(i.item.id) : null;
+    return { kind: l && areaOf(l.scrap, l.line) ? 'areas' : i.kind };
+  });
   $('groupSection').hidden = items.length < 2;
   $('groupCount').textContent = Object.entries(KIND_NAMES)
     .map(([kind, [one, many]]) => [items.filter((i) => i.kind === kind).length, one, many] as const)
@@ -734,8 +756,29 @@ $('deleteGroup').onclick = () => deleteSelection();
 
 function renderLinePanel() {
   const sel = primaryLine();
-  $('lineSection').hidden = !sel;
-  if (!sel) return;
+  const area = primaryArea()?.area;
+  $('lineSection').hidden = !sel && !area;
+  $('lineHeading').textContent = area ? 'Selected area' : 'Selected line';
+  $('deleteLine').textContent = area ? 'Delete area' : 'Delete line';
+  $('deleteLine').title = area ? 'Delete the area (Delete)' : 'Delete the line (Delete)';
+  // The outline of an area has no direction and is always closed. An area between other lines has no points of its own.
+  $('lineClosedRow').hidden = $('reverseLine').hidden = !!area;
+  $('splitLine').hidden = !!area;
+  $('deletePoint').hidden = !sel;
+  if (area) {
+    $('lineId').textContent = `${area.id} · ${sel ? `${sel.line.points.length} points` : `between ${area.border.join(', ')}`}`;
+    const types = AREA_TOOLS.includes(area.type) ? AREA_TOOLS : [area.type, ...AREA_TOOLS];
+    const select = $<HTMLSelectElement>('lineKind');
+    select.innerHTML = types.map((t) => `<option value="${esc(t)}">${esc(AREA_TYPES[t]?.label ?? t)}</option>`).join('');
+    select.value = area.type;
+    showMeta('lineMeta', area);
+    $<HTMLButtonElement>('confirmLine').disabled = area.meta?.review === 'confirmed';
+  }
+  if (sel) {
+    $<HTMLButtonElement>('splitLine').disabled = !canSplit(sel.line, state.vertex);
+    $<HTMLButtonElement>('deletePoint').disabled = state.vertex === null || sel.line.points.length <= minPoints(sel.line);
+  }
+  if (area || !sel) return;
   const { line } = sel;
   const kind = kindOf(line);
   $('lineId').textContent = `${line.id} · ${line.points.length} points`;
@@ -751,8 +794,6 @@ function renderLinePanel() {
   closed.disabled = kind === 'block';
   const m = line.meta ?? {};
   showMeta('lineMeta', line);
-  $<HTMLButtonElement>('splitLine').disabled = !canSplit(line, state.vertex);
-  $<HTMLButtonElement>('deletePoint').disabled = state.vertex === null || line.points.length <= minPoints(line);
   $<HTMLButtonElement>('confirmLine').disabled = m.review === 'confirmed';
 }
 
@@ -763,8 +804,16 @@ function editLine(fn: (scrap: Scrap, line: Line) => void) {
   state.store.change(() => fn(sel.scrap, sel.line));
 }
 
+function editArea(fn: (area: Area) => void) {
+  const sel = primaryArea();
+  if (!sel || !state.store) return;
+  state.store.touched.add(sel.scrap.id);
+  state.store.change(() => fn(sel.area));
+}
+
 $<HTMLSelectElement>('lineKind').onchange = (e) => {
   const value = (e.target as HTMLSelectElement).value;
+  if (primaryArea()) return editArea((area) => setAreaType(area, value));
   if (value) editLine((_, line) => setLineKind(line, value));
 };
 $<HTMLInputElement>('lineClosed').onchange = (e) => {
@@ -774,7 +823,7 @@ $<HTMLInputElement>('lineClosed').onchange = (e) => {
   });
 };
 $('reverseLine').onclick = () => editLine((_, line) => reverseLine(line));
-$('confirmLine').onclick = () => editLine((_, line) => confirmItem(line));
+$('confirmLine').onclick = () => (primaryArea() ? editArea(confirmItem) : editLine((_, line) => confirmItem(line)));
 $('deleteLine').onclick = () => deleteSelection();
 $('deletePoint').onclick = () => deleteVertex();
 $('splitLine').onclick = () => splitAtVertex();
@@ -1229,11 +1278,14 @@ function deleteSelection() {
         continue;
       }
       const f = store.find(id);
-      if (!f || f.kind === 'areas') continue;
+      if (!f) continue;
       if (f.kind === 'cuts') {
         const orphan = orphanedSection(id, (f.item as Cut).section);
         if (orphan) store.doc.scraps.splice(store.doc.scraps.indexOf(orphan), 1);
       }
+      // An area goes with its outline.
+      const area = f.kind === 'lines' ? areaOf(f.scrap, f.item as Line) : null;
+      if (area) removeItem(f.scrap, 'areas', area.id);
       removeItem(f.scrap, f.kind, id);
       store.touched.add(f.scrap.id);
     }
@@ -1273,6 +1325,7 @@ function setTool(tool: Tool) {
   redraw();
 }
 
+$('areaPatterns').innerHTML = areaPatternDefs();
 const toolBar = new ToolBar($('tools'), (tool) => setTool(tool as Tool), () => state.tool);
 toolBar.update(state.tool);
 
@@ -1297,6 +1350,10 @@ function touchHint(): string {
   if (state.tool === 'select') {
     if (state.selected.length > 1) return `${state.selected.length} selected. Drag inside the box to move them.`;
     if (touch.addPoint) return 'Tap the line where the point goes.';
+    if (primaryArea()) {
+      if (!primaryLine()) return 'This area lies between other lines. Move those to change it.';
+      return touch.moveLine ? 'Drag the area to move all of it.' : 'Drag a point to change the shape. Move line moves all of it.';
+    }
     if (primaryLine() && touch.moveLine) return 'Drag the line to move all of it.';
     if (primaryLine()) return touch.join ? 'Drag an end onto another line end to join them.' : 'Drag a point to move it, or tap it to split the line there.';
     if (primaryStation()) return placingLabel ? 'Tap the middle of the written number.' : 'Drag the mark or its label to move it.';
@@ -1309,6 +1366,8 @@ function touchHint(): string {
   if (type) {
     return n ? 'Tap the way it points. Finish leaves it pointing up.' : `Tap where it goes: ${POINT_TYPES[type].label.toLowerCase()}.`;
   }
+  const area = toolArea(state.tool);
+  if (area) return n ? 'Tap around the area, then Finish.' : `Tap around the edge: ${AREA_TYPES[area].label.toLowerCase()}.`;
   switch (state.tool) {
     case 'scale': return lengthPending ? 'Type the length, such as 5 m or 10 ft.' : n ? 'Tap the other end.' : 'Tap one end of the scale bar.';
     case 'north': return n ? 'Tap the head of the arrow.' : 'Tap the tail of the north arrow.';
@@ -1333,17 +1392,18 @@ function touchHint(): string {
 /** The buttons that stand in for Enter, Esc, Backspace, Shift and Alt. */
 function renderActions() {
   const n = state.draft.length;
-  const kind = LINE_KINDS[state.tool];
+  const kind = drawnKind(state.tool);
   const typing = stationPending || lengthPending || !!textPending;
   const line = state.tool === 'select' && !!primaryLine();
+  const area = !!primaryArea();
   const shown: Record<string, boolean> = {
     actFinish: typing || (!!toolPoint(state.tool) && n > 0) || (!!kind && n >= (kind.closed ? 3 : 2)),
     actClose: !!kind && !kind.closed && n >= 3,
     actBack: !!kind && n > 0,
     actAdd: line,
     actMove: line,
-    actSplit: line && canSplit(primaryLine()!.line, state.vertex),
-    actSnap: line || (!!kind && !kind.closed),
+    actSplit: line && !area && canSplit(primaryLine()!.line, state.vertex),
+    actSnap: (line && !area) || (!!kind && !kind.closed),
     actGrid: !typing && ['scale', 'north', 'up'].includes(state.tool),
     actCancel: typing || n > 0 || placingLabel,
   };
@@ -1448,6 +1508,12 @@ function showKeyboardHint() {
       hint.textContent = 'Drag an end to move the cut. R flips the side it looks towards. Double-click the cut to go to its section.';
       return;
     }
+    if (primaryArea()) {
+      hint.textContent = primaryLine()
+        ? 'Drag the area to move it, or a point to change its shape. Alt+click the edge adds a point. Change the type in the panel; Delete removes the area.'
+        : 'This area lies between other lines: move those to change its shape. Change the type in the panel; Delete removes the area.';
+      return;
+    }
     const line = primaryLine()?.line;
     if (line && canSplit(line, state.vertex)) {
       hint.textContent = 'Point selected: / splits the line here, Delete removes the point. Drag it to move it.';
@@ -1520,6 +1586,11 @@ function showKeyboardHint() {
       'Click one side of the passage where the section is cut, then the other side.',
       'Now click the side the section looks towards.',
     ][Math.min(state.draft.length, 1)] + ' Esc cancels.';
+    return;
+  }
+  const area = toolArea(state.tool);
+  if (area) {
+    hint.textContent = `${AREA_TYPES[area].label}: click around its edge. It can go over the walls: it is cut off there. Enter, a double-click or a click on the first point closes it. Backspace removes the last point, Esc cancels.`;
     return;
   }
   const closed = LINE_KINDS[state.tool].closed;
@@ -1639,7 +1710,10 @@ function onCanvasClick(e: PointerEvent) {
   }
   if (touch.addPoint) return addPointAt(p);
   if (movingLine(e) && onHandle(e)) return; // pressed to move the line, but not dragged
-  const id = itemAt(e.clientX, e.clientY)?.dataset.id;
+  const hit = itemAt(e.clientX, e.clientY)?.dataset.id;
+  const hitArea = hit ? store.find(hit) : null;
+  // A click on an area selects its outline, if it has one.
+  const id = hitArea?.kind === 'areas' ? outlineOf(hitArea.scrap, hitArea.item as Area)?.id ?? hit : hit;
   const double = isDoubleClick(e);
   if (e.shiftKey) {
     // Add an item to the selection, or take it out.
@@ -1650,7 +1724,7 @@ function onCanvasClick(e: PointerEvent) {
     showHint();
     return refreshUi();
   }
-  if (id && (findShot(store.doc, id) || id === INFO_ID)) {
+  if (id && (findShot(store.doc, id) || id === INFO_ID || store.find(id)?.kind === 'areas')) {
     state.selected = [id];
     state.vertex = null;
     showHint();
@@ -1678,7 +1752,7 @@ function onCanvasClick(e: PointerEvent) {
   if (!found) {
     state.selected = [];
     state.vertex = null;
-  } else if (e.altKey && state.selected[0] === id) {
+  } else if (e.altKey && state.selected[0] === hit) {
     const seg = nearestSegment(found.line, p);
     if (seg) {
       store.touched.add(found.scrap.id);
@@ -1707,6 +1781,9 @@ function grabAt(e: PointerEvent): Grab | null {
   // A finger covers the line's points too, so it moves the line only when asked to.
   if (!sel || !state.visible.has(sel.scrap.id) || (touch.on && !touch.moveLine)) return null;
   const seg = nearestSegment(sel.line, start);
+  // An area can be dragged from anywhere inside it.
+  const area = areaOf(sel.scrap, sel.line);
+  if (area && itemAt(e.clientX, e.clientY)?.dataset.id === area.id) return grabItems(start);
   if (!onHandle(e) && (!seg || seg.dist * viewport.scale > (touch.on ? TOUCH_SNAP : LINE_HIT))) return null;
   return grabItems(start);
 }
@@ -2165,7 +2242,7 @@ function isDoubleClick(e: PointerEvent): boolean {
 /** The join point near p for the line being drawn, if any. */
 function drawSnapTarget(p: Pt): SnapTarget | null {
   const scrap = state.active ? state.store?.scrap(state.active) : undefined;
-  const kind = LINE_KINDS[state.tool];
+  const kind = drawnKind(state.tool);
   if (!scrap || !kind) return null;
   const q: SnapQuery = { scrap, type: kind.type, subtype: kind.subtype, draft: state.draft };
   return nearestJoin(q, p, joinPx() / viewport.scale);
@@ -2180,7 +2257,8 @@ function finishDraft(closedByClick: boolean, endOn: SnapTarget | null = null) {
   const startOn = state.draftStart;
   state.draftStart = null;
   state.snap = null;
-  const kind = LINE_KINDS[state.tool];
+  const kind = drawnKind(state.tool);
+  const area = toolArea(state.tool);
   // A double-click also adds its two clicks as points: drop points that land on the previous one.
   const pts = state.draft.filter((p, i, a) => i === 0 || screenDist(p, a[i - 1]) > 2);
   state.draft = [];
@@ -2193,6 +2271,7 @@ function finishDraft(closedByClick: boolean, endOn: SnapTarget | null = null) {
     return;
   }
   const line = store.change(() => {
+    if (area) return addArea(store, scrap, area, pts).outline;
     const drawn = addLine(store, scrap, state.tool, pts, closed);
     return closed ? drawn : joinDrawnLine(store, scrap, drawn, startOn?.lineId ?? null, endOn?.lineId ?? null);
   });
@@ -2848,7 +2927,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     return state.vertex !== null && primaryLine() ? deleteVertex() : deleteSelection();
   }
-  if (key === '/' && primaryLine()) { e.preventDefault(); return splitAtVertex(); }
+  if (key === '/' && primaryLine() && !primaryArea()) { e.preventDefault(); return splitAtVertex(); }
   if (key === 'r' && primaryCut()) return editCut((_, cut) => flipCut(cut));
   if (key === 'r' && state.selected.length) return editLine((_, line) => reverseLine(line));
   if (TOOL_KEYS[key]) return setTool(TOOL_KEYS[key]);

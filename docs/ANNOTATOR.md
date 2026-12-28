@@ -199,7 +199,7 @@ Chosen (2026-12): GitHub Pages, at <https://psprecher.github.io/cave-mapping/>. 
 
 ## TODO (after v1)
 
-- Areas (`water`, `sump`, `sand`, `clay`, `blocks`) and their `border` lines.
+- Areas bounded by walls and other lines already drawn. (Areas with an outline of their own are done.)
 - More line types: `water-flow`, `survey`, underlying and overlying walls.
 - Page metadata form (title, cave, date, team).
 - Survey shots: backsights, LRUD, choosing the field order to match the page, and reading the rows automatically.
