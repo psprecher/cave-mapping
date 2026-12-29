@@ -59,8 +59,8 @@ the page number, the survey info and shots written on the page, and the survey s
 8. **Therion map.** With `therion` installed (`sudo apt install therion poppler-utils`), run
    `python tools/therion/export_therion.py samples/surveys/<id> -o samples/exports/<id> --run --png`. It writes
    the export there (`.th`, `.th2`, `thconfig`, PDF and PNG preview). Check the preview against the scan:
-   passage filled, columns left white, each cross section beside its cut with the arrows pointing the way the
-   tick does. Fix any Therion warning in the scraps data, not in the output (see tools/therion/README.md).
+   passage filled, columns left white, no gaps in the walls where a drawing crosses the gutter,
+   each cross section beside its cut with the arrows pointing the way the tick does. Fix any Therion warning in the scraps data, not in the output (see tools/therion/README.md).
    Skip this step if Therion can't be installed, and say so.
 9. **Report.** Give the numbers (scraps, lines, cuts, px/m, north, shots) and list anything you were unsure of. Attach the
    images of each step, and the Therion preview.
