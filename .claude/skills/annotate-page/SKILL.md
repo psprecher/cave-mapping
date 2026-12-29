@@ -1,6 +1,6 @@
 ---
 name: annotate-page
-description: Fully annotate one scanned cave sketch page end to end (plan sections, extended profiles, cross sections, floor and ceiling ledges, floor detail, text, scale bar, north arrow, page number, survey info, survey shots, stations and shot directions) and build its scraps file. Use for a new scan or to redo one.
+description: Fully annotate one scanned cave sketch page end to end (plan sections, extended profiles, cross sections, floor and ceiling ledges, floor detail, boulders and dripstone in profiles, text, scale bar, north arrow, page number, survey info, survey shots, stations and shot directions) and build its scraps file. Use for a new scan or to redo one.
 ---
 
 # Annotate a scanned sketch page end to end
@@ -12,7 +12,7 @@ annotator (`editor/`). Each step below can be rerun on its own. `samples/annotat
 The finished survey goes in `samples/surveys/<id>/` ([docs/ARCHIVE_FORMAT.md](../../../docs/ARCHIVE_FORMAT.md)), which is
 the master copy from then on.
 
-This skill grows step by step. It covers, so far: plan sections, extended profiles, cross sections, ledges, floor detail, text, the scale bar, the north arrow,
+This skill grows step by step. It covers, so far: plan sections, extended profiles, cross sections, ledges, floor detail, profile detail, text, the scale bar, the north arrow,
 the page number, the survey info and shots written on the page, and the survey stations on the sketch.
 
 ## Setup
@@ -32,6 +32,7 @@ the page number, the survey info and shots written on the page, and the survey s
 2. **Cross sections.** Follow the `annotate-cross-sections` skill; skip it when the page has none. Output: `cross-sections.json` (outlines and cuts).
    **Ledges**, plans only. See below. Output: `ledges.json`.
    **Floor detail**, plans only. See below; needs the ledges. Output: `floor.json`.
+   **Profile detail**, profiles only. See below. Output: breakdown walls in `plan-sections.json`, the rest in `floor.json`.
    **Text.** See below. Output: `text.spec.json`.
 3. **Scale bar and north arrow.** See below. Output: `calibration.json`.
    **Page number.** See below. Output: `page.json`.
@@ -181,6 +182,31 @@ flowstone. A small outline with a mark inside is a breakdown block.
 5. Check the image at zoom: no mark missed, every area edge where it should be. Give the person the red items to check.
    They can also answer in the editor, where the "uncertain" button steps through the guesses: compare the file they
    save with yours, and put the answers in the spec, since the scraps file is built from it.
+
+## Profile detail
+
+What a profile shows besides its floor and ceiling: breakdown on the floor, dripstone, and other rocks.
+
+- **Breakdown floor**, a row of blocks in place of a floor line. Judge by size (Peter, 2026-12-29):
+  - **Small blocks, repeated:** one breakdown wall (`wall`, subtype `blocks`) along their tops, not a line for each block.
+    Trace it as `fill.breakdown_walls` in `plan-sections.spec.json`, and blank the blocks' undersides with
+    `exclude_polys` a few px below it (see the `annotate-plan-sections` skill).
+  - **Big boulders,** clearly larger than their neighbours: a closed `rock-border` line each, over a solid wall along
+    their undersides. One floor can change between the two along its length.
+- **Loose boulders** standing on a solid floor, big or small: a closed `rock-border` line each.
+- **Stalactites:** short ticks or points hanging from the ceiling. One `stalactite` point for each, at the middle of the
+  tick. They are easy to miss, so follow the whole ceiling line at zoom.
+- **Stalagmites:** spikes standing on the floor or on a shelf: a `stalagmite` point each. A shape that runs from ceiling
+  to floor is a column: a `pillar` point.
+- **Rock shelves** and other empty outlines that hang free inside the passage stay columns (white), as in the
+  `annotate-plan-sections` skill. The dripstone on them is still added as points.
+
+1. Go along the ceiling and then the floor of each profile in zoomed crops (4x or more, 8x where it is crowded). A station
+   dot on the ceiling is not a stalactite, and a faint erased line is not a rock.
+2. Put the boulders (`lines`) and the dripstone (`points`) in `samples/annotation/<page>/floor.spec.json`, with the scrap's id
+   (`extended-1`), and run `annotate_floor.py` as for the floor detail. No `ledges.json` is needed.
+3. Mark a guess `uncertain`, with the question in its note, and list it in the report.
+4. Check in the editor that the ends of each breakdown wall's pieces turn away from the passage.
 
 ## Text
 
