@@ -229,6 +229,8 @@ the scale bar, the north arrow, the page number, and the header and shot list no
    capital, and a line that carries on the one before does not (`Too\nlow`). Keep capitals in names (caves, passages,
    people), station names, abbreviations and units (`CV58`, `BI`, `m`). When the capitals changed, put the original in the note. Words that
    belong together are one label. A question mark on its own is a lead: type `continuation`, which is drawn as a `?`.
+   An arrow for the air or the water is a symbol
+   too: type `air-draught` or `water-flow`, with `orientation_deg`, the way it points in degrees clockwise from page up.
    Give the text to the drawing it is about, not always the nearest one. Mark a doubtful reading `uncertain`, with
    the question in the note. When a page has no text, write the file with an empty list and say so in its note.
 

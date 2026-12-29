@@ -127,7 +127,9 @@ def keyword(s):
 
 
 def quote(s):
-    """A Therion string: in double quotes, with " doubled and newlines as <br>."""
+    """A Therion string: in double quotes, with " doubled and newlines as <br>. Therion has no < or > to print
+    (they come out as a dot), so before a number they are written as words: "> 25 m" is "over 25 m"."""
+    s = re.sub(r">\s*(?=\d)", "over ", re.sub(r"<\s*(?=\d)", "under ", s))
     return '"' + s.replace('"', '""').replace("\n", "<br>") + '"'
 
 
