@@ -37,6 +37,8 @@ WALL_TYPES = {  # plan_sections wall piece type -> (cavemap type, subtype, origi
     "wall": ("wall", None, "auto"),
     "column": ("wall", None, "auto"),
     "dashed_wall": ("wall", "presumed", "manual"),
+    "breakdown_wall": ("wall", "blocks", "manual"),
+    "join": ("wall", None, "manual"),
     "closure": ("wall", "invisible", "manual"),
 }
 
@@ -146,6 +148,8 @@ def build(sample_dir, out_dir=None):
             if wpiece["id"] in columns: line["outline"] = "in"
             line["points"] = thin(wpiece["pts"], closed=wpiece["closed"])
             note = {"column": "Column outline.", "dashed_wall": "Dashed wall on the sketch, traced by hand.",
+                    "breakdown_wall": "Row of small blocks on the sketch, traced by hand along the passage side.",
+                    "join": "Joined by hand across a gap in the pencil, such as at the page gutter.",
                     "closure": "Closes an open passage end or a pencil gap, so the scrap outline is closed. Not drawn."}.get(wpiece["type"])
             line["meta"] = meta(origin, "tools/plan_sections", "confirmed" if origin == "auto" else None, note)
             lines.append(line)

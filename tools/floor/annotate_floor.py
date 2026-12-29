@@ -1,6 +1,8 @@
 """Check and draw the floor detail of a scanned cave sketch: areas, single symbols, and blocks and flowstone lines.
 
-Reads a spec (JSON) of what was read by eye, plus plan-sections.json and ledges.json beside it, and writes the
+Also takes the boulders and dripstone drawn in an extended profile (scrap "extended-1"), as points and lines.
+
+Reads a spec (JSON) of what was read by eye, plus plan-sections.json and (if there is one) ledges.json beside it, and writes the
 finished shapes as JSON and as an image over the scan. Floor covered by one kind of mark is an area. A mark on its
 own, or among marks of other kinds, is a point. The spec has:
   - "areas": "id", "scrap" (such as "plan-1"), "type" (a Therion area type; mud is "clay"), and
@@ -42,7 +44,8 @@ AREAS = {"water": ("Water", (43, 108, 196)), "clay": ("Mud", (150, 90, 40)), "sa
          "pebbles": ("Pebbles", (93, 107, 115)), "debris": ("Debris", (110, 110, 60)), "bedrock": ("Bedrock", (90, 90, 90))}
 POINTS = {"bedrock": ("Bedrock", (0, 130, 90)), "clay": ("Mud", (150, 90, 40)),
           "sand": ("Sand", (200, 150, 0)), "pebbles": ("Pebbles", (93, 107, 115)), "debris": ("Debris", (110, 110, 60)),
-          "blocks": ("Blocks", (170, 40, 120)), "flowstone": ("Flowstone", (142, 63, 191))}
+          "blocks": ("Blocks", (170, 40, 120)), "flowstone": ("Flowstone", (142, 63, 191)),
+          "stalactite": ("Stalactite", (142, 63, 191)), "stalagmite": ("Stalagmite", (142, 63, 191)), "pillar": ("Column", (142, 63, 191))}
 LINES = {"rock-border": ("Breakdown block", (170, 40, 120), "B"), "flowstone": ("Flowstone", (142, 63, 191), "F")}
 UNSURE = (215, 40, 30)
 CLAY_SPACING = 40  # px, about 1.5 times the width of the clay symbol in the editor: the least between two clay points
@@ -208,7 +211,8 @@ def draw(scan, spec, areas, points, lines, out):
 def main(spec_path, out_img, out_json):
     here = os.path.dirname(spec_path)
     load = lambda name: json.load(open(os.path.join(here, name), encoding="utf-8"))
-    spec, plans, ledge_file = load(os.path.basename(spec_path)), load("plan-sections.json"), load("ledges.json")
+    spec, plans = load(os.path.basename(spec_path)), load("plan-sections.json")
+    ledge_file = load("ledges.json") if os.path.exists(os.path.join(here, "ledges.json")) else {"image": spec["image"], "ledges": []}
     if not spec["image"] == plans["image"] == ledge_file["image"]:
         sys.exit("floor.spec.json, plan-sections.json and ledges.json are for different scans")
     scan = os.path.join(here, spec["image"])
@@ -231,7 +235,7 @@ def main(spec_path, out_img, out_json):
                 **({"confirmed": True} if g.get("confirmed") else {}), "note": g.get("note", "")}
 
     areas, points = [], []
-    for g in spec["areas"]:
+    for g in spec.get("areas", []):
         pts = border_points(g, ledges)
         inside = mask_of(flat.shape, pts) & open_floor[g["scrap"]]
         for m in g["marks"]:

@@ -22,7 +22,9 @@ spread (see pencil_mask). Drawings left for a person, such as a projected profil
 
 Optional "fill" per section: {"closures": [[[x, y], [x, y], ...], ...]
 polylines across open passage ends and leads, "dashed_walls": polylines
-traced along dashed walls (drawn in blue), "open_lines": centre lines of
+traced along dashed walls (drawn in blue), "breakdown_walls": polylines along the
+passage side of walls or floors made of small blocks (drawn in magenta), "joins":
+polylines across gaps in a wall that is solid in the cave, such as at the page gutter, "open_lines": centre lines of
 passages too narrow to survive gap closing (a canyon), "columns": [[x, y], ...] a point inside each
 column (left unshaded), "exclude": more boxes to leave out of the walls
 (leaders that pen off a pocket outside the passage), "note"}. The open
@@ -49,6 +51,7 @@ PURPLE = (128, 40, 170)
 GREY = (110, 110, 110)
 ORANGE = (235, 120, 0)
 BLUE = (33, 102, 222)
+MAGENTA = (200, 0, 160)
 INK_TH = 185      # flattened grey level below which a pixel is pencil
 GRID_TH = 235     # a little darker than paper: faint grid lines pass this
 GRID_TILE = 300   # px; grid lines are sought in strips 300 x 900
@@ -192,7 +195,7 @@ def fill_interior(ink, weak, bands, box, excludes, closures, columns, ticks=(), 
     spans at least WALL_MIN px, so floor symbols (dashes, dots, + marks) are
     not walls. `closures` are hand-placed polylines that count as wall: lines
     across open passage ends and leads, and traces of dashed walls (dashes are
-    too short to count on their own). The right-angle ticks of cross-section
+    too short to count on their own) and breakdown walls. The right-angle ticks of cross-section
     cuts (`ticks`: pairs of cut "from" and "tick" points) are blanked first,
     so a tick beside a wall never pens off a pocket. After closing small gaps, every non-wall area that doesn't reach
     the box edge is passage, except the areas holding a `columns` point.
@@ -297,24 +300,26 @@ def split_at_ends(ring, lines):
     return out
 
 
-def wall_lines(polys, closures, dashed_walls, sid):
+def wall_lines(polys, closures, dashed_walls, sid, breakdown_walls=(), joins=()):
     """The walls found, as polylines: the edge of the passage fill.
 
     The fill edge runs down the middle of each wall, so it is the wall's
     centre line. Each ring (outer edge or column hole) is cut into runs by
     what made it: "wall" (pencil wall), "column" (outline of a column left
-    unshaded), "closure" (a hand-placed closure) or "dashed_wall" (a hand
-    trace of a dashed wall). An edge point within HAND_TOL px of a hand line
+    unshaded), "closure" (a hand-placed closure), "dashed_wall" or
+    "breakdown_wall" (hand traces of such walls), or "join" (solid wall across
+    a gap in the pencil). An edge point within HAND_TOL px of a hand line
     belongs to that hand line. Runs share their end points, so they join up.
+    Every run has the passage on its left, as a breakdown wall needs.
     """
     out = []
     rings = [(p["outer"], "wall") for p in polys] + [(h, "column") for p in polys for h in p["holes"]]
-    hand = list(closures) + list(dashed_walls)
+    hand = [*closures, *dashed_walls, *breakdown_walls, *joins]
     for ring, base in rings:
         ring = split_at_ends(ring, hand) if hand else ring
         pts = np.asarray(ring)
         kind = np.array([base] * len(pts), dtype=object)
-        for lines, name in ((dashed_walls, "dashed_wall"), (closures, "closure")):
+        for lines, name in ((dashed_walls, "dashed_wall"), (breakdown_walls, "breakdown_wall"), (closures, "closure"), (joins, "join")):
             for line in lines:
                 kind[seg_dist(pts, line) <= HAND_TOL] = name
         if (kind == kind[0]).all():
@@ -364,7 +369,8 @@ def main(scan, spec_path, out_img, out_json=None):
         box, set_by, groups = fit_box(ink, bands, s["search_box"], common + s.get("exclude", []))
         fill = s.get("fill", {})
         polys, area = fill_interior(ink, weak, bands, box, common + s.get("exclude", []) + fill.get("exclude", []),
-                                    fill.get("closures", []) + fill.get("dashed_walls", []),
+                                    fill.get("closures", []) + fill.get("dashed_walls", []) + fill.get("breakdown_walls", [])
+                                    + fill.get("joins", []),
                                     fill.get("columns", []), ticks, fill.get("close_px", CLOSE_PX),
                                     fill.get("open_lines", []), fill.get("exclude_polys", []))
         view = s.get("view", "plan")
@@ -377,8 +383,10 @@ def main(scan, spec_path, out_img, out_json=None):
                         "edge_set_by": set_by, "pencil_groups": groups,
                         "confidence": s.get("confidence", "high"), "note": s.get("note", ""),
                         "passage": polys, "passage_area_px": area,
-                        "walls": wall_lines(polys, fill.get("closures", []), fill.get("dashed_walls", []), s["id"]),
+                        "walls": wall_lines(polys, fill.get("closures", []), fill.get("dashed_walls", []), s["id"],
+                                            fill.get("breakdown_walls", []), fill.get("joins", [])),
                         "closures": fill.get("closures", []), "dashed_walls": fill.get("dashed_walls", []),
+                        **{k: fill[k] for k in ("breakdown_walls", "joins") if k in fill},
                         "columns": fill.get("columns", []), "open_lines": fill.get("open_lines", []),
                         "exclude_polys": fill.get("exclude_polys", []),
                         "fill_note": fill.get("note", "")})
@@ -401,8 +409,10 @@ def main(scan, spec_path, out_img, out_json=None):
             d.line([tuple(q) for q in line], fill=ORANGE, width=3)
         for line in r["dashed_walls"]:
             d.line([tuple(q) for q in line], fill=BLUE, width=3)
+        for line in r.get("breakdown_walls", []):
+            d.line([tuple(q) for q in line], fill=MAGENTA, width=3)
         for w in r["walls"]:  # detected pencil walls and column outlines
-            if w["type"] in ("wall", "column"):
+            if w["type"] in ("wall", "column", "join"):
                 q = [tuple(p) for p in w["pts"]] + ([tuple(w["pts"][0])] if w["closed"] else [])
                 d.line(q, fill=RED, width=3, joint="curve")
     f_num, f_leg = font(34), font(26)
@@ -441,6 +451,10 @@ def main(scan, spec_path, out_img, out_json=None):
     y += 50
     d.line([x, y + 18, x + 40, y + 18], fill=BLUE, width=4)
     d.text((x + 55, y), "Dashed wall, traced by hand", fill="black", font=f_leg)
+    if any("breakdown_walls" in r for r in results):
+        y += 50
+        d.line([x, y + 18, x + 40, y + 18], fill=MAGENTA, width=4)
+        d.text((x + 55, y), "Breakdown wall, traced by hand", fill="black", font=f_leg)
     y += 60
     for r in results:
         b = r["box"]
