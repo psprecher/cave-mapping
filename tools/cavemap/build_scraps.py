@@ -91,6 +91,19 @@ def nearest_scrap(scraps, p):
     return min(scraps, key=lambda s: box_dist(s["bbox"], p))
 
 
+def cut_scrap(scraps, a, b):
+    """The scrap a cut from a to b belongs to: the one whose walls it crosses most (the boxes of two drawings can
+    overlap), or else the nearest one."""
+    side = lambda p, q, r: (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    def crossed(s):
+        return sum(side(a, b, p) * side(a, b, q) < 0 and side(p, q, a) * side(p, q, b) < 0
+                   for l in s["lines"] if l["type"] == "wall"
+                   for p, q in zip(l["points"], l["points"][1:] + (l["points"][:1] if l.get("closed") else [])))
+    most = max(map(crossed, scraps))
+    mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+    return nearest_scrap([s for s in scraps if crossed(s) == most], mid)
+
+
 def meta(origin, tool=None, review=None, note=None, confidence=None):
     m = {"origin": origin}
     if tool: m["tool"] = tool
@@ -206,7 +219,7 @@ def build(sample_dir, out_dir=None):
                 sys.exit(f"text.spec.json: label {t['id']} of {t['scrap']} has no text")
             note = f"Uncertain: {t.get('note', '')}" if t.get("uncertain") else t.get("note")
             by_id[t["scrap"]].setdefault("points", []).append({
-                "id": f"{t['scrap']}-t{t['id']}", "type": typ, "at": t["at"], **({"text": t["text"]} if "text" in t else {}),
+                "id": f"{t['scrap']}-t{t['id']}", "type": typ, "at": t["at"], **{k: t[k] for k in ("text", "orientation_deg") if k in t},
                 "meta": meta("manual", review="unreviewed", note=note, confidence=0.3 if t.get("uncertain") else None)})
 
     # stations, read by hand into stations.spec.json
@@ -235,8 +248,7 @@ def build(sample_dir, out_dir=None):
                          "frame": frame, "bbox": s["section_box"], "lines": lines,
                          "meta": meta("auto", "tools/cross_sections", note=s.get("note"))})
         c = s["cut"]
-        mid = [(c["from"][0] + c["to"][0]) / 2, (c["from"][1] + c["to"][1]) / 2]
-        nearest_scrap(plans, mid)["cuts"].append({
+        cut_scrap(plans, c["from"], c["to"])["cuts"].append({
             "id": f"cut-{s['id']}", "from": c["from"], "to": c["to"], "look": c["tick_side"], "section": sid,
             "tick": c["tick"], "meta": meta("manual", "tools/cross_sections", "confirmed")})
 

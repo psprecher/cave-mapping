@@ -48,6 +48,10 @@ class ExportTest(unittest.TestCase):
         self.th2 = ex.export_th2(DOC, self.warnings)
         self.th = ex.export_th(DOC, "AB_test", ["p.th2"], self.warnings)
 
+    def test_greater_than_is_written_out(self):
+        self.assertEqual(ex.quote("Goes > 25 m"), '"Goes over 25 m"')
+        self.assertEqual(ex.quote("<2 m"), '"under 2 m"')
+
     def test_y_is_flipped(self):
         self.assertIn("point 100 700 station -name AB1", self.th2)
 
