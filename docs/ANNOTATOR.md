@@ -80,6 +80,7 @@ Lines are polylines, drawn by clicking points and finished with Enter or a doubl
 |---|---|---|
 | Wall | `wall` | Subtype picker: none or `presumed` (dashed). |
 | Column | `wall`, `closed: true` | Drawn with the Wall tool and closed (click the first point, or Shift+Enter). No separate tool (Peter, 2026-12-19). |
+| Breakdown wall | `wall`, subtype `blocks` | A wall made of blocks. The passage is on the left of the drawing direction. |
 | Breakdown block | `rock-border`, `closed: true` | Closed outline with a floor symbol inside. |
 | Ledge | `floor-step` | Ticks on the left of the drawing direction. |
 | Pit | `floor-step`, `closed: true` | A pit is a closed ledge loop with the ticks pointing in. On the page (y down) that means drawing it counter-clockwise. The app reverses the loop when needed so the ticks end up inside. |
@@ -89,7 +90,7 @@ Lines are polylines, drawn by clicking points and finished with Enter or a doubl
 | Arrow | `arrow` | Head on the last point. |
 | Pencil | `cm:pencil` | General annotation line with no cave meaning, for notes, leaders or anything that doesn't fit another type. |
 
-Peter picked this list from Therion's line types on 2026-12-26. It is `LINE_KINDS` in `editor/src/store.ts`; Therion's other line types show as a thin grey line, unless listed under [Drawing styles](#drawing-styles).
+Peter picked this list from Therion's line types on 2026-12-26, and added the breakdown wall on 2026-12-28. It is `LINE_KINDS` in `editor/src/store.ts`; Therion's other line types show as a thin grey line, unless listed under [Drawing styles](#drawing-styles).
 
 Editing: drag a point or a whole line, Alt-click a segment to insert a point, Delete to remove a point or line, split at a point, reverse direction, toggle closed, change type.
 
@@ -161,6 +162,7 @@ Points, lines and areas of types the app doesn't support, `x-` keys, `survey` an
 |---|---|---|
 | `wall` | Red `#d7261e`, width 2 | Solid line |
 | `wall` presumed | Red `#d7261e`, width 1.5 | Dashed, 15 on, 5 off (as TopoDroid) |
+| `wall` blocks (breakdown wall) | Red `#d7261e`, width 2 | Pieces about 22 px long with gaps between them, their ends turned 7 px to the right, away from the passage (as Therion draws it) |
 | `wall` closed (column) | Red `#d7261e` | Solid loop with a faint red fill |
 | `rock-border` (breakdown block) | Orange `#e67e00` | Closed outline of straight segments |
 | `floor-step` (ledge, pit) | Violet `#8e3fbf` | Line with a tick every 15 px on the left, 8 px long (as TopoDroid) |

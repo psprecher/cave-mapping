@@ -58,6 +58,7 @@ The tool buttons on the left are grouped by type. Each group's button shows the 
 | Area (under Select) | Q | Drag a box to select several items (see below). |
 | Wall | W | `wall`. Close it for a column. |
 | Presumed | P | `wall`, subtype `presumed` (dashed) |
+| Breakdown wall | O | `wall`, subtype `blocks`: a wall made of blocks. Draw it with the passage on your left: the sides of the blocks point to the right (R flips it) |
 | Block | B | Closed `rock-border` (breakdown block) |
 | Ledge | L | `floor-step`. Ticks go on the left of the drawing direction (R flips them). Close it for a pit: the loop is turned so the ticks point inward. |
 | Ceiling | C | `ceiling-step`, dashed with ticks that point to the lower ceiling: draw with the lower ceiling on your right (R flips it), as in TopoDroid. Close it for a dome: the loop is turned so the ticks point outward. |

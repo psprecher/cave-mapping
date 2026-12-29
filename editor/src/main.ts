@@ -129,7 +129,7 @@ const handlesG = $<SVGGElement>('handles');
 const draftG = $<SVGGElement>('draft');
 const snapG = $<SVGGElement>('snap');
 
-type Tool = 'select' | 'area' | 'wall' | 'presumed' | 'block' | 'ledge' | 'ceiling' | 'slope' | 'edge' | 'flowstone' | 'pencil' | 'arrow' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north' | 'up' | PointTool | AreaTool;
+type Tool = 'select' | 'area' | 'wall' | 'presumed' | 'rubble' | 'block' | 'ledge' | 'ceiling' | 'slope' | 'edge' | 'flowstone' | 'pencil' | 'arrow' | 'cut' | 'station' | 'text' | 'shot' | 'info' | 'scale' | 'north' | 'up' | PointTool | AreaTool;
 /** Screen px within which a click counts as hitting a point. */
 const SNAP = 8;
 /** The same for a finger. */
@@ -1342,6 +1342,7 @@ toolBar.update(state.tool);
 
 /** How to start the lines that need no more than that. The other line tools have their own hint below. */
 const LINE_HINTS: Partial<Record<Tool, string>> = {
+  rubble: 'Click along a wall made of blocks with the passage on your left, so the sides of the blocks point away from it. R flips a finished one. Hold Shift to snap to a line end.',
   slope: 'Click along the top of the slope with downhill on your left. R flips a finished one.',
   edge: 'Click along an edge inside a block. Hold Shift to snap to a line end.',
   flowstone: 'Click along the edge of the flowstone. It bulges to your left; R flips a finished one.',
@@ -1392,6 +1393,7 @@ function touchHint(): string {
     case 'ledge': return 'Tap along the ledge, low side on your left.';
     case 'ceiling': return 'Tap along the step, lower ceiling on your right.';
     case 'block': return 'Tap around the outline.';
+    case 'rubble': return 'Tap along the wall, passage on your left.';
     case 'slope': return 'Tap along the top, downhill on your left.';
     case 'edge': return 'Tap along the edge of the block.';
     case 'flowstone': return 'Tap along the edge; it bulges to your left.';
@@ -3018,7 +3020,7 @@ $('toggleAnnotations').onclick = () => {
 };
 
 const TOOL_KEYS: Record<string, Tool> = {
-  v: 'select', q: 'area', w: 'wall', p: 'presumed', b: 'block', l: 'ledge', c: 'ceiling',
+  v: 'select', q: 'area', w: 'wall', p: 'presumed', o: 'rubble', b: 'block', l: 'ledge', c: 'ceiling',
   g: 'slope', e: 'edge', f: 'flowstone', k: 'pencil', a: 'arrow',
   x: 'cut', s: 'station', t: 'text', d: 'shot', m: 'scale', n: 'north', u: 'up',
 };

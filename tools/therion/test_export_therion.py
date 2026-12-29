@@ -118,7 +118,7 @@ class ExportTest(unittest.TestCase):
         lines = [{"id": f"n{i}", "type": t, "closed": t == "rock-border", "points": [[150, y], [200, y + 9], [260, y]], **({"subtype": s} if s else {})}
                  for i, (t, s, y) in enumerate([("floor-step", None, 55), ("ceiling-step", None, 60), ("slope", None, 65), ("rock-border", None, 70),
                                                 ("rock-edge", None, 75), ("flowstone", None, 80), ("cm:pencil", None, 85), ("arrow", None, 90),
-                                                ("wall", "presumed", 95)])]
+                                                ("wall", "presumed", 95), ("wall", "blocks", 100)])]
         doc = self.points_doc([])
         doc["scraps"][0]["lines"] = doc["scraps"][0].get("lines", []) + lines
         th2 = ex.export_th2(doc, [])

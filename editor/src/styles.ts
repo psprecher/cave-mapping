@@ -38,6 +38,8 @@ export interface LineStyle {
   noBase?: boolean;
   /** Arcs bulging to the left of the line direction, about this many screen px wide. */
   scallops?: number;
+  /** Pieces with a gap between them, about `width` screen px each, and their ends turned `length` px to the right of the line. */
+  blocks?: { width: number; length: number };
   /** An arrow head at the end of an open line. */
   arrow?: boolean;
 }
@@ -45,15 +47,21 @@ export interface LineStyle {
 /** Pattern repeat and tick length follow TopoDroid's floor-step (15 and 8 units). */
 export const TICKS = { every: 15, length: 8 };
 
+/** Inside a closed wall, which is a column. */
+const COLUMN_FILL = 'rgba(215, 38, 30, 0.12)';
+
 export function lineStyle(type: string, subtype: string | undefined, closed: boolean): LineStyle {
   switch (type) {
     case 'wall':
       if (subtype === 'presumed') return { stroke: COLORS.wall, width: 1.5, dash: [15, 5] };
+      // Blocks side by side: the sides of each one show on the right of the line, away from the passage,
+      // as in Therion's maps.
+      if (subtype === 'blocks') return { stroke: COLORS.wall, width: 2, noBase: true, blocks: { width: 22, length: 7 }, fill: closed ? COLUMN_FILL : undefined };
       // Closes a passage end or a pencil gap for the scrap outline; not drawn on the map.
       if (subtype === 'invisible') return { stroke: COLORS.wall, width: 0.75, dash: [2, 4] };
       if (subtype === 'underlying' || subtype === 'overlying') return { stroke: COLORS.wall, width: 1, dash: [4, 4] };
       return closed
-        ? { stroke: COLORS.wall, width: 2, fill: 'rgba(215, 38, 30, 0.12)' }
+        ? { stroke: COLORS.wall, width: 2, fill: COLUMN_FILL }
         : { stroke: COLORS.wall, width: 2 };
     case 'rock-border':
       return { stroke: COLORS.rockBorder, width: 1.5 };

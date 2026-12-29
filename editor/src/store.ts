@@ -328,6 +328,7 @@ export interface LineKind {
 export const LINE_KINDS: Record<string, LineKind> = {
   wall: { label: 'Wall', type: 'wall', closed: false, prefix: 'w' },
   presumed: { label: 'Presumed wall (dashed)', type: 'wall', subtype: 'presumed', closed: false, prefix: 'w' },
+  rubble: { label: 'Breakdown wall', type: 'wall', subtype: 'blocks', closed: false, prefix: 'w' },
   block: { label: 'Breakdown block', type: 'rock-border', closed: true, prefix: 'b' },
   ledge: { label: 'Ledge (floor step); closed = pit', type: 'floor-step', closed: false, prefix: 'l' },
   ceiling: { label: 'Ceiling step; closed = dome', type: 'ceiling-step', closed: false, prefix: 'c' },
